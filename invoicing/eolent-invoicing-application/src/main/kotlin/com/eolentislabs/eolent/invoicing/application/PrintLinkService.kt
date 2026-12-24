@@ -59,9 +59,10 @@ public class PrintLinkService(
         if (link.usedAt != null || !link.expiresAt.isAfter(clock.instant())) return null
         // The request has no tenant resolution of its own: the tenant of the link must exist and be active, like for any request in it.
         if (tenants.findById(found.tenantId)?.status != TenantStatus.ACTIVE) return null
-        val invoice = TenantContext.inTenant(found.tenantId) { invoices.find(link.invoiceId) }
-        // Of two requests at once both load the invoice; exactly one consumes the link and gets the page.
-        return invoice?.takeIf { !it.isDraft && links.tryConsume(link.id, clock.instant()) }
+        return TenantContext.inTenant(found.tenantId) {
+            // Of two requests at once both load the invoice; exactly one consumes the link (one statement) and gets the page.
+            invoices.find(link.invoiceId)?.takeIf { !it.isDraft && unit.run { _ -> links.tryConsume(link.id, clock.instant()) } }
+        }
     }
 
     private fun hash(token: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.US_ASCII))
