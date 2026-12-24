@@ -1,0 +1,231 @@
+package com.eolentislabs.eolent.invoicing.application
+
+import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
+import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
+import com.eolentislabs.eolent.invoicing.domain.Invoice
+import com.eolentislabs.eolent.invoicing.domain.MeasurementUnit
+import com.eolentislabs.eolent.invoicing.domain.PriceList
+import com.eolentislabs.eolent.invoicing.domain.PrintLink
+import com.eolentislabs.eolent.invoicing.domain.Product
+import com.eolentislabs.eolent.invoicing.domain.ProductPrice
+import com.eolentislabs.eolent.invoicing.domain.Seller
+import com.eolentislabs.eolent.invoicing.domain.TaxRate
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+
+/** Where a list page starts after: the creation time and id of the last item of the previous page (newest first). */
+public data class ListPosition(
+    val createdAt: Instant,
+    val id: UUID,
+)
+
+/** A page of a list: [items], and whether more follow. */
+public data class Page<T>(
+    val items: List<T>,
+    val hasMore: Boolean,
+)
+
+/** The filters of the invoice list (PRD I10); a null filter is not applied. The issue dates are inclusive. */
+public data class InvoiceFilter(
+    val sellerId: UUID? = null,
+    val customerCompanyId: UUID? = null,
+    val status: String? = null,
+    val issuedFrom: LocalDate? = null,
+    val issuedTo: LocalDate? = null,
+    val documentNumber: String? = null,
+)
+
+/**
+ * The port every store has: `add` inserts a new record, `save` writes the changes of a loaded record back (and, for an
+ * aggregate, of its children: added ones inserted, removed ones deleted), `flush` sends what was written to the database
+ * now, where the order of statements matters. Every read and write happens in the current tenant.
+ */
+public interface UnitStore {
+    public fun flush()
+}
+
+public interface InvoiceStore : UnitStore {
+    /** The invoice with its lines and VAT rows. */
+    public fun find(id: UUID): Invoice?
+
+    /** The confirmed invoices among [ids], with lines and VAT rows. */
+    public fun findConfirmed(ids: Collection<UUID>): List<Invoice>
+
+    public fun searchConfirmed(
+        documentNumber: String,
+        limit: Int,
+    ): List<Invoice>
+
+    /** Confirmed invoices with a tax point date in the range, by id, after [after]. */
+    public fun listConfirmedByTaxPoint(
+        firstDay: LocalDate,
+        lastDay: LocalDate,
+        limit: Int,
+        after: UUID?,
+    ): List<Invoice>
+
+    /** A page of the list, newest first; the invoices carry no lines. */
+    public fun list(
+        limit: Int,
+        after: ListPosition?,
+        filter: InvoiceFilter,
+    ): Page<Invoice>
+
+    public fun count(filter: InvoiceFilter): Long
+
+    public fun findByLegacyId(legacyId: String): UUID?
+
+    public fun documentNumberExists(
+        sellerId: UUID,
+        documentNumber: String,
+    ): Boolean
+
+    /** True when an invoice uses the bank account. */
+    public fun bankAccountUsed(accountId: UUID): Boolean
+
+    /** Invoices loaded by the migration, by id after [after], with lines and VAT rows. */
+    public fun listLegacy(
+        limit: Int,
+        after: UUID?,
+    ): List<Invoice>
+
+    /** Inserts the invoice with its lines and VAT rows. */
+    public fun add(invoice: Invoice)
+
+    /** Writes the invoice, and inserts, updates and deletes its lines and VAT rows to match the loaded lists. */
+    public fun save(invoice: Invoice)
+
+    /** Deletes a draft with its lines. */
+    public fun remove(invoice: Invoice)
+}
+
+public interface SellerStore : UnitStore {
+    public fun find(id: UUID): Seller?
+
+    public fun findByCompany(companyId: UUID): UUID?
+
+    public fun list(includeDeactivated: Boolean): List<Seller>
+
+    public fun add(seller: Seller)
+
+    /** Writes the seller and its bank accounts and series (added ones inserted, removed ones deleted). */
+    public fun save(seller: Seller)
+}
+
+public interface TaxRateStore : UnitStore {
+    public fun find(id: UUID): TaxRate?
+
+    public fun findMany(ids: Collection<UUID>): List<TaxRate>
+
+    public fun findByName(name: String): UUID?
+
+    public fun list(includeDeactivated: Boolean): List<TaxRate>
+
+    public fun add(taxRate: TaxRate)
+
+    public fun save(taxRate: TaxRate)
+}
+
+/** The catalog: units, products, customer groups and settings, price lists and prices. */
+@Suppress("TooManyFunctions") // One port for the whole catalog; its use cases read and write it together.
+public interface CatalogStore : UnitStore {
+    public fun findUnit(id: UUID): MeasurementUnit?
+
+    public fun listUnits(includeDeactivated: Boolean): List<MeasurementUnit>
+
+    public fun findUnitByName(name: String): UUID?
+
+    public fun countActiveProductsOfUnit(unitId: UUID): Long
+
+    public fun findProduct(id: UUID): Product?
+
+    public fun listProducts(
+        includeDeactivated: Boolean,
+        text: String?,
+        limit: Int,
+    ): List<Product>
+
+    public fun findProductBySku(sku: String): UUID?
+
+    public fun findGroup(id: UUID): CustomerGroup?
+
+    public fun listGroups(includeDeactivated: Boolean): List<CustomerGroup>
+
+    public fun findGroupByName(name: String): UUID?
+
+    /** True when a customer or a price list belongs to the group. */
+    public fun groupIsUsed(groupId: UUID): Boolean
+
+    public fun findSettings(customerCompanyId: UUID): CustomerSetting?
+
+    public fun findPriceList(id: UUID): PriceList?
+
+    public fun listPriceLists(includeDeactivated: Boolean): List<PriceList>
+
+    public fun priceListHasPrices(priceListId: UUID): Boolean
+
+    public fun findPrice(id: UUID): ProductPrice?
+
+    public fun listPrices(priceListId: UUID): List<ProductPrice>
+
+    public fun findPriceKey(
+        priceListId: UUID,
+        productId: UUID,
+        currencyKey: String,
+    ): UUID?
+
+    /** Every price of the product with its price list: the candidates of the price resolution (PRD P4). */
+    public fun listPricesOfProduct(productId: UUID): List<Pair<ProductPrice, PriceList>>
+
+    public fun add(unit: MeasurementUnit)
+
+    public fun add(product: Product)
+
+    public fun add(group: CustomerGroup)
+
+    public fun add(settings: CustomerSetting)
+
+    public fun add(list: PriceList)
+
+    public fun add(price: ProductPrice)
+
+    public fun save(unit: MeasurementUnit)
+
+    public fun save(product: Product)
+
+    public fun save(group: CustomerGroup)
+
+    public fun save(settings: CustomerSetting)
+
+    public fun save(list: PriceList)
+
+    public fun save(price: ProductPrice)
+
+    public fun remove(list: PriceList)
+
+    public fun remove(price: ProductPrice)
+}
+
+/** The print links (PRD I12). Tokens are never stored: [findByHash] takes the hash of the secret part of the URL. */
+public interface PrintLinkStore {
+    public fun add(link: PrintLink)
+
+    /** Found without a tenant filter on purpose (ERD section 5): the secret is the credential. */
+    public fun findByHash(tokenHash: ByteArray): StoredPrintLink?
+
+    /** One atomic step: sets `usedAt` where it is null and the link has not expired, and says whether it changed a row (PRD I12c). */
+    public fun tryConsume(
+        id: UUID,
+        now: Instant,
+    ): Boolean
+
+    /** Deletes the links that expired before [before]. */
+    public fun purge(before: Instant)
+}
+
+/** A print link as found by its hash, with the tenant it belongs to. */
+public data class StoredPrintLink(
+    val link: PrintLink,
+    val tenantId: UUID,
+)

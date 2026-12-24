@@ -11,6 +11,12 @@ style:
   MaxLineLength:
     # Same limit as ktlint (.editorconfig).
     maxLineLength: 140
+  MagicNumber:
+    # The limits of the ERD columns (four decimals) and the two HTTP statuses of a module error
+    # are written where the rule is checked; a constant per number would only repeat the number.
+    ignoreNumbers: ["-1", "0", "1", "2", "4", "409", "422"]
+    # Requests.kt is the table of column limits of the ERD (34, 50, 2000 characters and so on), one number per rule.
+    excludes: ["**/test/**", "**/application/Requests.kt"]
 naming:
   FunctionNaming:
     # Test names are sentences in backticks.
