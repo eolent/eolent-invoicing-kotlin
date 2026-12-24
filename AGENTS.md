@@ -1,0 +1,45 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and humans) working in this repository.
+
+## What this repository is
+
+The Kotlin and Spring implementation of the **Invoicing** add-on module of Eolent (hub [ADR 0013](https://github.com/eolent/eolent/blob/main/docs/adr/0013-add-on-modules.md)), on PostgreSQL and MySQL. The specification lives in the hub, [eolent/eolent](https://github.com/eolent/eolent): the PRD `docs/prd/invoicing.md`, the ERD `docs/erd/invoicing.md`, the API conventions and the ADRs. When this code and the specification disagree, the specification wins, and the fix is a pull request in one of the two repositories, not a silent difference. The .NET implementation, [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet), has the same manifest, operations, permissions and OpenAPI contract; `ContractTest` compares them, and `dotnet-ref.txt` names the .NET commit it compares with. [`docs/contract.md`](docs/contract.md) lists every check that keeps this code in line with the specification and says how input is validated: read it before changing anything.
+
+The kernel and Parties are **not** here: this repository uses the released `com.eolentislabs.eolent` artifacts from Maven Central (the kernel from [eolent-kotlin](https://github.com/eolent/eolent-kotlin), Parties from [eolent-parties-kotlin](https://github.com/eolent/eolent-parties-kotlin)). The main code uses only `eolent-parties-contracts` (hub ADR 0009); the tests host the whole Parties module. Something the module needs from the kernel is a change in eolent-kotlin first, released, then taken here by raising `eolent-kernel` (or `eolent-parties`) in `gradle/libs.versions.toml`.
+
+## Layout
+
+```
+settings.gradle.kts, build.gradle.kts, gradle.properties   the version of every artifact is gradle.properties' version
+gradle/libs.versions.toml     every dependency version, only here (eolent-kernel: the kernel release this builds on)
+build-logic/                  the shared Gradle plugins (explicit API, warnings as errors, ktlint, detekt, publication)
+invoicing/eolent-invoicing-domain, -contracts, -application, -infrastructure, -api, eolent-invoicing   the module's layers and its artifact
+```
+
+Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
+
+## Versions
+
+- One version for every artifact (`version` in `gradle.properties`), and the `version` of the module manifest equals it (`checkManifestVersions`).
+- While the major version is `0`, a version of Invoicing supports one kernel minor and one Parties minor: `0.2.x` needs a `0.2` kernel and a `0.2` Parties.
+- **Releases are the maintainers' decision.** Do not create tags, run the release workflow or publish anything.
+
+## Rules
+
+1. Warnings are errors. Do not suppress an analyzer to make the build pass; fix the code.
+2. A new dependency must be permissive (hub ADR 0005); add its version to `gradle/libs.versions.toml` only; `./gradlew checkLicense` checks it.
+3. Sign off every commit (`git commit -s`); the DCO check rejects unsigned commits.
+4. Never commit secrets, credentials, tokens or personal data. Sample data uses invented names and the domains `example.com`, `*.example` and `*.test`.
+5. Keep pull requests small and tied to one plan item.
+6. Every test of a PRD requirement says so with `@Trait("requirement", "I3")`; CI fails on a requirement id the PRD does not have, and on a requirement without a test once the module is complete (`docs/contract.md`, check 2).
+7. This repository is public. A file, test or commit message names no customer, employer, internal project or private repository, and holds no path of a machine.
+8. Before you build a new feature, check the hub's [list of planned commercial add-ons](https://github.com/eolent/eolent/blob/main/docs/free-and-commercial.md#planned-commercial-add-ons). A feature on it is not added to the open-source repositories; tell the person you work for instead (hub [ADR 0028](https://github.com/eolent/eolent/blob/main/docs/adr/0028-commercial-features-and-contributions.md)).
+
+## Checks before proposing a change
+
+```bash
+./gradlew build                          # tests run on PostgreSQL 18 (Docker)
+./gradlew test -Peolent.db=mysql:9.7     # the same tests on MySQL
+./gradlew checkLicense
+```
