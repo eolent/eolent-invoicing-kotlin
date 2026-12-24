@@ -1,0 +1,185 @@
+package com.eolentislabs.eolent.invoicing.application
+
+import com.eolentislabs.eolent.invoicing.domain.NumberFormat
+import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
+import com.eolentislabs.eolent.invoicing.domain.TaxRate
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+
+public data class CreateSeller(
+    val companyId: UUID?,
+    val defaultCurrency: String?,
+    val accountingCurrency: String? = null,
+    val defaultPaymentTermDays: Int? = null,
+    val defaultPrintLanguage: String? = null,
+    val defaultPaymentMethod: String? = null,
+)
+
+public data class CreateBankAccount(
+    val name: String?,
+    val iban: String?,
+    val swift: String?,
+    val accountNumber: String?,
+    val isDefault: Boolean = false,
+)
+
+public data class CreateSeries(
+    val format: String?,
+    val firstCounter: Long?,
+)
+
+public data class CreateTaxRate(
+    val name: String?,
+    val ratePercent: BigDecimal?,
+    val validFrom: LocalDate? = null,
+    val validTo: LocalDate? = null,
+    val isStandard: Boolean = false,
+)
+
+public data class CreateInvoice(
+    val sellerId: UUID?,
+    val customerCompanyId: UUID?,
+    val issueDate: LocalDate?,
+    val currency: String? = null,
+    val taxPointDate: LocalDate? = null,
+    val dueDate: LocalDate? = null,
+    val paymentTermDays: Int? = null,
+    val printLanguage: String? = null,
+    val isReverseCharge: Boolean = false,
+    val bankAccountId: UUID? = null,
+    val note: String? = null,
+    val conversionRate: BigDecimal? = null,
+    val paymentMethod: String? = null,
+    val paidAtConfirmation: Boolean = false,
+)
+
+public data class CreateLine(
+    val taxRateId: UUID?,
+    val narration: String?,
+    val quantity: BigDecimal? = null,
+    val unitPrice: BigDecimal? = null,
+    val lineTotal: BigDecimal? = null,
+    val productId: UUID? = null,
+)
+
+/** Rules shared by the requests. */
+public object InvoicingRules {
+    private val currencyCode = Regex("^[A-Z]{3}$")
+
+    public fun isCurrency(code: String?): Boolean = code != null && currencyCode.matches(code)
+
+    public fun lastDayOfPreviousMonth(date: LocalDate): LocalDate = date.withDayOfMonth(1).minusDays(1)
+
+    internal fun decimals(
+        value: BigDecimal,
+        places: Int,
+    ): Boolean = value.stripTrailingZeros().scale() <= places
+}
+
+private const val MAX_TERM_DAYS = 3650
+private const val MAX_CONVERSION_DECIMALS = 6
+
+internal fun CreateSeller.validate() {
+    val v = Violations()
+    v.required("companyId", companyId)
+    v.check("defaultCurrency", InvoicingRules.isCurrency(defaultCurrency))
+    v.check("accountingCurrency", accountingCurrency == null || InvoicingRules.isCurrency(accountingCurrency))
+    v.check("defaultPaymentTermDays", defaultPaymentTermDays == null || defaultPaymentTermDays in 0..MAX_TERM_DAYS)
+    v.tooLong("defaultPrintLanguage", defaultPrintLanguage, 10)
+    v.check("defaultPaymentMethod", defaultPaymentMethod == null || PaymentMethods.isValid(defaultPaymentMethod))
+    v.throwIfAny()
+}
+
+internal fun CreateBankAccount.validate() {
+    val v = Violations()
+    v.required("name", name)
+    v.tooLong("name", name, 100)
+    v.tooLong("iban", iban, 34)
+    v.tooLong("swift", swift, 11)
+    v.tooLong("accountNumber", accountNumber, 50)
+    v.check("iban", !iban.isNullOrBlank() || !accountNumber.isNullOrBlank())
+    v.throwIfAny()
+}
+
+internal fun CreateSeries.validate() {
+    val v = Violations()
+    v.check("format", NumberFormat.isValid(format))
+    if (v.required("firstCounter", firstCounter)) v.check("firstCounter", firstCounter!! >= 1)
+    v.throwIfAny()
+}
+
+internal fun CreateInvoice.validate() {
+    val v = Violations()
+    v.required("sellerId", sellerId)
+    v.required("customerCompanyId", customerCompanyId)
+    v.required("issueDate", issueDate)
+    v.check("currency", currency == null || InvoicingRules.isCurrency(currency))
+    v.check("paymentTermDays", paymentTermDays == null || paymentTermDays in 0..MAX_TERM_DAYS)
+    v.tooLong("printLanguage", printLanguage, 10)
+    v.tooLong("note", note, 2000)
+    v.check("paymentMethod", paymentMethod == null || PaymentMethods.isValid(paymentMethod))
+    v.check(
+        "conversionRate",
+        conversionRate == null || (conversionRate.signum() > 0 && InvoicingRules.decimals(conversionRate, MAX_CONVERSION_DECIMALS)),
+    )
+    v.throwIfAny()
+}
+
+internal fun CreateLine.validate() {
+    val v = Violations()
+    v.required("taxRateId", taxRateId)
+    if (v.required("narration", narration)) v.tooLong("narration", narration, 1000)
+    v.check("quantity", quantity == null || (quantity.signum() != 0 && InvoicingRules.decimals(quantity, 4)))
+    v.check("unitPrice", unitPrice == null || InvoicingRules.decimals(unitPrice, 2))
+    v.check("lineTotal", lineTotal == null || InvoicingRules.decimals(lineTotal, 2))
+    v.throwIfAny()
+}
+
+/** The values of a tax rate being created or changed, checked together (PRD T1). */
+internal class TaxRateDraft(
+    var name: String?,
+    var ratePercent: BigDecimal?,
+    var validFrom: LocalDate?,
+    var validTo: LocalDate?,
+    var isStandard: Boolean,
+) {
+    fun validate() {
+        val v = Violations()
+        if (v.required("name", name)) v.tooLong("name", name!!.trim(), 100)
+        if (v.required("ratePercent", ratePercent)) {
+            val rate = ratePercent!!
+            v.check("ratePercent", rate.signum() >= 0 && rate <= BigDecimal(100) && InvoicingRules.decimals(rate, 2))
+        }
+        v.check("validTo", validTo == null || validFrom == null || !validTo!!.isBefore(validFrom!!))
+        v.throwIfAny()
+    }
+
+    fun applyTo(rate: TaxRate) {
+        rate.name = name!!.trim()
+        rate.ratePercent = ratePercent!!
+        rate.validFrom = validFrom
+        rate.validTo = validTo
+        rate.isStandard = isStandard
+    }
+
+    companion object {
+        val PATCH_NAMES = listOf("name", "ratePercent", "validFrom", "validTo", "isStandard")
+        val PATCH_BOOLEANS = listOf("isStandard")
+        val PATCH_NUMBERS = listOf("ratePercent")
+
+        fun from(request: CreateTaxRate) =
+            TaxRateDraft(request.name, request.ratePercent, request.validFrom, request.validTo, request.isStandard)
+
+        fun from(
+            rate: TaxRate,
+            patch: Patch,
+        ) = TaxRateDraft(
+            patch.apply("name", rate.name),
+            if (patch.has("ratePercent")) patch.number("ratePercent") else rate.ratePercent,
+            if (patch.has("validFrom")) patch.date("validFrom") else rate.validFrom,
+            if (patch.has("validTo")) patch.date("validTo") else rate.validTo,
+            patch.flag("isStandard", rate.isStandard),
+        )
+    }
+}
