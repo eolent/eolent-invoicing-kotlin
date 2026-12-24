@@ -1,0 +1,37 @@
+# Every version lives here. Spring-managed libraries take their version from the Spring Boot BOM.
+[versions]
+# The release of the Eolent kernel this module builds on (one 0.2.x of Invoicing needs a 0.2 kernel). The nightly workflow
+# builds against the kernel's main instead (-Peolent.kernel=<version of a local build>).
+eolent-kernel = "0.2.0-alpha.15"
+# The Parties release this builds on: the add-on Kotlin module Invoicing takes its companies from (contracts only in the main code).
+eolent-parties = "0.2.0-alpha.14"
+kotlin = "2.4.21"
+spring-boot = "4.2.0"
+spotless = "8.12.0"
+detekt = "2.0.0-alpha.7"
+license-report = "3.1.5"
+cyclonedx = "3.6.1"
+json-schema-validator = "3.0.9"
+
+[libraries]
+eolent-kernel = { module = "com.eolentislabs.eolent:eolent-kernel", version.ref = "eolent-kernel" }
+eolent-kernel-web = { module = "com.eolentislabs.eolent:eolent-kernel-web", version.ref = "eolent-kernel" }
+eolent-kernel-data = { module = "com.eolentislabs.eolent:eolent-kernel-data", version.ref = "eolent-kernel" }
+eolent-kernel-data-postgresql = { module = "com.eolentislabs.eolent:eolent-kernel-data-postgresql", version.ref = "eolent-kernel" }
+eolent-kernel-data-mysql = { module = "com.eolentislabs.eolent:eolent-kernel-data-mysql", version.ref = "eolent-kernel" }
+eolent-tenants = { module = "com.eolentislabs.eolent:eolent-tenants", version.ref = "eolent-kernel" }
+eolent-identity = { module = "com.eolentislabs.eolent:eolent-identity", version.ref = "eolent-kernel" }
+eolent-audit = { module = "com.eolentislabs.eolent:eolent-audit", version.ref = "eolent-kernel" }
+eolent-localization = { module = "com.eolentislabs.eolent:eolent-localization", version.ref = "eolent-kernel" }
+eolent-parties = { module = "com.eolentislabs.eolent:eolent-parties", version.ref = "eolent-parties" }
+eolent-parties-contracts = { module = "com.eolentislabs.eolent:eolent-parties-contracts", version.ref = "eolent-parties" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
+
+[plugins]
+license-report = { id = "com.github.jk1.dependency-license-report", version.ref = "license-report" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }

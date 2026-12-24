@@ -1,0 +1,13 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+.idea/
+*.iml
+out/
+.DS_Store
+.env
+
+# JVM heap dumps of a build that ran out of memory
+*.hprof
+

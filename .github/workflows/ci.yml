@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      # Compiles with warnings as errors, runs the tests that need no database, ktlint and detekt. The tests that need a
+      # database run in the data job below, one per database.
+      - run: ./gradlew build -x :invoicing:eolent-invoicing-infrastructure:test -x :invoicing:eolent-invoicing-api:test
+      - name: Licences of the published artifacts' runtime dependencies (ADR 0005 rule 4)
+        run: ./gradlew checkLicense
+      - name: Software bill of materials
+        run: ./gradlew cyclonedxBom
+
+  data:
+    name: data (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: ["postgres:18", "mysql:9.7"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: The tests that need a database (Docker, Testcontainers)
+        run: ./gradlew :invoicing:eolent-invoicing-infrastructure:test :invoicing:eolent-invoicing-api:test -Peolent.db=${{ matrix.database }}
+
+  dotnet-copies:
+    name: dotnet copies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The golden OpenAPI description and the manifest of the .NET module, copied to src/test/resources/dotnet, are the
+      # files at the commit in dotnet-ref.txt of eolent-invoicing-dotnet (the manifest compared as JSON, the description byte for byte).
+      # Moving to a newer commit of the .NET module changes dotnet-ref.txt and the copies together.
+      - name: Compare the copies with eolent-invoicing-dotnet at dotnet-ref.txt
+        run: |
+          ref=$(tr -d '[:space:]' < dotnet-ref.txt)
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || { echo "dotnet-ref.txt must hold the 40 character commit of eolent/eolent-invoicing-dotnet."; exit 1; }
+          git init -q dotnet
+          git -C dotnet fetch -q --depth 1 https://github.com/eolent/eolent-invoicing-dotnet.git "$ref"
+          git -C dotnet checkout -q FETCH_HEAD
+          status=0
+          copies=invoicing/eolent-invoicing-api/src/test/resources/dotnet
+          cmp -s dotnet/openapi/invoicing.v1.json "$copies/invoicing.v1.json" || { echo "::error file=$copies/invoicing.v1.json::differs from openapi/invoicing.v1.json at $ref"; status=1; }
+          cmp -s dotnet/src/Eolent.Invoicing/Eolent.Invoicing.Api/module.json "$copies/module.json" || { echo "::error file=$copies/module.json::differs from module.json at $ref"; status=1; }
+          # This repository's manifest is the .NET one but for its version.
+          ours=invoicing/eolent-invoicing-api/src/main/resources/META-INF/eolent/modules/invoicing
+          diff <(jq -S 'del(.version)' "$copies/module.json") <(jq -S 'del(.version)' "$ours/module.json") > /dev/null || { echo "::error file=$ours/module.json::differs from the .NET manifest beyond its version"; status=1; }
+          exit $status
+
+  # Every requirement of the module's PRD has a test that names it (hub docs/prd/README.md): a test carries
+  # @Trait("requirement", "I3"), the Kotlin spelling of the xunit trait the hub's script reads. The hub commit is pinned, so
+  # a change of the PRD reaches this check as a deliberate update of HUB_REF. Until the module is complete the check only
+  # fails on an id the PRD does not have; the pull request that completes the module adds --fail-on-missing.
+  requirements:
+    name: requirements have tests
+    runs-on: ubuntu-latest
+    env:
+      HUB_REF: 3938f2f9e8262b49e7277b9e2e593bbc2f9490c0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: eolent/eolent
+          ref: ${{ env.HUB_REF }}
+          path: hub
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Invoicing (every requirement of the PRD has a test)
+        run: node hub/scripts/requirements-check.mjs hub/docs/prd/invoicing.md invoicing --module invoicing

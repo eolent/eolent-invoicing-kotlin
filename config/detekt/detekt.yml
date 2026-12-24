@@ -1,0 +1,30 @@
+# detekt's defaults apply (buildUponDefaultConfig); only these differ. Each change says why.
+style:
+  ReturnCount:
+    # Early returns (guard clauses) are how the code follows the specification's steps one by one, for example
+    # tenant resolution; counting them pushes code towards nested conditions that are harder to check against it.
+    active: false
+  StringShouldBeRawString:
+    # Problem messages quote names the way the hub's checks do ("permission \"X\" has undeclared parent \"Y\""), which
+    # takes four escapes for two names; a raw string ending in a quote is harder to read than the escapes.
+    maxEscapedCharacterCount: 6
+  MaxLineLength:
+    # Same limit as ktlint (.editorconfig).
+    maxLineLength: 140
+naming:
+  FunctionNaming:
+    # Test names are sentences in backticks.
+    excludes: ["**/test/**"]
+complexity:
+  TooManyFunctions:
+    # A use-case class holds every use case of one aggregate (companies, people, memberships), and a store port every
+    # query the use cases need; splitting them by count would scatter the rules of one aggregate over several classes.
+    allowedFunctionsPerClass: 24
+    allowedFunctionsPerInterface: 16
+    allowedFunctionsPerFile: 24
+  LongMethod:
+    # A use case follows the steps of the PRD one by one.
+    allowedLines: 80
+  ComplexCondition:
+    # Validation conditions name the limits of one value.
+    allowedConditions: 6

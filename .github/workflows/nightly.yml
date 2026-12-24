@@ -1,0 +1,46 @@
+name: Nightly (against the kernel's main)
+
+# Builds and tests this add-on against the current main branch of the kernel (eolent/eolent-kotlin), not the release it pins
+# (decision 4 of the hub's add-on plan): a kernel change that would break the add-on shows up here before the kernel releases
+# it. It publishes the kernel to a folder with a version above the pinned one, then builds this repository against that
+# folder (-Peolent.kernel, -Peolent.repository) and runs every test on PostgreSQL. A failure is a signal for the kernel's
+# maintainers or for a change here; it never blocks a pull request, and nothing is published anywhere.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  against-kernel-main:
+    name: add-on against kernel main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: eolent/eolent-kotlin
+          ref: main
+          path: kernel
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Stage the kernel at a nightly version
+        id: kernel
+        working-directory: kernel
+        run: |
+          base=$(sed -n 's/^version=//p' gradle.properties | head -n 1)
+          version="$base.nightly.$GITHUB_RUN_NUMBER"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "The kernel at $(git rev-parse --short HEAD), staged as $version." | tee -a "$GITHUB_STEP_SUMMARY"
+          ./gradlew publishAllPublicationsToStagingRepository -Pversion="$version"
+      - name: Build and test against it
+        run: >
+          ./gradlew build
+          -Peolent.kernel=${{ steps.kernel.outputs.version }}
+          -Peolent.repository=${{ github.workspace }}/kernel/build/staging-deploy
+          -Peolent.db=postgres:18
