@@ -74,8 +74,8 @@ jobs:
 
   # Every requirement of the module's PRD has a test that names it (hub docs/prd/README.md): a test carries
   # @Trait("requirement", "I3"), the Kotlin spelling of the xunit trait the hub's script reads. The hub commit is pinned, so
-  # a change of the PRD reaches this check as a deliberate update of HUB_REF. Until the module is complete the check only
-  # fails on an id the PRD does not have; the pull request that completes the module adds --fail-on-missing.
+  # a change of the PRD reaches this check as a deliberate update of HUB_REF. The module is complete, so the check
+  # also fails on a requirement without a test (--fail-on-missing).
   requirements:
     name: requirements have tests
     runs-on: ubuntu-latest
@@ -92,7 +92,7 @@ jobs:
         with:
           node-version: 22
       - name: Invoicing (every requirement of the PRD has a test)
-        run: node hub/scripts/requirements-check.mjs hub/docs/prd/invoicing.md invoicing --module invoicing
+        run: node hub/scripts/requirements-check.mjs hub/docs/prd/invoicing.md invoicing --module invoicing --fail-on-missing
 
   # The languages: every language file of the repository has the keys, named arguments and plural forms of English (plan: LANGUAGES-PLAN.md in eolent/strategy, step L2).
   # The check is the hub's scripts/check-cultures.mjs at a pinned commit, so a change of the check is a deliberate update of HUB_REF. --expected lists the languages this repository has finished;
