@@ -5,11 +5,11 @@
 eolent-kernel = "0.2.0-alpha.15"
 # The Parties release this builds on: the add-on Kotlin module Invoicing takes its companies from (contracts only in the main code).
 eolent-parties = "0.2.0-alpha.15"
-kotlin = "2.4.21"
-spring-boot = "4.2.0"
+kotlin = "2.5.0"
+spring-boot = "4.2.1"
 spotless = "8.12.0"
 detekt = "2.0.0-alpha.7"
-license-report = "3.1.5"
+license-report = "3.1.6"
 cyclonedx = "3.6.1"
 json-schema-validator = "3.0.9"
 
