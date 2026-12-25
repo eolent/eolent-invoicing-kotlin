@@ -6,6 +6,17 @@ It is the Kotlin implementation of the specification in the hub (PRD `docs/prd/i
 
 It builds on the released artifacts of [eolent-kotlin](https://github.com/eolent/eolent-kotlin) (Maven Central, group `com.eolentislabs.eolent`); the kernel is not here.
 
+## Using it
+
+Add `com.eolentislabs.eolent:eolent-invoicing` (the artifact of `invoicing/eolent-invoicing`; not published yet) **and** `com.eolentislabs.eolent:eolent-parties` to the host. Invoicing depends only on `eolent-parties-contracts`, so the Parties module itself is the host's to add, as in the hub catalog (`dependencies`). The auto-configuration is `com.eolentislabs.eolent.invoicing.api.InvoicingAutoConfiguration`.
+
+Settings, in Spring's names. The hub catalog lists the setting names once, in the .NET spelling:
+
+| Catalog name | Kotlin property | Meaning |
+|---|---|---|
+| `Invoicing:PublicBaseUrl` | `eolent.invoicing.public-base-url` | Origin of the print link behind a proxy; the request's own origin when empty. |
+| (none, off by default) | `eolent.invoicing.accepts-payment-state` | Lets the Payments module set the payment state of invoices (PRD K3). |
+
 ## Status
 
 Alpha, in development. Nothing is released or published yet. The plan is K1 of `KOTLIN-ADDONS-PLAN.md` in the strategy repository.
