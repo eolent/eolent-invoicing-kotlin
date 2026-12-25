@@ -27,8 +27,6 @@ class ContractTest
         private val mapper = JsonMapper.builder().build()
 
         companion object {
-            private val PENDING = setOf("invoicingInvoicesPrint", "invoicingInvoicesPrintLinkCreate", "invoicingPrintLinksOpen")
-
             @JvmStatic
             @DynamicPropertySource
             fun database(registry: DynamicPropertyRegistry) = InvoicingDatabase.register(registry)
@@ -63,8 +61,7 @@ class ContractTest
             val theirs = OpenApiContract(golden)
             val problems = mutableListOf<String>()
             for ((path, methods) in golden.get("paths").properties()) {
-                // The printable invoice arrives with the next pull request of the port.
-                for ((method, operation) in methods.properties().filterNot { it.value.get("operationId").asString() in PENDING }) {
+                for ((method, operation) in methods.properties()) {
                     val other = actual.get("paths").get(path)?.get(method)
                     if (other == null) {
                         problems += "${method.uppercase()} $path is not served"

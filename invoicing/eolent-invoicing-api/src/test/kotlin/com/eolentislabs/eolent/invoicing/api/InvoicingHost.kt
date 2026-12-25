@@ -46,13 +46,23 @@ class Answer(
     val body: Map<*, *>,
     val etag: String?,
     val location: String?,
+    val headers: org.springframework.http.HttpHeaders = org.springframework.http.HttpHeaders(),
 ) {
+    fun headers(name: String): String? = headers.getFirst(name)
+
     val items: List<Map<*, *>> get() = (body["items"] as List<*>).map { it as Map<*, *> }
     val codes: List<String?> get() = (body["errors"] as? List<*>)?.map { (it as Map<*, *>)["code"] as String? }.orEmpty()
     val pointers: List<String?> get() = (body["errors"] as? List<*>)?.map { (it as Map<*, *>)["pointer"] as String? }.orEmpty()
 
     fun id(): String = body["id"] as String
 }
+
+/** The answer of a call that returns text. */
+class Page(
+    val status: Int,
+    val body: String,
+    val headers: HttpHeaders,
+)
 
 /** Calls the host as one principal. */
 class PrincipalCaller(
@@ -93,10 +103,27 @@ class PrincipalCaller(
             result.responseBody ?: emptyMap<Any, Any>(),
             result.responseHeaders.eTag,
             result.responseHeaders.location?.toString(),
+            result.responseHeaders,
         )
     }
 
     fun get(uri: String) = call("GET", uri)
+
+    /** A call whose answer is text (the printable page): the status, the body and the headers. */
+    fun page(
+        method: String,
+        uri: String,
+    ): Page {
+        val spec =
+            client
+                .method(
+                    org.springframework.http.HttpMethod
+                        .valueOf(method),
+                ).uri(uri)
+        token?.let { spec.header(HttpHeaders.AUTHORIZATION, "Bearer $it") }
+        val result = spec.exchange().returnResult(String::class.java)
+        return Page(result.status.value(), result.responseBody.orEmpty(), result.responseHeaders)
+    }
 
     fun post(
         uri: String,
