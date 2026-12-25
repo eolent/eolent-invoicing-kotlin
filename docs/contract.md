@@ -11,7 +11,7 @@ The module is the Kotlin implementation of a specification that lives in the hub
 | 3 | **The data contract on PostgreSQL and on MySQL** | What the ERD says the database enforces (unique indexes, checks, composite keys, the gap-free number) holds on both products, with the same SQL behaviour | `InvoicingDataContractTest` in `invoicing/eolent-invoicing-infrastructure`; CI runs it once per database (`data (postgres:18)`, `data (mysql:9.7)`) |
 | 4 | **Layer rules** | The domain and contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type; the infrastructure layer does not use the api layer; projects depend only inwards | `ArchitectureTest` in `invoicing/eolent-invoicing` |
 
-When each check starts to run: the CI comparison of the copies (check 1, second half) and the requirement-id check (check 2, without `--fail-on-missing`) run from the first pull request. `ArchitectureTest` arrives with the domain and application layers, the data contract with the infrastructure layer, `ContractTest` with the API, and `--fail-on-missing` once every requirement of the PRD has a tagged test (25 of the 47 had none when the printable invoice landed, mostly the legacy-migration and event requirements; the CI check still runs without the flag).
+When each check starts to run: the CI comparison of the copies (check 1, second half) and the requirement-id check (check 2, without `--fail-on-missing`) run from the first pull request. `ArchitectureTest` arrives with the domain and application layers, the data contract with the infrastructure layer, `ContractTest` with the API, and `--fail-on-missing` since every requirement of the PRD has a tagged test.
 
 ### Check 1 in detail
 
