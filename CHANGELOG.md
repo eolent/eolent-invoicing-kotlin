@@ -4,6 +4,10 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.0-alpha.15] - 2026-12-25
+
+The first release of the Kotlin Invoicing module (nothing to upgrade from). It builds on the kernel and on Parties `0.2.0-alpha.15` and has the manifest, operations and OpenAPI contract of the .NET module (`dotnet-ref.txt`); the .NET module is on NuGet at `0.2.0-alpha.15` too.
+
 - The repository: build, CI, DCO and release workflows as in eolent-parties-kotlin; the manifest and the contract copies of the .NET module (`dotnet-ref.txt`); `docs/contract.md`, which says how the module proves that it matches the contract and how it validates. No code of the module yet (plan: the Kotlin add-ons plan K1 in the strategy repository).
 - The printable invoice (PRD I11, I12): `GET /api/v1/invoices/{invoiceId}/print`, the one-minute single-use print link `POST .../print-link` and the unauthenticated `GET /api/v1/print/{token}` with the strict Content-Security-Policy, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`; a used, expired or unknown link is 410 `Invoicing.PrintLink.Gone`. The page is plain HTML (cs and en labels) built from the snapshot of the parties. `eolent.invoicing.public-base-url` sets the origin of the link behind a proxy. All 61 operations are served and `ContractTest` compares every one of them with the golden OpenAPI file.
 - Tests for the 25 requirements that had none (HTTP rule tests and tests of the lookups, the payment-state write, the migration and the log of the print link); every one of the 47 requirements of the PRD now has a tagged test and CI runs the requirements check with `--fail-on-missing`.

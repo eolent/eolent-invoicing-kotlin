@@ -4,7 +4,7 @@
 # builds against the kernel's main instead (-Peolent.kernel=<version of a local build>).
 eolent-kernel = "0.2.0-alpha.15"
 # The Parties release this builds on: the add-on Kotlin module Invoicing takes its companies from (contracts only in the main code).
-eolent-parties = "0.2.0-alpha.14"
+eolent-parties = "0.2.0-alpha.15"
 kotlin = "2.4.21"
 spring-boot = "4.2.0"
 spotless = "8.12.0"
