@@ -88,7 +88,7 @@ jobs:
           repository: eolent/eolent
           ref: ${{ env.HUB_REF }}
           path: hub
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Invoicing (every requirement of the PRD has a test)
@@ -109,7 +109,7 @@ jobs:
           repository: eolent/eolent
           ref: ${{ env.HUB_REF }}
           path: hub
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node hub/scripts/check-cultures.mjs --expected en,cs invoicing
