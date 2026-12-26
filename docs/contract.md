@@ -42,7 +42,7 @@ One logical set of migrations serves both databases: `V1__invoicing.sql` and the
 
 ## What this page found on 2026-12-24 (V1 and V2 of the Kotlin add-ons plan)
 
-- **V1, release of Parties on Kotlin.** `com.eolentislabs.eolent:eolent-parties` and `eolent-parties-contracts` are on Maven Central at `0.2.0-alpha.13` and `0.2.0-alpha.14` (there is no GitHub release and no tag for them; the local tag `v0.2.0-alpha.8` was never published). This module builds on `0.2.0-alpha.15` of Parties (on Maven Central since the V1 check above) and on the kernel `0.2.0-alpha.15`. Rates and Party checks were not checked here.
+- **V1, release of Parties on Kotlin.** `com.eolentislabs.eolent:eolent-parties` and `eolent-parties-contracts` are on Maven Central at `0.2.0-alpha.13` and `0.2.0-alpha.14` (there is no GitHub release and no tag for them; the local tag `v0.2.0-alpha.8` was never published). When this was checked the module built on `0.2.0-alpha.15` of Parties and on the kernel `0.2.0-alpha.15`; it now builds on `0.2.0-alpha.17` of both (see `gradle/libs.versions.toml`). Rates and Party checks were not checked here.
 - **V2, validation.** As above: no validation package on Kotlin; the application layer does it, with the kernel's error model.
 
 - **Czech messages.** `i18n/cs.json` is listed in the manifest of both modules since eolent-invoicing-dotnet#36 (the .NET manifest first, as above); `dotnet-ref.txt` points at that commit.
