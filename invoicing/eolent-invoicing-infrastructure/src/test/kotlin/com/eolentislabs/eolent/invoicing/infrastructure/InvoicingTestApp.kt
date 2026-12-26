@@ -43,7 +43,7 @@ open class InvoicingTestApp {
     open fun invoicingEvents(): EventEnvelopeFactory {
         val manifest = ManifestReader.read(File(MANIFEST).readText(), "invoicing")
         // Invoicing depends on Parties, which the module set must hold; nothing of it is used here.
-        val parties = ManifestReader.read("""{ "manifestVersion": "0.2", "name": "parties", "version": "0.2.0-alpha.15" }""", "parties")
+        val parties = ManifestReader.read("""{ "manifestVersion": "0.2", "name": "parties", "version": "0.2.0-alpha.17" }""", "parties")
         return EventEnvelopeFactory(ModuleSet.of(listOf(parties, manifest)), UuidV7Generator(Clock.systemUTC()), Clock.systemUTC())
     }
 
