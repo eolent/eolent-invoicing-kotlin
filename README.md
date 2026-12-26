@@ -8,7 +8,7 @@ It builds on the released artifacts of [eolent-kotlin](https://github.com/eolent
 
 ## Using it
 
-Add `com.eolentislabs.eolent:eolent-invoicing` (the artifact of `invoicing/eolent-invoicing`; `0.2.0-alpha.15` is the first release) **and** `com.eolentislabs.eolent:eolent-parties` to the host. Invoicing depends only on `eolent-parties-contracts`, so the Parties module itself is the host's to add, as in the hub catalog (`dependencies`). The auto-configuration is `com.eolentislabs.eolent.invoicing.api.InvoicingAutoConfiguration`.
+Add `com.eolentislabs.eolent:eolent-invoicing` (the artifact of `invoicing/eolent-invoicing`; `0.2.0-alpha.15` was the first release) **and** `com.eolentislabs.eolent:eolent-parties` to the host. Invoicing depends only on `eolent-parties-contracts`, so the Parties module itself is the host's to add, as in the hub catalog (`dependencies`). The auto-configuration is `com.eolentislabs.eolent.invoicing.api.InvoicingAutoConfiguration`.
 
 Settings, in Spring's names. The hub catalog lists the setting names once, in the .NET spelling:
 

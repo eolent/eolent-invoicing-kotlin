@@ -4,6 +4,12 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.0-alpha.17] - 2026-12-26
+
+**Upgrade from `0.2.0-alpha.15`:** raise `eolent-invoicing` to `0.2.0-alpha.17` together with the kernel and `eolent-parties` (both `0.2.0-alpha.17`). `0.2.0-alpha.16` was never released for this module. The module has no schema change in this release.
+
+- Raised to the kernel's `0.2.0-alpha.17` and to Parties `0.2.0-alpha.17` (`eolent-kernel`, `eolent-parties` in `gradle/libs.versions.toml`), one version for all of Eolent (hub ADR 0024). The code of the module is unchanged. In the kernel, the people lookup moved from `GET /api/v1/people` to `GET /api/v1/user-lookup` in this release; Invoicing calls neither. The manifest and the contract copies of the .NET module (`dotnet-ref.txt`) are unchanged but for the version.
+
 ## [0.2.0-alpha.15] - 2026-12-25
 
 The first release of the Kotlin Invoicing module (nothing to upgrade from). It builds on the kernel and on Parties `0.2.0-alpha.15` and has the manifest, operations and OpenAPI contract of the .NET module (`dotnet-ref.txt`); the .NET module is on NuGet at `0.2.0-alpha.15` too.

@@ -2,9 +2,9 @@
 [versions]
 # The release of the Eolent kernel this module builds on (one 0.2.x of Invoicing needs a 0.2 kernel). The nightly workflow
 # builds against the kernel's main instead (-Peolent.kernel=<version of a local build>).
-eolent-kernel = "0.2.0-alpha.15"
+eolent-kernel = "0.2.0-alpha.17"
 # The Parties release this builds on: the add-on Kotlin module Invoicing takes its companies from (contracts only in the main code).
-eolent-parties = "0.2.0-alpha.15"
+eolent-parties = "0.2.0-alpha.17"
 kotlin = "2.5.0"
 spring-boot = "4.2.1"
 spotless = "8.12.0"
