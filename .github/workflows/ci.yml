@@ -101,7 +101,7 @@ jobs:
     name: languages
     runs-on: ubuntu-latest
     env:
-      HUB_REF: ea5436ca81161f4c40076b6abec968529d0fb7bf
+      HUB_REF: c2d861b192dac43b8dd23af219ac57e7b4a64075
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
