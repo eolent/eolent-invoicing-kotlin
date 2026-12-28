@@ -6,7 +6,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [0.2.0-alpha.19] - 2026-12-28
 
-**Upgrade from `0.2.0-alpha.18`:** raise `eolent-invoicing` to `0.2.0-alpha.19` together with the kernel and `eolent-parties` (both `0.2.0-alpha.19`). The module has no schema change in this release.
+**Upgrade from `0.2.0-alpha.18`:** raise `eolent-invoicing` to `0.2.0-alpha.19` together with the kernel and `eolent-parties` (both `0.2.0-alpha.19`). The module has no schema change in this release. Behaviour change: invoices printed in the ten held languages (`de`, `es`, `fr`, `it`, `pt-BR`, `pl`, `nl`, `sk`, `ja`, `zh-Hans`) now print in English until they are released; English and Czech invoices are unchanged.
 
 - Raised to the kernel's `0.2.0-alpha.19` and to Parties `0.2.0-alpha.19` (`eolent-kernel`, `eolent-parties` in `gradle/libs.versions.toml`), one version for all of Eolent (hub ADR 0024).
 
