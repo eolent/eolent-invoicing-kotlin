@@ -18,68 +18,18 @@ import java.util.Locale
 internal object InvoicePrint {
     private val json = JsonMapper.builder().build()
 
-    private val labels: Map<String, Map<String, String>> =
-        mapOf(
-            "en" to
-                mapOf(
-                    "title" to "Invoice",
-                    "seller" to "Seller",
-                    "customer" to "Customer",
-                    "regno" to "Registration no.",
-                    "taxno" to "Tax no.",
-                    "issued" to "Issued",
-                    "taxpoint" to "Tax point",
-                    "due" to "Due",
-                    "vs" to "Variable symbol",
-                    "bank" to "Bank account",
-                    "narration" to "Description",
-                    "qty" to "Quantity",
-                    "price" to "Unit price",
-                    "rate" to "VAT %",
-                    "total" to "Total",
-                    "base" to "Base",
-                    "vat" to "VAT",
-                    "grand" to "Total to pay",
-                    "reverse" to "Reverse charge: the customer accounts for the VAT.",
-                    "note" to "Note",
-                    "accounting" to "In the accounting currency",
-                ),
-            "cs" to
-                mapOf(
-                    "title" to "Faktura",
-                    "seller" to "Dodavatel",
-                    "customer" to "Odběratel",
-                    "regno" to "IČO",
-                    "taxno" to "DIČ",
-                    "issued" to "Datum vystavení",
-                    "taxpoint" to "Datum zdanitelného plnění",
-                    "due" to "Splatnost",
-                    "vs" to "Variabilní symbol",
-                    "bank" to "Bankovní účet",
-                    "narration" to "Popis",
-                    "qty" to "Množství",
-                    "price" to "Cena za jednotku",
-                    "rate" to "DPH %",
-                    "total" to "Celkem",
-                    "base" to "Základ",
-                    "vat" to "DPH",
-                    "grand" to "Celkem k úhradě",
-                    "reverse" to "Daň odvede zákazník (přenesená daňová povinnost).",
-                    "note" to "Poznámka",
-                    "accounting" to "V účetní měně",
-                ),
-        )
-
     private const val STYLE =
         "body{font-family:sans-serif;margin:2rem;color:#111}table{border-collapse:collapse;width:100%;margin:1rem 0}" +
             "th,td{border-bottom:1px solid #ccc;padding:.3rem;text-align:left}td.n,th.n{text-align:right}" +
             ".parties{display:flex;gap:2rem}.parties div{flex:1}@media print{body{margin:0}}"
 
-    /** The page for a confirmed invoice; the language is the part of the print language before a dash when supported, else English. */
+    /**
+     * The page for a confirmed invoice; the language is the print language of the invoice when it is one of the languages
+     * released for printing ([InvoicePrintLabels]), else English.
+     */
     fun render(invoice: Invoice): String {
         val snapshot = json.readTree(checkNotNull(invoice.snapshot) { "Only a confirmed invoice is printed." })
-        val code = (invoice.printLanguage ?: "en").substringBefore('-').lowercase()
-        val t = labels[code] ?: labels.getValue("en")
+        val (code, t) = InvoicePrintLabels.forTag(invoice.printLanguage)
         return StringBuilder()
             .also { page ->
                 head(page, invoice, code, t, snapshot)

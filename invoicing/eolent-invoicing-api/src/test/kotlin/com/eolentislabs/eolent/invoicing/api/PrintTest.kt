@@ -40,7 +40,7 @@ class PrintTest
                     mapOf("name" to name, "kind" to "legalEntity"),
                 ).also { assertEquals(201, it.status, "${it.body}") }
 
-        private fun draft(): Answer {
+        private fun draft(language: String = "cs-CZ"): Answer {
             val seller =
                 admin.post("/api/v1/sellers", mapOf("companyId" to company("Seller ${unique()}").id(), "defaultCurrency" to "CZK")).also {
                     assertEquals(201, it.status, "${it.body}")
@@ -59,13 +59,13 @@ class PrintTest
                         "sellerId" to seller.id(),
                         "customerCompanyId" to company("Buyer <b>& ${unique()}").id(),
                         "issueDate" to "2026-12-01",
-                        "printLanguage" to "cs-CZ",
+                        "printLanguage" to language,
                     ),
                 ).also { assertEquals(201, it.status, "${it.body}") }
         }
 
-        private fun confirmed(): Answer {
-            val created = draft()
+        private fun confirmed(language: String = "cs-CZ"): Answer {
+            val created = draft(language)
             val rate = admin.post("/api/v1/tax-rates", mapOf("name" to "VAT ${unique()}", "ratePercent" to 21))
             val line =
                 admin.post(
@@ -100,6 +100,23 @@ class PrintTest
             val draft = draft()
             assertEquals(409, admin.page("GET", "/api/v1/invoices/${draft.id()}/print").status)
             assertEquals(404, admin.page("GET", "/api/v1/invoices/not-an-id/print").status)
+        }
+
+        @Test
+        @Trait("requirement", "I11")
+        fun `a language that is held back prints in English, a tag of a released language prints in it`() {
+            val german = confirmed("de-DE")
+            val page = admin.page("GET", "/api/v1/invoices/${german.id()}/print")
+            assertEquals(200, page.status, page.body)
+            assertTrue(page.body.contains("<html lang=\"en\">"), "a held language is printed, and marked, as English")
+            assertTrue(page.body.contains("Invoice ${german.body["documentNumber"]}"))
+            assertFalse(page.body.contains("Rechnung"))
+
+            val traditional = admin.page("GET", "/api/v1/invoices/${confirmed("zh-TW").id()}/print")
+            assertTrue(traditional.body.contains("<html lang=\"en\">"), "Traditional Chinese is not offered")
+
+            val czech = admin.page("GET", "/api/v1/invoices/${confirmed("CS").id()}/print")
+            assertTrue(czech.body.contains("<html lang=\"cs\">"), "the tag is matched without regard to case")
         }
 
         @Test

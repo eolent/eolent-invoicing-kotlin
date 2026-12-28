@@ -4,6 +4,10 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- The printed invoice knows the twelve languages of the platform (the languages plan, step L6). `InvoicePrintLabels` holds the words of every language: English and Czech as they have always been, ten machine drafts (`de`, `es`, `fr`, `it`, `pt-BR`, `pl`, `nl`, `sk`, `ja`, `zh-Hans`) that no native speaker or accountant has read. The print holds them back: only the languages in `RELEASED_CULTURES` print in their own words, every other language prints in English (and says `lang="en"`), because the invoice carries terms with a legal meaning. The print language of an invoice is now matched like a browser language (`pt` and `pt-PT` are `pt-BR`, `zh-CN` is `zh-Hans`, Traditional Chinese and anything else get English). A correction by a native speaker is one pull request that changes the table, the list and the column "Invoice print" of `docs/languages.md` of the hub from *held* to *reviewed*; CI compares the list with that column. Nothing changes for English and Czech invoices.
+
 ## [0.2.0-alpha.18] - 2026-12-27
 
 **Upgrade from `0.2.0-alpha.17`:** raise `eolent-invoicing` to `0.2.0-alpha.18` together with the kernel and `eolent-parties` (both `0.2.0-alpha.18`). The module has no schema change in this release.

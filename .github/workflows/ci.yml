@@ -101,7 +101,7 @@ jobs:
     name: languages
     runs-on: ubuntu-latest
     env:
-      HUB_REF: e35c444b34f8aa947a309094362dda243072ccc7
+      HUB_REF: c2d861b192dac43b8dd23af219ac57e7b4a64075
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -113,6 +113,8 @@ jobs:
         with:
           node-version: 22
       - run: node hub/scripts/check-cultures.mjs --expected en,cs,de,es,fr,it,pt-BR,pl,nl,sk,ja,zh-Hans invoicing
+      # The invoice print releases only the languages that have been read: ReleasedCultures in the code against the column "Invoice print" of docs/languages.md of the hub (step L6).
+      - run: node hub/scripts/check-print-languages.mjs invoicing/eolent-invoicing-api/src/main/kotlin/com/eolentislabs/eolent/invoicing/api/InvoicePrintLabels.kt
 
   # The API path registry of the hub (docs/plans/api-path-registry.md of the hub, step R4): this repository's module manifest, swapped into the hub's list of every route,
   # operationId, permission, event and error code of the kernel and the catalogued add-ons, must not clash with any of them. The hub commit is pinned, so a change of the check
