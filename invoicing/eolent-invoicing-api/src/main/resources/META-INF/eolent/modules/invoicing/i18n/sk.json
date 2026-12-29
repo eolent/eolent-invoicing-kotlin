@@ -35,5 +35,20 @@
   "Invoicing.Price.Exists.Detail": "Cenník už má cenu pre tento produkt v tejto mene: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "Produkt neexistuje.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Tlačí sa iba potvrdená faktúra.",
-  "Invoicing.PrintLink.Gone.Detail": "Odkaz na tlač už nie je platný: bol použitý, vypršal alebo neexistuje. Požiadajte o nový."
+  "Invoicing.PrintLink.Gone.Detail": "Odkaz na tlač už nie je platný: bol použitý, vypršal alebo neexistuje. Požiadajte o nový.",
+  "Invoicing.CreditNote.NoLines.Detail": "Dobropis nemá žiadne riadky.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Uveďte dôvod opravy.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Dobropis možno vystaviť len k potvrdenej faktúre.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "Faktúra nemá kladnú sumu, ktorú by bolo možné dobropisovať.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "Účtovná mena faktúry nie je známa, preto k nej nemožno vystaviť dobropis.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "Dátum vystavenia je skorší ako dátum vystavenia faktúry.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "Faktúra taký riadok nemá.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Z riadka faktúry by sa dobropisovalo viac, ako z neho zostáva.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Riadok so zadanou celkovou sumou možno dobropisovať len celý.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "Faktúra v tejto sadzbe nič neúčtuje.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "V sadzbe dane by sa dobropisovalo viac, ako z faktúry zostáva.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "Dobropis nič nevracia: jeho celková suma nie je záporná.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Predajca nemá číselný rad pre dobropisy.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Potvrdený dobropis už nemožno meniť.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Dobropisovalo by sa viac, než koľko faktúra celkom účtovala."
 }

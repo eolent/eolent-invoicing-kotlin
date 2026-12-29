@@ -1,12 +1,16 @@
 package com.eolentislabs.eolent.invoicing.infrastructure
 
 import com.eolentislabs.eolent.invoicing.application.CreateBankAccount
+import com.eolentislabs.eolent.invoicing.application.CreateCreditNote
 import com.eolentislabs.eolent.invoicing.application.CreateInvoice
 import com.eolentislabs.eolent.invoicing.application.CreateLine
 import com.eolentislabs.eolent.invoicing.application.CreateSeller
 import com.eolentislabs.eolent.invoicing.application.CreateSeries
 import com.eolentislabs.eolent.invoicing.application.CreateTaxRate
+import com.eolentislabs.eolent.invoicing.application.CreditNoteService
 import com.eolentislabs.eolent.invoicing.application.InvoiceFilter
+import com.eolentislabs.eolent.invoicing.application.SellerStore
+import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
 import com.eolentislabs.eolent.invoicing.domain.Seller
@@ -14,6 +18,7 @@ import com.eolentislabs.eolent.invoicing.domain.TaxRate
 import com.eolentislabs.eolent.kernel.errors.ValidationException
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
+import com.eolentislabs.eolent.kernel.persistence.ConcurrencyConflictException
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
 import org.junit.jupiter.api.BeforeEach
@@ -23,10 +28,14 @@ import org.springframework.dao.DataAccessException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import tools.jackson.databind.json.JsonMapper
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -44,8 +53,8 @@ class InvoicingDataContractTest
     constructor(
         private val stores: InvoicingStores,
         private val unit: UnitOfWork,
-        ids: IdGenerator,
-        sequences: SequenceAdmin,
+        private val ids: IdGenerator,
+        private val sequences: SequenceAdmin,
         private val jdbc: JdbcTemplate,
     ) {
         private val companies = FakeCompanies()
@@ -114,7 +123,7 @@ class InvoicingDataContractTest
 
         @Test
         @Trait("requirement", "S1")
-        fun `a seller with its accounts and series is stored and read back`() =
+        fun `a seller with its accounts and series is stored and read back`(): Unit =
             inA {
                 val seller = seller()
                 val read = s.sellers.getRequired(seller.id)
@@ -143,7 +152,7 @@ class InvoicingDataContractTest
 
         @Test
         @Trait("requirement", "S2")
-        fun `only one account is the default and another can take it over`() =
+        fun `only one account is the default and another can take it over`(): Unit =
             inA {
                 val seller = seller()
                 val second =
@@ -162,7 +171,7 @@ class InvoicingDataContractTest
 
         @Test
         @Trait("requirement", "N1")
-        fun `a new series retires the active one and any number of retired ones stay`() =
+        fun `a new series retires the active one and any number of retired ones stay`(): Unit =
             inA {
                 val seller = seller()
                 s.sellers.addSeries(seller.id, CreateSeries("INV{counter:000}", 1)) { }
@@ -218,9 +227,153 @@ class InvoicingDataContractTest
             }
         }
 
+        // A seller with both series and a confirmed invoice of 100 + 21.
+        private fun sell(): UUID {
+            val seller = seller()
+            s.sellers.addSeries(seller.id, CreateSeries("CN{counter:000}", 1, DocumentTypes.CREDIT_NOTE)) { }
+            val invoice = draft(seller, lines = arrayOf(rate() to "100"))
+            return s.invoices.confirm(invoice.id) { }.id
+        }
+
+        private fun draftCredit(invoice: UUID): UUID {
+            val day = LocalDate.of(2026, 3, 2)
+            return s.creditNotes.create(invoice, CreateCreditNote(day, "Returned", issueDate = day)).id
+        }
+
+        // The number of the confirmed credit note, or null when the confirmation was refused because of the other one.
+        private fun confirmCredit(
+            id: UUID,
+            service: CreditNoteService = s.creditNotes,
+        ): String? =
+            try {
+                inA { service.confirm(id) { }.documentNumber!! }
+            } catch (_: ConcurrencyConflictException) {
+                null
+            } catch (refused: ValidationException) {
+                val code =
+                    refused.items
+                        .single()
+                        .code.value
+                if (code != "Invoicing.CreditNote.LineExceeded" && code != "Invoicing.CreditNote.RateExceeded") throw refused
+                null
+            }
+
+        // Holds every confirmation once at its read of the seller, which comes after it has counted what was already credited.
+        private fun meeting(barrier: CyclicBarrier): CreditNoteService {
+            val met = ThreadLocal.withInitial { false }
+            val sellers =
+                object : SellerStore by stores.sellers {
+                    override fun find(id: UUID): Seller? {
+                        val seller = stores.sellers.find(id)
+                        if (!met.get()) {
+                            met.set(true)
+                            barrier.await(30, TimeUnit.SECONDS)
+                        }
+                        return seller
+                    }
+                }
+            return CreditNoteService(stores.invoices, sellers, sequences, unit, ids, Clock.systemUTC())
+        }
+
+        private fun atOnce(
+            drafts: List<UUID>,
+            service: CreditNoteService,
+        ): List<String?> {
+            val pool = Executors.newFixedThreadPool(drafts.size)
+            try {
+                return drafts.map { id -> pool.submit<String?> { confirmCredit(id, service) } }.map { it.get() }
+            } finally {
+                pool.shutdown()
+            }
+        }
+
+        private fun confirmedEvents(): List<String> =
+            jdbc
+                .queryForList(
+                    "select json from eolent_outbox where type = 'invoicing.credit-note.confirmed'",
+                    String::class.java,
+                ).filterNotNull()
+
+        private fun assertCreditedOnce(invoice: UUID) {
+            val read = inA { s.invoices.getRequired(invoice) }
+            assertEquals(BigDecimal("-121.00"), read.creditedTotal)
+            assertEquals(BigDecimal("-121.00"), read.creditedTotalAccounting)
+            assertEquals(1, inA { stores.invoices.listConfirmedCreditNotes(invoice) }.size)
+        }
+
+        @Test
+        @Trait("requirement", "CN5")
+        fun `of two confirmations that both counted before the other was saved only one passes the limit`() {
+            val (invoice, drafts) =
+                inA {
+                    val invoice = sell()
+                    invoice to listOf(draftCredit(invoice), draftCredit(invoice))
+                }
+            val events = confirmedEvents().size
+
+            val numbers = atOnce(drafts, meeting(CyclicBarrier(2)))
+
+            assertEquals(listOf("CN001"), numbers.filterNotNull())
+            assertCreditedOnce(invoice)
+            assertEquals(events + 1, confirmedEvents().size)
+        }
+
+        @Test
+        @Trait("requirement", "CN5")
+        fun `of many confirmations at once for one invoice exactly one passes`() {
+            val (invoice, drafts) =
+                inA {
+                    val invoice = sell()
+                    invoice to (1..6).map { draftCredit(invoice) }
+                }
+            val events = confirmedEvents().size
+
+            val numbers = atOnce(drafts, s.creditNotes)
+
+            assertEquals(listOf("CN001"), numbers.filterNotNull())
+            assertCreditedOnce(invoice)
+            assertEquals(events + 1, confirmedEvents().size)
+        }
+
+        @Test
+        @Trait("requirement", "K5,CN7")
+        fun `a confirmed credit note and its event are saved together and no invoice event is`() {
+            val (invoice, id) =
+                inA {
+                    val invoice = sell()
+                    invoice to draftCredit(invoice)
+                }
+            val invoiceEvents = "select count(*) from eolent_outbox where type like 'invoicing.invoice.%'"
+            val before = jdbc.queryForObject(invoiceEvents, Int::class.java)
+            // The lines are replaced as a whole, at the same positions.
+            val lines = """{ "lines": [ { "ratePercent": 21, "narration": "Rebate", "amount": 10 } ] }"""
+            inA { s.creditNotes.update(id, JsonMapper.builder().build().readTree(lines)) { } }
+
+            assertEquals("CN001", confirmCredit(id))
+
+            val data =
+                confirmedEvents()
+                    .map {
+                        JsonMapper
+                            .builder()
+                            .build()
+                            .readTree(it)
+                            .get("data")
+                    }.single { it.get("creditNoteId").asString() == id.toString() }
+            assertEquals("CN001", data.get("documentNumber").asString())
+            assertEquals(invoice.toString(), data.get("correctedInvoiceId").asString())
+            assertEquals(0, BigDecimal("-12.1").compareTo(data.get("grandTotal").decimalValue()))
+            assertEquals("2026-03-02", data.get("taxPointDate").asString())
+            assertEquals(before, jdbc.queryForObject(invoiceEvents, Int::class.java))
+            val stored = inA { s.creditNotes.getRequired(id) }
+            assertEquals(BigDecimal("-10.00"), stored.lines.single().lineTotal)
+            assertEquals(BigDecimal("-12.10"), stored.grandTotal)
+            assertEquals(1, stored.vatRows.size)
+        }
+
         @Test
         @Trait("requirement", "I5")
-        fun `a draft is deleted with its lines`() =
+        fun `a draft is deleted with its lines`(): Unit =
             inA {
                 val invoice = draft(seller(), lines = arrayOf(rate() to "10"))
                 s.invoices.deleteDraft(invoice.id) { }
@@ -230,7 +383,7 @@ class InvoicingDataContractTest
 
         @Test
         @Trait("requirement", "I10")
-        fun `the list pages newest first and filters`() =
+        fun `the list pages newest first and filters`(): Unit =
             inA {
                 val seller = seller()
                 val customer = companies.put("Customer")
@@ -296,7 +449,7 @@ class InvoicingDataContractTest
 
         @Test
         @Trait("requirement", "P3")
-        fun `one price per product, list and currency`() =
+        fun `one price per product, list and currency`(): Unit =
             inA {
                 val unit = s.catalog.createUnit("pcs")
                 val product = s.catalog.createProduct("Thing", "SKU-1", unit.id)
@@ -313,7 +466,7 @@ class InvoicingDataContractTest
 
         @Test
         @Trait("requirement", "P4")
-        fun `the price of a product comes from the group of the customer`() =
+        fun `the price of a product comes from the group of the customer`(): Unit =
             inA {
                 val unit = s.catalog.createUnit("pcs")
                 val product = s.catalog.createProduct("Thing", null, unit.id)
@@ -329,7 +482,7 @@ class InvoicingDataContractTest
 
         @Test
         @Trait("requirement", "I2")
-        fun `removing a line leaves the others where they are`() =
+        fun `removing a line leaves the others where they are`(): Unit =
             inA {
                 val rate = rate()
                 val invoice = draft(seller(), lines = arrayOf(rate to "10", rate to "20", rate to "30"))

@@ -3,6 +3,7 @@ package com.eolentislabs.eolent.invoicing.api
 import com.eolentislabs.eolent.data.EolentUnitOfWorkAutoConfiguration
 import com.eolentislabs.eolent.data.ModuleSchema
 import com.eolentislabs.eolent.invoicing.application.CatalogService
+import com.eolentislabs.eolent.invoicing.application.CreditNoteService
 import com.eolentislabs.eolent.invoicing.application.CustomerErasedSubscriber
 import com.eolentislabs.eolent.invoicing.application.InvoicePaymentStateWriter
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
@@ -69,6 +70,7 @@ internal class InvoicingEntityPackages : ImportBeanDefinitionRegistrar {
 @Import(
     InvoicingEntityPackages::class,
     InvoicesController::class,
+    CreditNotesController::class,
     PrintController::class,
     SellersController::class,
     TaxRatesController::class,
@@ -152,6 +154,26 @@ public class InvoicingAutoConfiguration {
             companies,
             sequences,
             catalog,
+            unit,
+            ids,
+            clock.getIfAvailable { Clock.systemUTC() },
+            audit.ifAvailable,
+        )
+
+    @Bean
+    @ConditionalOnMissingBean
+    public fun eolentCreditNoteService(
+        stores: InvoicingStores,
+        sequences: SequenceAdmin,
+        unit: UnitOfWork,
+        ids: IdGenerator,
+        clock: ObjectProvider<Clock>,
+        audit: ObjectProvider<AuditTrail>,
+    ): CreditNoteService =
+        CreditNoteService(
+            stores.invoices,
+            stores.sellers,
+            sequences,
             unit,
             ids,
             clock.getIfAvailable { Clock.systemUTC() },

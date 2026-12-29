@@ -35,5 +35,20 @@
   "Invoicing.Price.Exists.Detail": "A tabela já tem um preço para este produto nesta moeda: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "O produto não existe.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Somente uma fatura confirmada é impressa.",
-  "Invoicing.PrintLink.Gone.Detail": "O link de impressão não é mais válido: foi usado, expirou ou não existe. Solicite um novo."
+  "Invoicing.PrintLink.Gone.Detail": "O link de impressão não é mais válido: foi usado, expirou ou não existe. Solicite um novo.",
+  "Invoicing.CreditNote.NoLines.Detail": "A nota de crédito não tem linhas.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Informe o motivo da correção.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Só é possível creditar uma fatura confirmada.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "A fatura não tem um valor acima de zero para creditar.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "A moeda contábil da fatura é desconhecida, por isso ela não pode ser creditada.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "A data de emissão é anterior à da fatura.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "A fatura não tem essa linha.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Seria creditado mais do que resta de uma linha da fatura.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Uma linha com total digitado só pode ser creditada por inteiro.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "A fatura não cobra nada nesta alíquota.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "Em uma alíquota seria creditado mais do que resta da fatura.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "A nota de crédito não credita nada: o total não é negativo.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "O vendedor não tem uma série de numeração para notas de crédito.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Uma nota de crédito confirmada é definitiva.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Seria creditado mais do que a fatura cobrou no total."
 }

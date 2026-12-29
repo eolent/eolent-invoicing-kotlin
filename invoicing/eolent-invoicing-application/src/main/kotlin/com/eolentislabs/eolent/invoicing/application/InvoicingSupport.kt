@@ -142,6 +142,8 @@ internal class Violations {
         if (!ok) items += Refusals.item(code, field)
     }
 
+    val isEmpty: Boolean get() = items.isEmpty()
+
     fun throwIfAny() {
         if (items.isNotEmpty()) throw ValidationException(items.toList())
     }

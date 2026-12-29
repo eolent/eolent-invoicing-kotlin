@@ -172,7 +172,11 @@ class CreditNoteSchemaTest
                 note(UUID.randomUUID()),
                 note(invoice.id, line = UUID.randomUUID()),
             )) {
-                assertFailsWith<RuntimeException> { add(refused) }
+                assertFailsWith<RuntimeException>(
+                    "${refused.documentType} ${refused.correctsInvoiceId} ${refused.lines.single().correctsLineId}",
+                ) {
+                    add(refused)
+                }
             }
             val draft = note(invoice.id, invoice.lines.single().id)
             add(draft)

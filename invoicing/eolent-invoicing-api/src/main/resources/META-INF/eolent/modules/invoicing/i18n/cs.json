@@ -35,5 +35,20 @@
   "Invoicing.Price.Exists.Detail": "Ceník už má cenu pro tento produkt v této měně: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "Produkt neexistuje.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Tiskne se jen potvrzená faktura.",
-  "Invoicing.PrintLink.Gone.Detail": "Odkaz na tisk už neplatí: byl použit, vypršel nebo neexistuje. Požádejte o nový."
+  "Invoicing.PrintLink.Gone.Detail": "Odkaz na tisk už neplatí: byl použit, vypršel nebo neexistuje. Požádejte o nový.",
+  "Invoicing.CreditNote.NoLines.Detail": "Dobropis nemá žádné řádky.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Uveďte důvod opravy.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Dobropis lze vystavit jen k potvrzené faktuře.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "Faktura nemá kladnou částku, kterou by bylo možné dobropisovat.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "Účetní měna faktury není známá, proto k ní nelze vystavit dobropis.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "Datum vystavení je dřívější než datum vystavení faktury.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "Faktura takový řádek nemá.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Z řádku faktury by se dobropisovalo víc, než z něj zbývá.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Řádek se zadanou celkovou částkou lze dobropisovat jen celý.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "Faktura v této sazbě nic neúčtuje.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "V sazbě daně by se dobropisovalo víc, než z faktury zbývá.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "Dobropis nic nevrací: jeho celková částka není záporná.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Prodejce nemá číselnou řadu pro dobropisy.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Potvrzený dobropis už nelze měnit.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Dobropisovalo by se víc, než kolik faktura celkem účtovala."
 }

@@ -35,5 +35,20 @@
   "Invoicing.Price.Exists.Detail": "この価格表には、この通貨のこの製品の価格が既にあります: {existingId}。",
   "Invoicing.Price.ProductNotFound.Detail": "製品が存在しません。",
   "Invoicing.Invoice.NotConfirmed.Detail": "印刷できるのは、確定済みの請求書だけです。",
-  "Invoicing.PrintLink.Gone.Detail": "印刷リンクは無効になっています。使用済み、期限切れ、または存在しません。新しいリンクを依頼してください。"
+  "Invoicing.PrintLink.Gone.Detail": "印刷リンクは無効になっています。使用済み、期限切れ、または存在しません。新しいリンクを依頼してください。",
+  "Invoicing.CreditNote.NoLines.Detail": "クレジットノートに明細行がありません。",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "訂正の理由を入力してください。",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "クレジットノートは確定済みの請求書に対してのみ発行できます。",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "この請求書には減額できる正の金額がありません。",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "請求書の会計通貨が不明なため、クレジットノートを発行できません。",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "発行日が請求書の発行日より前です。",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "請求書にその明細行はありません。",
+  "Invoicing.CreditNote.LineExceeded.Detail": "請求書の明細行の残りを超えて減額しようとしています。",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "合計を直接入力した明細行は全額のみ減額できます。",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "請求書にはこの税率の金額がありません。",
+  "Invoicing.CreditNote.RateExceeded.Detail": "ある税率で請求書の残額を超えて減額しようとしています。",
+  "Invoicing.CreditNote.NothingCredited.Detail": "クレジットノートの合計がマイナスではないため、何も減額されません。",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "販売者にクレジットノート用の番号シリーズがありません。",
+  "Invoicing.CreditNote.NotDraft.Detail": "確定済みのクレジットノートは変更できません。",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "請求書の請求総額を超えて減額しようとしています。"
 }

@@ -1,8 +1,10 @@
 package com.eolentislabs.eolent.invoicing.api
 
 import com.eolentislabs.eolent.invoicing.application.CreateBankAccount
+import com.eolentislabs.eolent.invoicing.application.CreateCreditNote
 import com.eolentislabs.eolent.invoicing.application.CreateInvoice
 import com.eolentislabs.eolent.invoicing.application.CreateTaxRate
+import com.eolentislabs.eolent.invoicing.application.CreditNoteLineRequest
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonSetter
 import com.fasterxml.jackson.annotation.Nulls
@@ -127,6 +129,26 @@ public data class InvoicePatchBody(
     val conversionRate: BigDecimal? = null,
     val paymentMethod: String? = null,
     val paidAtConfirmation: Boolean? = null,
+)
+
+/** The body of `invoicingCreditNotesCreate`. */
+public data class CreateCreditNoteBody(
+    val taxPointDate: LocalDate?,
+    val reason: String? = null,
+    val note: String? = null,
+    val issueDate: LocalDate? = null,
+    val lines: List<CreditNoteLineRequest?>? = null,
+) {
+    internal fun toRequest() = CreateCreditNote(taxPointDate, reason, note, issueDate, lines)
+}
+
+/** The body of `invoicingCreditNotesUpdate` (JSON Merge Patch): `lines` replaces all lines. */
+public data class CreditNotePatchBody(
+    val issueDate: LocalDate? = null,
+    val taxPointDate: LocalDate? = null,
+    val reason: String? = null,
+    val note: String? = null,
+    val lines: List<CreditNoteLineRequest>? = null,
 )
 
 /** The body of `invoicingInvoiceLinesUpdate` (JSON Merge Patch). */

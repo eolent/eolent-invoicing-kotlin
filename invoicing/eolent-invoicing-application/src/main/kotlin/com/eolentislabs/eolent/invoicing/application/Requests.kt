@@ -66,6 +66,34 @@ public data class CreateLine(
     val productId: UUID? = null,
 )
 
+/** A new draft credit note for an invoice (PRD CN1). The totals and the number are not the client's. */
+public data class CreateCreditNote(
+    /** The day the reason for the correction arose; required, never defaulted. */
+    val taxPointDate: LocalDate?,
+    /** Why the invoice is corrected; required to confirm. */
+    val reason: String? = null,
+    val note: String? = null,
+    /** Not before the invoice's; today when null. */
+    val issueDate: LocalDate? = null,
+    /** What is credited; everything that remains when null or empty. */
+    val lines: List<CreditNoteLineRequest?>? = null,
+)
+
+/**
+ * One line of a credit note as a client gives it (PRD CN3), in one of two forms. By line: [invoiceLineId] and, for a part,
+ * [quantity]. By rate: [ratePercent], [narration] and [amount].
+ */
+public data class CreditNoteLineRequest(
+    val invoiceLineId: UUID? = null,
+    /** With the sign of the invoice line's quantity; the whole remaining quantity when null. */
+    val quantity: BigDecimal? = null,
+    /** A rate the invoice has a VAT row for. */
+    val ratePercent: BigDecimal? = null,
+    val narration: String? = null,
+    /** The amount without VAT, positive. */
+    val amount: BigDecimal? = null,
+)
+
 /** Rules shared by the requests. */
 public object InvoicingRules {
     private val currencyCode = Regex("^[A-Z]{3}$")
@@ -138,6 +166,44 @@ internal fun CreateLine.validate() {
     v.check("unitPrice", unitPrice == null || InvoicingRules.decimals(unitPrice, 2))
     v.check("lineTotal", lineTotal == null || InvoicingRules.decimals(lineTotal, 2))
     v.throwIfAny()
+}
+
+internal const val MAX_REASON = 1000
+internal const val MAX_CREDIT_NOTE_NOTE = 2000
+private const val MAX_QUANTITY_DECIMALS = 4
+
+internal fun CreateCreditNote.validate() {
+    val v = Violations()
+    v.required("taxPointDate", taxPointDate)
+    v.tooLong("reason", reason, MAX_REASON)
+    v.tooLong("note", note, MAX_CREDIT_NOTE_NOTE)
+    lines?.forEachIndexed { index, line ->
+        if (v.required("lines/$index", line)) line!!.validate(v, "lines/$index/")
+    }
+    v.throwIfAny()
+}
+
+/** By line or by rate, never both (PRD CN3). */
+internal fun CreditNoteLineRequest.validate(
+    v: Violations,
+    at: String,
+) {
+    if (invoiceLineId != null) {
+        v.check(
+            "${at}quantity",
+            quantity == null || (quantity.signum() != 0 && InvoicingRules.decimals(quantity, MAX_QUANTITY_DECIMALS)),
+        )
+        v.check("${at}ratePercent", ratePercent == null)
+        v.check("${at}narration", narration == null)
+        v.check("${at}amount", amount == null)
+    } else {
+        v.check("${at}quantity", quantity == null)
+        v.required("${at}ratePercent", ratePercent)
+        if (v.required("${at}narration", narration)) v.tooLong("${at}narration", narration, MAX_REASON)
+        if (v.required("${at}amount", amount)) {
+            v.check("${at}amount", amount!!.signum() > 0 && InvoicingRules.decimals(amount, 2))
+        }
+    }
 }
 
 /** The values of a tax rate being created or changed, checked together (PRD T1). */

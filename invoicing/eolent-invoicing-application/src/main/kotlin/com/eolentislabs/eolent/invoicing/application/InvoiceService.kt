@@ -3,6 +3,7 @@ package com.eolentislabs.eolent.invoicing.application
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceInfo
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceVatInfo
+import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceCalculator
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
@@ -456,11 +457,11 @@ public class InvoiceService(
 
     // --- the lookup other modules use (PRD K1) -------------------------------------------------------------------------
 
-    override fun get(id: UUID): InvoiceInfo? = infos(store.findConfirmed(listOf(id))).firstOrNull()
+    override fun get(id: UUID): InvoiceInfo? = infos(store.findConfirmed(listOf(id), DocumentTypes.INVOICE)).firstOrNull()
 
     override fun getMany(ids: Collection<UUID>): List<InvoiceInfo> {
         require(ids.size <= InvoiceLookup.MAX_ITEMS) { "At most ${InvoiceLookup.MAX_ITEMS} ids." }
-        return infos(store.findConfirmed(ids))
+        return infos(store.findConfirmed(ids, DocumentTypes.INVOICE))
     }
 
     override fun search(
@@ -468,7 +469,7 @@ public class InvoiceService(
         limit: Int,
     ): List<InvoiceInfo> {
         require(limit in 1..InvoiceLookup.MAX_ITEMS) { "The limit is 1 to ${InvoiceLookup.MAX_ITEMS}." }
-        return infos(store.searchConfirmed(documentNumber, limit))
+        return infos(store.searchConfirmed(documentNumber, limit, DocumentTypes.INVOICE))
     }
 
     override fun listByTaxPoint(
@@ -479,7 +480,7 @@ public class InvoiceService(
     ): List<InvoiceInfo> {
         require(limit in 1..InvoiceLookup.MAX_ITEMS) { "The limit is 1 to ${InvoiceLookup.MAX_ITEMS}." }
         require(!lastDay.isBefore(firstDay)) { "The range ends before it starts." }
-        return infos(store.listConfirmedByTaxPoint(firstDay, lastDay, limit, after))
+        return infos(store.listConfirmedByTaxPoint(firstDay, lastDay, limit, after, DocumentTypes.INVOICE))
     }
 
     private fun infos(invoices: List<Invoice>): List<InvoiceInfo> {

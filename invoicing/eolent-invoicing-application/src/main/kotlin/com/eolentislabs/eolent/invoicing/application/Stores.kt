@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.invoicing.application
 
 import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
+import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.MeasurementUnit
 import com.eolentislabs.eolent.invoicing.domain.PriceList
@@ -34,6 +35,12 @@ public data class InvoiceFilter(
     val issuedFrom: LocalDate? = null,
     val issuedTo: LocalDate? = null,
     val documentNumber: String? = null,
+    /** Which documents: invoices, or credit notes. A list is never of both. */
+    val documentType: String = DocumentTypes.INVOICE,
+    /** Only the credit notes of this invoice. */
+    val correctsInvoiceId: UUID? = null,
+    val taxPointFrom: LocalDate? = null,
+    val taxPointTo: LocalDate? = null,
 )
 
 /**
@@ -46,8 +53,17 @@ public interface UnitStore {
 }
 
 public interface InvoiceStore : UnitStore {
-    /** The invoice with its lines and VAT rows. */
-    public fun find(id: UUID): Invoice?
+    /** The document of [documentType] with its lines and VAT rows. A credit note is not found as an invoice. */
+    public fun find(
+        id: UUID,
+        documentType: String = DocumentTypes.INVOICE,
+    ): Invoice?
+
+    /** The confirmed credit notes of an invoice with their lines and VAT rows, the first confirmed first. */
+    public fun listConfirmedCreditNotes(invoiceId: UUID): List<Invoice>
+
+    /** The document numbers of the documents with these ids, for those that have one. */
+    public fun documentNumbers(ids: Collection<UUID>): Map<UUID, String>
 
     /** Gives the seller's confirmed invoices that have no accounting currency [currency] (PRD I1). */
     public fun stampAccountingCurrency(
@@ -55,20 +71,25 @@ public interface InvoiceStore : UnitStore {
         currency: String,
     )
 
-    /** The confirmed invoices among [ids], with lines and VAT rows. */
-    public fun findConfirmed(ids: Collection<UUID>): List<Invoice>
+    /** The confirmed documents of [documentType] among [ids], with their VAT rows. */
+    public fun findConfirmed(
+        ids: Collection<UUID>,
+        documentType: String,
+    ): List<Invoice>
 
     public fun searchConfirmed(
         documentNumber: String,
         limit: Int,
+        documentType: String,
     ): List<Invoice>
 
-    /** Confirmed invoices with a tax point date in the range, by id, after [after]. */
+    /** Confirmed documents of [documentType] with a tax point date in the range, by id, after [after]. */
     public fun listConfirmedByTaxPoint(
         firstDay: LocalDate,
         lastDay: LocalDate,
         limit: Int,
         after: UUID?,
+        documentType: String,
     ): List<Invoice>
 
     /** A page of the list, newest first; the invoices carry no lines. */

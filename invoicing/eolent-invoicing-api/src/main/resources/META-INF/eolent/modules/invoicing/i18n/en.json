@@ -35,5 +35,20 @@
   "Invoicing.Price.Exists.Detail": "The list already has a price for this product in this currency: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "The product does not exist.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Only a confirmed invoice is printed.",
-  "Invoicing.PrintLink.Gone.Detail": "The print link is not valid any more: it was used, it expired or it does not exist. Ask for a new one."
+  "Invoicing.PrintLink.Gone.Detail": "The print link is not valid any more: it was used, it expired or it does not exist. Ask for a new one.",
+  "Invoicing.CreditNote.NoLines.Detail": "The credit note has no lines.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Give the reason for the correction.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Only a confirmed invoice can be credited.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "The invoice has no amount above zero to credit.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "The accounting currency of the invoice is not known, so it cannot be credited.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "The issue date is before the issue date of the invoice.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "The invoice has no such line.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "More of an invoice line would be credited than remains of it.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "A line with a typed total can only be credited whole.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "The invoice charges nothing at this rate.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "More would be credited at a tax rate than remains of the invoice.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "The credit note credits nothing: its total is not below zero.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "The seller has no number series for credit notes.",
+  "Invoicing.CreditNote.NotDraft.Detail": "A confirmed credit note is final.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "More would be credited than the invoice charged in all."
 }

@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.invoicing.infrastructure
 
 import com.eolentislabs.eolent.data.ModuleSchema
 import com.eolentislabs.eolent.invoicing.application.CatalogService
+import com.eolentislabs.eolent.invoicing.application.CreditNoteService
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
 import com.eolentislabs.eolent.invoicing.application.SellerService
@@ -62,6 +63,8 @@ open class InvoicingTestApp {
 class FakeCompanies : CompanyLookup {
     private val all = mutableMapOf<UUID, CompanyInfo>()
 
+    fun clear() = all.clear()
+
     fun put(
         name: String,
         status: String = "active",
@@ -117,6 +120,7 @@ class InvoicingServices(
     val catalog = CatalogService(stores.catalog, companies, unit, ids, clock)
     val sellers = SellerService(stores.sellers, stores.invoices, companies, unit, ids, clock)
     val invoices = InvoiceService(stores.invoices, stores.sellers, stores.taxRates, companies, sequences, catalog, unit, ids, clock)
+    val creditNotes = CreditNoteService(stores.invoices, stores.sellers, sequences, unit, ids, clock)
     val printLinks = PrintLinkService(stores.printLinks, stores.invoices, unit, ids, clock, ActiveTenants())
 }
 

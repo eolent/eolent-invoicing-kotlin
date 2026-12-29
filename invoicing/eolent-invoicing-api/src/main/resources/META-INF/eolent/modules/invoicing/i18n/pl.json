@@ -35,5 +35,20 @@
   "Invoicing.Price.Exists.Detail": "Cennik ma już cenę tego produktu w tej walucie: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "Produkt nie istnieje.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Drukować można tylko zatwierdzoną fakturę.",
-  "Invoicing.PrintLink.Gone.Detail": "Link do wydruku jest już nieważny: został użyty, wygasł lub nie istnieje. Poproś o nowy."
+  "Invoicing.PrintLink.Gone.Detail": "Link do wydruku jest już nieważny: został użyty, wygasł lub nie istnieje. Poproś o nowy.",
+  "Invoicing.CreditNote.NoLines.Detail": "Faktura korygująca nie ma żadnych pozycji.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Podaj przyczynę korekty.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Korektę można wystawić tylko do zatwierdzonej faktury.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "Faktura nie ma kwoty większej od zera, którą można skorygować.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "Waluta księgowa faktury jest nieznana, dlatego nie można jej skorygować.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "Data wystawienia jest wcześniejsza niż data wystawienia faktury.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "Faktura nie ma takiej pozycji.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Z pozycji faktury skorygowano by więcej, niż z niej zostało.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Pozycję z wpisaną kwotą łączną można skorygować tylko w całości.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "Faktura nie zawiera kwot w tej stawce.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "W jednej stawce skorygowano by więcej, niż zostało z faktury.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "Faktura korygująca niczego nie koryguje: jej suma nie jest ujemna.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Sprzedawca nie ma serii numeracji dla faktur korygujących.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Zatwierdzona faktura korygująca jest ostateczna.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Skorygowano by więcej, niż wynosi łączna kwota faktury."
 }

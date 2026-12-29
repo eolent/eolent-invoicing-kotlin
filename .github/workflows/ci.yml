@@ -92,7 +92,7 @@ jobs:
         with:
           node-version: 22
       - name: Invoicing (every requirement of the PRD has a test)
-        run: node hub/scripts/requirements-check.mjs hub/docs/prd/invoicing.md invoicing --module invoicing --fail-on-missing --allow-missing CN2,CN4,CN9,CN10,CN11,CN12,K5,G5
+        run: node hub/scripts/requirements-check.mjs hub/docs/prd/invoicing.md invoicing --module invoicing --fail-on-missing --allow-missing CN12,G5
 
   # The languages: every language file of the repository has the keys, named arguments and plural forms of English (plan: LANGUAGES-PLAN.md in eolent/strategy, step L2).
   # The check is the hub's scripts/check-cultures.mjs at a pinned commit, so a change of the check is a deliberate update of HUB_REF. --expected lists the languages this repository has finished;
