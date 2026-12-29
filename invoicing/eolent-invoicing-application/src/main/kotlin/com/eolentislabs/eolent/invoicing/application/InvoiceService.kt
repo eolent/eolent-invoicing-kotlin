@@ -155,7 +155,14 @@ public class InvoiceService(
                     invoice.conversionRate
                 }
             if (patch.has("taxPointDate") || patch.has("issueDate")) checkRatesValidOn(invoice, taxPoint)
+            val headerChanged = customer != invoice.customerCompanyId || currency != invoice.currency || taxPoint != invoice.taxPointDate
+            val prices = if (headerChanged) pricesUnder(invoice, customer, taxPoint, currency) else emptyList()
             val before = snapshot(invoice)
+            for ((line, unitPrice) in prices) {
+                val lineBefore = snapshot(line)
+                reprice(line, unitPrice)
+                audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, lineBefore, snapshot(line))
+            }
             invoice.customerCompanyId = customer
             invoice.currency = currency
             invoice.issueDate = issue
@@ -314,6 +321,8 @@ public class InvoiceService(
             if (rateIsStale && invoice.currency != seller.accountingCurrency) {
                 Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
             }
+            requireRatesValid(invoice)
+            requirePricesUnchanged(invoice)
             val before = snapshot(invoice)
             if (rateIsStale) {
                 invoice.conversionRate = BigDecimal.ONE
@@ -420,6 +429,8 @@ public class InvoiceService(
                 added.lineTotal = line.lineTotal
                 copy.lines.add(added)
             }
+            // The copy is a new invoice: the prices that apply to it now (PRD P4). The currency is the same, so none is refused.
+            for ((line, unitPrice) in pricesUnder(copy, copy.customerCompanyId, copy.taxPointDate, copy.currency)) reprice(line, unitPrice)
             store.add(copy)
             publish(outbox, CREATED, copy)
             audit.change(outbox, "Invoice", AuditKind.CREATE, copy.id, null, snapshot(copy), SENSITIVE)
@@ -516,6 +527,60 @@ public class InvoiceService(
         return null
     }
 
+    private fun hasActiveProduct(line: InvoiceLine): Boolean = line.productId?.let { catalog.findProduct(it)?.isActive } == true
+
+    // The lines of the draft with an active product and the price list price each gets under a new header (PRD P4). A line without
+    // one keeps its price as a typed one, except that a new currency would change the meaning of a price that came from a list (a
+    // price applies under the old header and is the line's): that change is refused, before anything is changed.
+    private fun pricesUnder(
+        invoice: Invoice,
+        customer: UUID,
+        taxPoint: LocalDate,
+        currency: String,
+    ): List<Pair<InvoiceLine, BigDecimal>> =
+        invoice.lines.filter(::hasActiveProduct).mapNotNull { line ->
+            val product = line.productId!!
+            val resolved = catalog.resolve(customer, product, taxPoint, currency)
+            if (resolved == null && currency != invoice.currency && samePrice(line.unitPrice, priceOf(invoice, product)?.unitPrice)) {
+                Refusals.refuse("Invoicing.Line.PriceRequired", "currency")
+            }
+            resolved?.let { line to it.unitPrice }
+        }
+
+    private fun samePrice(
+        a: BigDecimal?,
+        b: BigDecimal?,
+    ): Boolean = a != null && b != null && a.compareTo(b) == 0
+
+    private fun reprice(
+        line: InvoiceLine,
+        unitPrice: BigDecimal,
+    ) {
+        line.unitPrice = unitPrice
+        line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice)
+    }
+
+    // Every rate must exist and be valid on the tax point date (PRD I3); one that was only deactivated since does not block.
+    private fun requireRatesValid(invoice: Invoice) {
+        for (id in invoice.lines.map { it.taxRateId }.distinct()) {
+            val rate = rates.find(id)
+            if (rate == null || !validOn(rate, invoice.taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "lines")
+        }
+    }
+
+    // Nobody issues an amount they have not seen (PRD P4).
+    private fun requirePricesUnchanged(invoice: Invoice) {
+        for (line in invoice.lines.filter(::hasActiveProduct)) {
+            val now = priceOf(invoice, line.productId!!) ?: continue
+            if (!samePrice(line.unitPrice, now.unitPrice)) Refusals.refuse("Invoicing.Line.PriceChanged", "lines")
+        }
+    }
+
+    private fun validOn(
+        rate: TaxRate,
+        day: LocalDate,
+    ): Boolean = rate.validFrom?.let { !day.isBefore(it) } != false && rate.validTo?.let { !day.isAfter(it) } != false
+
     private fun date(
         patch: Patch,
         name: String,
@@ -544,11 +609,7 @@ public class InvoiceService(
         val rate = rates.find(id)
         if (rate == null) Refusals.refuse("Invoicing.Line.TaxRateNotFound", "taxRateId")
         if (!rate.isActive) Refusals.refuse("Invoicing.Line.TaxRateNotActive", "taxRateId")
-        val from = rate.validFrom
-        val to = rate.validTo
-        if ((from != null && taxPointDate.isBefore(from)) || (to != null && taxPointDate.isAfter(to))) {
-            Refusals.refuse("Invoicing.Line.TaxRateNotValid", "taxRateId")
-        }
+        if (!validOn(rate, taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "taxRateId")
         return rate
     }
 

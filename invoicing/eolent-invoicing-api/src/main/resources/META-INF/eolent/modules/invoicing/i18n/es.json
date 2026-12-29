@@ -20,6 +20,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Una factura utiliza esta cuenta bancaria, por lo que no se puede quitar.",
   "Invoicing.TaxRate.NameExists.Detail": "Ya existe un tipo impositivo con este nombre: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "No se aplica ningún precio de la lista de precios, así que indique un precio unitario o un total.",
+  "Invoicing.Line.PriceChanged.Detail": "El precio de la lista de precios de una línea ha cambiado desde que se guardó. Vuelva a guardar la línea para tomar el precio que se aplica ahora.",
   "Invoicing.Line.ProductNotFound.Detail": "El producto no existe.",
   "Invoicing.Line.ProductNotActive.Detail": "El producto está desactivado y no se puede usar en una nueva línea.",
   "Invoicing.Unit.NameExists.Detail": "Ya existe una unidad con este nombre: {existingId}.",

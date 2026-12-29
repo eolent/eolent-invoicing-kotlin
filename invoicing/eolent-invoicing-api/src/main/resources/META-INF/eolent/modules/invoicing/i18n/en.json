@@ -20,6 +20,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "An invoice uses this bank account, so it cannot be removed.",
   "Invoicing.TaxRate.NameExists.Detail": "A tax rate with this name already exists: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "No price list price applies, so give a unit price or a total.",
+  "Invoicing.Line.PriceChanged.Detail": "The price list price of a line has changed since the line was saved. Save the line again to take the price that applies now.",
   "Invoicing.Line.ProductNotFound.Detail": "The product does not exist.",
   "Invoicing.Line.ProductNotActive.Detail": "The product is deactivated and cannot be used for a new line.",
   "Invoicing.Unit.NameExists.Detail": "A unit with this name already exists: {existingId}.",

@@ -114,7 +114,51 @@ class ReviewFixesTest
         private fun accountingOf(invoice: Answer): String? =
             TenantContext.inTenant(UUID.fromString(Principals.TENANT)) { lookup.get(UUID.fromString(invoice.id()))!!.accountingCurrency }
 
+        private fun lines(invoice: Answer) = (invoice.body["lines"] as List<*>).map { it as Map<*, *> }
+
         private fun Any?.number() = (this as Number?)?.toDouble()
+
+        // --- catalog ----------------------------------------------------------------------------------------------------
+
+        private inner class Priced {
+            val group = ok(admin.post("/api/v1/customer-groups", mapOf("name" to "G ${unique()}"))).id()
+            val product =
+                ok(
+                    admin.post(
+                        "/api/v1/products",
+                        mapOf(
+                            "name" to "P ${unique()}",
+                            "unitId" to ok(admin.post("/api/v1/units", mapOf("name" to "u ${unique()}"))).id(),
+                        ),
+                    ),
+                ).id()
+
+            fun customer(): String =
+                company().id().also {
+                    ok(admin.call("PUT", "/api/v1/customers/$it/invoicing-settings", mapOf("customerGroupId" to group)), 200)
+                }
+
+            fun price(
+                amount: Int,
+                currency: String? = "CZK",
+                from: String? = null,
+                to: String? = null,
+            ): Answer {
+                val list =
+                    ok(
+                        admin.post(
+                            "/api/v1/price-lists",
+                            mapOf("name" to "L ${unique()}", "customerGroupId" to group, "validFrom" to from, "validTo" to to),
+                        ),
+                    )
+                return ok(
+                    admin.post(
+                        "/api/v1/price-lists/${list.id()}/prices",
+                        mapOf("productId" to product, "currency" to currency, "unitPrice" to amount),
+                    ),
+                )
+            }
+        }
 
         // --- accounting currency ----------------------------------------------------------------------------------------
 
@@ -173,5 +217,110 @@ class ReviewFixesTest
             val own = ok(duplicate(older))
             assertEquals(1.0, own.body["conversionRate"].number())
             ok(confirm(own), 200)
+        }
+
+        // --- prices and rates -------------------------------------------------------------------------------------------
+
+        @Test
+        @Trait("requirement", "P4")
+        fun `a change of the customer or the tax point date resolves the prices of the lines again`() {
+            val priced = Priced()
+            priced.price(100, to = "2026-11-30")
+            priced.price(130, from = "2026-12-01")
+            val other = Priced()
+            val start = draft(seller().id(), customerId = priced.customer())
+            var invoice = line(start, mapOf("productId" to priced.product))
+            assertEquals(100.0, lines(invoice)[0]["unitPrice"].number())
+
+            invoice = ok(patch(invoice, "taxPointDate" to "2026-12-01"), 200)
+            assertEquals(130.0, lines(invoice)[0]["unitPrice"].number())
+            assertEquals(260.0, lines(invoice)[0]["lineTotal"].number())
+
+            // No price for this customer: the line keeps its price as a typed one.
+            invoice = ok(patch(invoice, "customerCompanyId" to other.customer()), 200)
+            assertEquals(130.0, lines(invoice)[0]["unitPrice"].number())
+
+            invoice = ok(patch(invoice, "customerCompanyId" to priced.customer(), "taxPointDate" to "2026-11-30"), 200)
+            assertEquals(100.0, lines(invoice)[0]["unitPrice"].number())
+        }
+
+        @Test
+        @Trait("requirement", "P4")
+        fun `a change of the currency is refused while a line has a list price without one in the new currency`() {
+            val priced = Priced()
+            priced.price(100)
+            val invoice = line(draft(seller().id(), customerId = priced.customer()), mapOf("productId" to priced.product))
+
+            refused(patch(invoice, "currency" to "EUR", "conversionRate" to 25), "Invoicing.Line.PriceRequired", "/currency")
+            assertEquals("CZK", read(invoice).body["currency"])
+            assertEquals(invoice.etag, read(invoice).etag, "nothing changed")
+
+            priced.price(4, "EUR")
+            val euro = ok(patch(invoice, "currency" to "EUR", "conversionRate" to 25), 200)
+            assertEquals(4.0, lines(euro)[0]["unitPrice"].number())
+            assertEquals(8.0, lines(euro)[0]["lineTotal"].number())
+        }
+
+        @Test
+        @Trait("requirement", "P4")
+        fun `typed prices and typed totals survive a change of the currency`() {
+            val priced = Priced()
+            var invoice = draft(seller().id(), customerId = priced.customer())
+            invoice = line(invoice, mapOf("productId" to priced.product, "unitPrice" to 70))
+            invoice = line(invoice, mapOf("productId" to priced.product, "lineTotal" to 55))
+            val euro = ok(patch(invoice, "currency" to "EUR", "conversionRate" to 25), 200)
+            assertEquals(listOf(70.0, null), lines(euro).map { it["unitPrice"].number() })
+            assertEquals(listOf(140.0, 55.0), lines(euro).map { it["lineTotal"].number() })
+        }
+
+        @Test
+        @Trait("requirement", "I6")
+        fun `a copy takes the prices that apply now`() {
+            val priced = Priced()
+            val price = priced.price(100)
+            val source = line(draft(seller().id(), customerId = priced.customer()), mapOf("productId" to priced.product))
+            ok(admin.patch("/api/v1/prices/${price.id()}", mapOf("unitPrice" to 120), price.etag), 200)
+            val copy = ok(duplicate(source))
+            assertEquals(120.0, lines(copy)[0]["unitPrice"].number())
+            assertEquals(240.0, lines(copy)[0]["lineTotal"].number())
+        }
+
+        @Test
+        @Trait("requirement", "P4")
+        fun `a draft with another price than the one that applies now is not confirmed`() {
+            val priced = Priced()
+            val price = priced.price(100)
+            val invoice = line(draft(seller().id(), customerId = priced.customer()), mapOf("productId" to priced.product))
+            ok(admin.patch("/api/v1/prices/${price.id()}", mapOf("unitPrice" to 120), price.etag), 200)
+
+            refused(confirm(invoice), "Invoicing.Line.PriceChanged", "/lines")
+            assertEquals("draft", read(invoice).body["status"])
+
+            // Saving the line takes the price that applies.
+            val saved =
+                ok(
+                    admin.patch(
+                        "/api/v1/invoices/${invoice.id()}/lines/${lines(invoice)[0]["id"]}",
+                        mapOf("narration" to "Work"),
+                        invoice.etag,
+                    ),
+                    200,
+                )
+            ok(confirm(saved), 200)
+        }
+
+        @Test
+        @Trait("requirement", "I3")
+        fun `every tax rate must be valid on the tax point date, a deactivated one does not block`() {
+            val seller = seller()
+            val old = rate(mapOf("validTo" to "2026-06-30"))
+            val source = line(draft(seller.id(), mapOf("taxPointDate" to "2026-06-30")), taxRateId = old.id())
+            val copy = ok(duplicate(source))
+            refused(confirm(copy), "Invoicing.Line.TaxRateNotValid", "/lines")
+
+            val dropped = rate()
+            val invoice = line(draft(seller.id()), taxRateId = dropped.id())
+            ok(admin.post("/api/v1/tax-rates/${dropped.id()}/deactivate", null, dropped.etag), 200)
+            ok(confirm(invoice), 200)
         }
     }

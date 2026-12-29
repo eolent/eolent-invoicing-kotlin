@@ -20,6 +20,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Rachunek bankowy jest używany przez fakturę, więc nie można go usunąć.",
   "Invoicing.TaxRate.NameExists.Detail": "Stawka podatku o tej nazwie już istnieje: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "Nie obowiązuje żadna cena z cennika, więc podaj cenę jednostkową lub kwotę łączną.",
+  "Invoicing.Line.PriceChanged.Detail": "Cena z cennika jednej z pozycji zmieniła się od jej zapisania. Zapisz pozycję ponownie, aby przyjąć cenę obowiązującą teraz.",
   "Invoicing.Line.ProductNotFound.Detail": "Produkt nie istnieje.",
   "Invoicing.Line.ProductNotActive.Detail": "Produkt jest dezaktywowany i nie można go użyć dla nowej pozycji.",
   "Invoicing.Unit.NameExists.Detail": "Jednostka o tej nazwie już istnieje: {existingId}.",

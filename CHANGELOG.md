@@ -9,6 +9,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 ### Fixed
 
 - An invoice keeps the accounting currency its conversion rate was set for (PRD I1, K1): a later change of the seller's accounting currency changes no issued invoice, in the lookup other modules read or in the event. Confirming a draft whose rate was set for another accounting currency takes the rate 1 when the invoice is in the seller's currency and is refused with `Invoicing.Invoice.ConversionRateRequired` otherwise. A duplicate in a foreign currency keeps the rate only for display unless it has the tax point date of the original.
+- Prices of a price list are resolved again (PRD P4) for every line with an active product when the customer, the currency or the tax point date of a draft changes, and when an invoice is duplicated. A change of the currency is refused with `Invoicing.Line.PriceRequired` (pointer `currency`) while a line has a list price without one in the new currency. Confirming is refused with the new code `Invoicing.Line.PriceChanged` while a line has another price than the one that applies now (a line with a typed price or total where a list price applies included), and with `Invoicing.Line.TaxRateNotValid` while a tax rate is not valid on the tax point date (PRD I3, I6).
 
 ## [0.2.0-alpha.19] - 2026-12-28
 
