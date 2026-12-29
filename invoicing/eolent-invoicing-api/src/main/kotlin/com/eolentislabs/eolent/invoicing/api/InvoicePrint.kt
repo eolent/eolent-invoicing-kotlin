@@ -90,7 +90,12 @@ internal object InvoicePrint {
                 .append(": ")
                 .append(encode(text.joinToString(" ")))
         }
-        page.append("</p>")
+        page
+            .append(" &middot; ")
+            .append(l("method"))
+            .append(": ")
+            .append(l("method." + invoice.paymentMethod))
+            .append("</p>")
     }
 
     private fun lines(

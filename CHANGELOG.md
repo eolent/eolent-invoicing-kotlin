@@ -12,6 +12,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 - Prices of a price list are resolved again (PRD P4) for every line with an active product when the customer, the currency or the tax point date of a draft changes, and when an invoice is duplicated. A change of the currency is refused with `Invoicing.Line.PriceRequired` (pointer `currency`) while a line has a list price without one in the new currency. Confirming is refused with the new code `Invoicing.Line.PriceChanged` while a line has another price than the one that applies now (a line with a typed price or total where a list price applies included), and with `Invoicing.Line.TaxRateNotValid` while a tax rate is not valid on the tax point date (PRD I3, I6).
 - No invoice is created, duplicated or confirmed for a seller whose company in Parties is deactivated or erased (PRD S1): `Invoicing.Invoice.SellerNotActive`.
 - The module subscribes to `parties.company.erased` and removes the invoicing e-mail of the erased company, keeping its group (PRD C1). Setting the invoicing settings of an unknown company answers 404, of an erased one `Invoicing.Invoice.CustomerNotActive`. `CatalogService` takes Parties' `CompanyLookup` now (an application that constructs it itself passes it).
+- The printed invoice says the payment method (PRD I13), with the words of the .NET module.
 
 ## [0.2.0-alpha.19] - 2026-12-28
 

@@ -97,6 +97,8 @@ class PrintTest
             assertFalse(page.body.contains("<script>"))
             assertTrue(page.body.contains("2 420.00"), "total with VAT, thousands separated by a space")
 
+            assertTrue(page.body.contains("Způsob úhrady: Bankovní převod"), "the payment method (PRD I13)")
+
             val draft = draft()
             assertEquals(409, admin.page("GET", "/api/v1/invoices/${draft.id()}/print").status)
             assertEquals(404, admin.page("GET", "/api/v1/invoices/not-an-id/print").status)
@@ -117,6 +119,13 @@ class PrintTest
 
             val czech = admin.page("GET", "/api/v1/invoices/${confirmed("CS").id()}/print")
             assertTrue(czech.body.contains("<html lang=\"cs\">"), "the tag is matched without regard to case")
+        }
+
+        @Test
+        @Trait("requirement", "I13")
+        fun `the page says how the invoice is paid`() {
+            val page = admin.page("GET", "/api/v1/invoices/${confirmed("en").id()}/print").body
+            assertTrue(page.contains("Payment method: Bank transfer"), page)
         }
 
         @Test

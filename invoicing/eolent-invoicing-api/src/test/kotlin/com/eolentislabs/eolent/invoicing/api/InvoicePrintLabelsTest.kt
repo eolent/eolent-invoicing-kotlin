@@ -1,5 +1,6 @@
 package com.eolentislabs.eolent.invoicing.api
 
+import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -51,6 +52,16 @@ class InvoicePrintLabelsTest {
         }
         assertEquals("en", InvoicePrintLabels.forTag(null).first)
         assertEquals("en", InvoicePrintLabels.forTag("ru").first)
+    }
+
+    @Test
+    @Trait("requirement", "I13")
+    fun `every payment method has its word`() {
+        val methods =
+            listOf("bankTransfer", "qrPayment", "cash", "card", "cashOnDelivery", "voucher", "cheque", "virtualAsset", "offset", "other")
+        assertTrue(methods.all { PaymentMethods.isValid(it) })
+        val words = InvoicePrintLabels.tables.getValue("en").keys
+        assertTrue(words.containsAll(methods.map { "method.$it" }))
     }
 
     @Test
