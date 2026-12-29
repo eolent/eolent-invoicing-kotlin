@@ -351,6 +351,28 @@ class ModuleInterfaceTest
         }
 
         @Test
+        @Trait("requirement", "I1")
+        fun `a loaded invoice keeps the accounting currency of its seller at the load`() {
+            val seller = seller()
+            val rate = UUID.fromString(rate().id())
+            val id =
+                inTenant {
+                    migration.importInvoice(legacy(seller.id(), company().id(), rate, "OLD-${unique()}", "A${unique()}".take(30)))
+                }
+            val current = admin.get("/api/v1/sellers/${seller.id()}")
+            ok(admin.patch("/api/v1/sellers/${seller.id()}", mapOf("accountingCurrency" to "EUR"), current.etag), 200)
+            assertEquals("CZK", inTenant { lookup.get(id)!!.accountingCurrency })
+            assertEquals(
+                "CZK",
+                jdbc.queryForObject(
+                    "select accounting_currency from invoicing_invoice where document_number = ?",
+                    String::class.java,
+                    admin.get("/api/v1/invoices/$id").body["documentNumber"],
+                ),
+            )
+        }
+
+        @Test
         @Trait("requirement", "I12d")
         fun `the link is in no log and no audit row`(output: CapturedOutput) {
             val invoice = confirmed()

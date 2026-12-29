@@ -4,6 +4,12 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+**Upgrade from `0.2.0-alpha.19`:** the module has a schema change (`V2__invoice_accounting_currency.sql`, run by the module's own migrations): the nullable column `accounting_currency` of invoices, filled for confirmed invoices from their seller. A draft that was written before the upgrade keeps it empty: one in a foreign currency needs its conversion rate sent again before it can be confirmed.
+
+### Fixed
+
+- An invoice keeps the accounting currency its conversion rate was set for (PRD I1, K1): a later change of the seller's accounting currency changes no issued invoice, in the lookup other modules read or in the event. Confirming a draft whose rate was set for another accounting currency takes the rate 1 when the invoice is in the seller's currency and is refused with `Invoicing.Invoice.ConversionRateRequired` otherwise. A duplicate in a foreign currency keeps the rate only for display unless it has the tax point date of the original.
+
 ## [0.2.0-alpha.19] - 2026-12-28
 
 **Upgrade from `0.2.0-alpha.18`:** raise `eolent-invoicing` to `0.2.0-alpha.19` together with the kernel and `eolent-parties` (both `0.2.0-alpha.19`). The module has no schema change in this release. Behaviour change: invoices printed in the ten held languages (`de`, `es`, `fr`, `it`, `pt-BR`, `pl`, `nl`, `sk`, `ja`, `zh-Hans`) now print in English until they are released; English and Czech invoices are unchanged.

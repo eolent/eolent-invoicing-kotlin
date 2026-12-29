@@ -637,6 +637,20 @@ internal class JpaInvoiceStore(
 
     override fun find(id: UUID): Invoice? = em.find(InvoiceRow::class.java, id)?.let { load(listOf(it), true).single() }
 
+    override fun stampAccountingCurrency(
+        sellerId: UUID,
+        currency: String,
+    ) {
+        // A JPQL bulk statement: Hibernate confines it to the tenant like every other.
+        em
+            .createQuery(
+                "update InvoiceRow r set r.accountingCurrency = :c where r.sellerId = :s " +
+                    "and r.status = '${InvoiceStatuses.CONFIRMED}' and r.accountingCurrency is null",
+            ).setParameter("c", currency)
+            .setParameter("s", sellerId)
+            .executeUpdate()
+    }
+
     override fun findConfirmed(ids: Collection<UUID>): List<Invoice> =
         if (ids.isEmpty()) {
             emptyList()
@@ -873,6 +887,7 @@ internal class JpaInvoiceStore(
         row.paymentStateAsOf = i.paymentStateAsOf
         row.note = i.note
         row.conversionRate = i.conversionRate
+        row.accountingCurrency = i.accountingCurrency
         row.status = i.status
         row.documentNumber = i.documentNumber
         row.confirmedAt = i.confirmedAt
@@ -949,6 +964,7 @@ internal class JpaInvoiceStore(
         i.paymentStateAsOf = r.paymentStateAsOf
         i.note = r.note
         i.conversionRate = r.conversionRate
+        i.accountingCurrency = r.accountingCurrency
         i.status = r.status
         i.documentNumber = r.documentNumber
         i.confirmedAt = r.confirmedAt

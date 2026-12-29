@@ -93,6 +93,8 @@ public class SellerService(
             if (!PaymentMethods.isValid(method)) Refusals.invalid("defaultPaymentMethod")
             val before = snapshot(seller)
             seller.defaultCurrency = currency!!
+            // Invoices from before an invoice kept its accounting currency take the seller's: keep the old one on them (PRD I1).
+            if (accounting != seller.accountingCurrency) invoices.stampAccountingCurrency(seller.id, seller.accountingCurrency)
             seller.accountingCurrency = accounting!!
             seller.defaultPaymentTermDays = term
             seller.defaultPrintLanguage = language?.takeIf { it.isNotBlank() }

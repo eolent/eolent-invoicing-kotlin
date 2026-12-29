@@ -37,6 +37,12 @@ public class Invoice(
     public var paymentStateAsOf: Instant? = null
     public var note: String? = null
     public var conversionRate: BigDecimal = BigDecimal.ONE
+
+    /**
+     * The seller's accounting currency when [conversionRate] was set (PRD I1); null in a duplicate whose rate must be set
+     * again, and in rows older than this property, which take the seller's.
+     */
+    public var accountingCurrency: String? = null
     public var status: String = InvoiceStatuses.DRAFT
     public var documentNumber: String? = null
     public var confirmedAt: Instant? = null

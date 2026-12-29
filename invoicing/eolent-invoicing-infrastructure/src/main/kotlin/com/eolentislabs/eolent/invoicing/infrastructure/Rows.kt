@@ -244,6 +244,7 @@ internal open class InvoiceRow(
     @field:Column(name = "payment_state_as_of") open var paymentStateAsOf: Instant? = null,
     @field:Column(length = 2000) open var note: String? = null,
     @field:Column(name = "conversion_rate", nullable = false) open var conversionRate: BigDecimal = BigDecimal.ZERO,
+    @field:Column(name = "accounting_currency", length = 3) open var accountingCurrency: String? = null,
     @field:Column(nullable = false, length = 20) open var status: String = "",
     @field:Column(name = "document_number", length = 255) open var documentNumber: String? = null,
     @field:Column(name = "confirmed_at") open var confirmedAt: Instant? = null,

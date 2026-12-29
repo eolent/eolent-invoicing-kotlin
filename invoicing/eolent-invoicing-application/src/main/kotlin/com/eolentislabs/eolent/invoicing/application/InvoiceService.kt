@@ -97,6 +97,7 @@ public class InvoiceService(
             invoice.paidAtConfirmation = request.paidAtConfirmation
             requirePayableAtConfirmation(invoice.paymentMethod, invoice.paidAtConfirmation)
             invoice.conversionRate = rate(invoice.currency, seller, request.conversionRate)
+            invoice.accountingCurrency = seller.accountingCurrency
             invoice.bankAccountId = checkBankAccount(seller, request.bankAccountId)
             invoice.version = newVersion()
             store.add(invoice)
@@ -146,8 +147,9 @@ public class InvoiceService(
             val paidAtConfirmation = patch.flag("paidAtConfirmation", invoice.paidAtConfirmation)
             requirePayableAtConfirmation(method!!, paidAtConfirmation)
             val bank = if (patch.has("bankAccountId")) checkBankAccount(seller, patch.id("bankAccountId")) else invoice.bankAccountId
+            val setsRate = patch.has("conversionRate") || currency != invoice.currency
             val rate =
-                if (patch.has("conversionRate") || currency != invoice.currency) {
+                if (setsRate) {
                     rate(currency, seller, if (patch.has("conversionRate")) patch.number("conversionRate") else null)
                 } else {
                     invoice.conversionRate
@@ -167,6 +169,7 @@ public class InvoiceService(
             invoice.paidAtConfirmation = paidAtConfirmation
             invoice.note = note?.trim()?.takeIf { it.isNotEmpty() }
             invoice.conversionRate = rate
+            if (setsRate) invoice.accountingCurrency = seller.accountingCurrency
             touch(outbox, invoice, before)
             invoice
         }
@@ -306,7 +309,16 @@ public class InvoiceService(
             val customer = requireCustomer(invoice.customerCompanyId)
             val sellerParty = companies.get(seller.companyId) ?: Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
             val bank = invoice.bankAccountId?.let { bankId -> seller.bankAccounts.singleOrNull { it.id == bankId } }
+            // The rate was set for another accounting currency: only an invoice in the seller's own needs no new one (PRD I1).
+            val rateIsStale = invoice.accountingCurrency != seller.accountingCurrency
+            if (rateIsStale && invoice.currency != seller.accountingCurrency) {
+                Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
+            }
             val before = snapshot(invoice)
+            if (rateIsStale) {
+                invoice.conversionRate = BigDecimal.ONE
+                invoice.accountingCurrency = seller.accountingCurrency
+            }
             val totals = invoice.calculate()
             invoice.vatRows.clear()
             for (row in totals.rows) {
@@ -354,7 +366,7 @@ public class InvoiceService(
                     invoice.grandTotal!!,
                     invoice.currency,
                     invoice.confirmedAt!!.toString(),
-                    seller.accountingCurrency,
+                    invoice.accountingCurrency!!,
                     invoice.conversionRate,
                     invoice.grandTotalAccounting!!,
                     invoice.paymentMethod,
@@ -387,7 +399,14 @@ public class InvoiceService(
             copy.note = source.note
             copy.paymentMethod = source.paymentMethod
             copy.paidAtConfirmation = source.paidAtConfirmation
-            copy.conversionRate = source.conversionRate
+            if (copy.currency == seller.accountingCurrency) {
+                copy.conversionRate = BigDecimal.ONE
+                copy.accountingCurrency = seller.accountingCurrency
+            } else {
+                // The rate is kept for display; for another tax point date it has to be set again before confirming (PRD I6).
+                copy.conversionRate = source.conversionRate
+                copy.accountingCurrency = source.accountingCurrency?.takeIf { copy.taxPointDate == source.taxPointDate }
+            }
             copy.version = newVersion()
             for (line in source.lines.sortedBy { it.position }) {
                 val added = InvoiceLine(ids.next(), copy.id, now)
@@ -458,7 +477,7 @@ public class InvoiceService(
                 i.sellerId,
                 i.customerCompanyId,
                 i.currency,
-                accounting.getValue(i.sellerId),
+                i.accountingCurrency ?: accounting.getValue(i.sellerId),
                 i.issueDate,
                 i.taxPointDate,
                 i.dueDate,
@@ -651,6 +670,7 @@ public class InvoiceService(
                 "paidAtConfirmation" to i.paidAtConfirmation,
                 "note" to i.note,
                 "conversionRate" to i.conversionRate.toPlainString(),
+                "accountingCurrency" to i.accountingCurrency,
                 "status" to i.status,
                 "documentNumber" to i.documentNumber,
                 "confirmedAt" to i.confirmedAt,
