@@ -696,7 +696,7 @@ public class InvoiceService(
         private const val MAX_NOTE = 2000
         private const val MAX_NARRATION = 1000
         private const val CONVERSION_DECIMALS = 6
-        private val SENSITIVE = listOf("snapshot")
+        private val SENSITIVE = listOf("snapshot", "reason")
 
         /** The properties a PATCH of an invoice may name, which of them are booleans and which are numbers. */
         public val PATCH_NAMES: List<String> =
@@ -724,6 +724,10 @@ public class InvoiceService(
             InvoicingAudit.node(
                 "id" to i.id,
                 "documentType" to i.documentType,
+                "correctsInvoiceId" to i.correctsInvoiceId,
+                "reason" to i.reason,
+                "creditedTotal" to i.creditedTotal.toPlainString(),
+                "creditedTotalAccounting" to i.creditedTotalAccounting.toPlainString(),
                 "sellerId" to i.sellerId,
                 "customerCompanyId" to i.customerCompanyId,
                 "currency" to i.currency,
@@ -756,6 +760,7 @@ public class InvoiceService(
                 "id" to l.id,
                 "invoiceId" to l.invoiceId,
                 "position" to l.position,
+                "correctsLineId" to l.correctsLineId,
                 "productId" to l.productId,
                 "narration" to l.narration,
                 "quantity" to l.quantity.toPlainString(),

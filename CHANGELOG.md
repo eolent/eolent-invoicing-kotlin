@@ -4,7 +4,13 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+**Upgrade for credit notes:** the module has a schema change (`V3__credit_notes.sql`, run by the module's own migrations). `invoicing_invoice` gets `reason`, `credited_total` and `credited_total_accounting` (0 on existing rows), a foreign key from `corrects_invoice_id` with its index, and two check constraints (the document type with the corrected invoice; a confirmed credit note has a reason and a total below zero). `invoicing_invoice_line` gets `corrects_line_id`, a unique key over `tenant_id` and `id` and the foreign key of the corrected line. Existing invoices keep the document type `invoice`: no data has to be filled.
+
 **Upgrade from `0.2.0-alpha.19`:** the module has a schema change (`V2__invoice_accounting_currency.sql`, run by the module's own migrations): the nullable column `accounting_currency` of invoices, filled for confirmed invoices from their seller. A draft that was written before the upgrade keeps it empty: one in a foreign currency needs its conversion rate sent again before it can be confirmed. For a seller whose accounting currency was changed before the upgrade, the old one is not known any more and those invoices keep showing the current one. An application that constructs `CatalogService` itself passes Parties' `CompanyLookup` as the new second argument. Printed invoices name the payment method now, also when an issued invoice is printed again.
+
+### Added
+
+- **A credit note series** (PRD N1): a seller has one active number series per document type. `POST /api/v1/sellers/{sellerId}/series` takes `documentType` (`invoice`, the default, or `creditNote`) and retires only the active series of that type. No format is used twice by a seller, whatever the types.
 
 ### Changed
 

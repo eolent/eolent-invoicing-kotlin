@@ -91,7 +91,11 @@ public object NumberFormat {
         seriesId: UUID,
         format: String,
         year: Int,
-    ): String = "invoicing.invoice:$sellerId:$seriesId:" + if (restartsEveryYear(format)) year.toString().padStart(4, '0') else "0000"
+        documentType: String = DocumentTypes.INVOICE,
+    ): String {
+        val prefix = if (documentType == DocumentTypes.CREDIT_NOTE) "invoicing.credit-note" else "invoicing.invoice"
+        return "$prefix:$sellerId:$seriesId:" + if (restartsEveryYear(format)) year.toString().padStart(4, '0') else "0000"
+    }
 }
 
 /** One row of the VAT summary of an invoice (PRD I3), in the invoice currency and in the accounting currency. */

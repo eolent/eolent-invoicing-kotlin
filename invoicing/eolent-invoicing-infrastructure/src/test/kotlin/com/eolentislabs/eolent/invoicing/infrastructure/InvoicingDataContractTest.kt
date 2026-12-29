@@ -76,7 +76,12 @@ class InvoicingDataContractTest
                 "invoicing_number_series",
                 "invoicing_seller_bank_account",
                 "invoicing_seller",
-            ).forEach { jdbc.update("delete from $it") }
+            ).forEach { table ->
+                // What a credit note refers to lives in the same table, and MySQL checks a foreign key row by row.
+                if (table == "invoicing_invoice_line") jdbc.update("delete from $table where corrects_line_id is not null")
+                if (table == "invoicing_invoice") jdbc.update("delete from $table where corrects_invoice_id is not null")
+                jdbc.update("delete from $table")
+            }
         }
 
         private fun <T> inA(block: () -> T): T = TenantContext.inTenant(tenantA) { block() }

@@ -1,5 +1,6 @@
 package com.eolentislabs.eolent.invoicing.application
 
+import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.NumberFormat
 import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
 import com.eolentislabs.eolent.invoicing.domain.TaxRate
@@ -27,6 +28,8 @@ public data class CreateBankAccount(
 public data class CreateSeries(
     val format: String?,
     val firstCounter: Long?,
+    /** What the series numbers: `invoice` (when null) or `creditNote`. */
+    val documentType: String? = null,
 )
 
 public data class CreateTaxRate(
@@ -106,6 +109,7 @@ internal fun CreateSeries.validate() {
     val v = Violations()
     v.check("format", NumberFormat.isValid(format))
     if (v.required("firstCounter", firstCounter)) v.check("firstCounter", firstCounter!! >= 1)
+    v.check("documentType", documentType == null || documentType == DocumentTypes.INVOICE || documentType == DocumentTypes.CREDIT_NOTE)
     v.throwIfAny()
 }
 

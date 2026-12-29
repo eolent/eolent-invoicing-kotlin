@@ -869,6 +869,9 @@ internal class JpaInvoiceStore(
     ) {
         row.documentType = i.documentType
         row.correctsInvoiceId = i.correctsInvoiceId
+        row.reason = i.reason
+        row.creditedTotal = i.creditedTotal
+        row.creditedTotalAccounting = i.creditedTotalAccounting
         row.sellerId = i.sellerId
         row.customerCompanyId = i.customerCompanyId
         row.currency = i.currency
@@ -909,6 +912,7 @@ internal class JpaInvoiceStore(
         row: LineRow,
     ) {
         row.position = l.position
+        row.correctsLineId = l.correctsLineId
         row.productId = l.productId
         row.narration = l.narration
         row.quantity = l.quantity
@@ -946,6 +950,9 @@ internal class JpaInvoiceStore(
         val i = Invoice(r.id, r.createdAt)
         i.documentType = r.documentType
         i.correctsInvoiceId = r.correctsInvoiceId
+        i.reason = r.reason
+        i.creditedTotal = r.creditedTotal
+        i.creditedTotalAccounting = r.creditedTotalAccounting
         i.sellerId = r.sellerId
         i.customerCompanyId = r.customerCompanyId
         i.currency = r.currency
@@ -981,6 +988,7 @@ internal class JpaInvoiceStore(
         lines.sortedBy { it.position }.forEach {
             val l = InvoiceLine(it.id, it.invoiceId, it.createdAt)
             l.position = it.position
+            l.correctsLineId = it.correctsLineId
             l.productId = it.productId
             l.narration = it.narration
             l.quantity = it.quantity

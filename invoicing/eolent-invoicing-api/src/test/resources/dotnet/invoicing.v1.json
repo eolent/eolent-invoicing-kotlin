@@ -17798,7 +17798,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "Start a number series for a seller's invoices and retire the active one. Answers with the seller.",
+        "summary": "Start a number series for a seller's invoices or credit notes (documentType) and retire the active one of that type. Answers with the seller.",
         "x-eolent-permission": "Invoicing.Sellers.Manage",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -17854,6 +17854,13 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "documentType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
                   }
                 },
                 "required": [
@@ -17866,7 +17873,7 @@
         },
         "responses": {
           "201": {
-            "description": "Start a number series for a seller's invoices and retire the active one. Answers with the seller.",
+            "description": "Start a number series for a seller's invoices or credit notes (documentType) and retire the active one of that type. Answers with the seller.",
             "content": {
               "application/json": {
                 "schema": {

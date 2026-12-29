@@ -25,7 +25,14 @@ public class Seller(
 
     public val isActive: Boolean get() = status == MasterStatuses.ACTIVE
     public val activeInvoiceSeries: NumberSeries?
-        get() = series.firstOrNull { it.isActive && it.documentType == DocumentTypes.INVOICE }
+        get() = activeSeries(DocumentTypes.INVOICE)
+
+    /** The active credit note series, or null (PRD N1, CN7). */
+    public val activeCreditNoteSeries: NumberSeries?
+        get() = activeSeries(DocumentTypes.CREDIT_NOTE)
+
+    /** The active series of a document type, or null. */
+    public fun activeSeries(documentType: String): NumberSeries? = series.firstOrNull { it.isActive && it.documentType == documentType }
 }
 
 public class SellerBankAccount(

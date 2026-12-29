@@ -12,13 +12,31 @@ public data class NumberRequest(
     val year: Int,
 )
 
-/** An invoice: a draft until it is confirmed, then final (PRD I3 to I5). [version] is what the API shows as its ETag. */
+/**
+ * An invoice (PRD I1 to I11) or, with [documentType] `creditNote`, the credit note that corrects one (CN1 to CN12, ADR
+ * 0042): one stored document, whose amounts on a credit note are negative differences. A draft until it is confirmed,
+ * then final. [version] is what the API shows as its ETag.
+ */
 public class Invoice(
     public val id: UUID,
     public val createdAt: Instant,
 ) {
     public var documentType: String = DocumentTypes.INVOICE
+
+    /** The invoice a credit note corrects; not null exactly for a credit note (PRD CN1). */
     public var correctsInvoiceId: UUID? = null
+
+    /** Why a credit note was issued; required to confirm it (PRD CN7). It may name a person: the audit log holds no value of it. */
+    public var reason: String? = null
+
+    /** Of an invoice: the sum of the grand totals of its confirmed credit notes, zero or negative (PRD CN9). */
+    public var creditedTotal: BigDecimal = BigDecimal.ZERO
+
+    /** The same in the accounting currency. */
+    public var creditedTotalAccounting: BigDecimal = BigDecimal.ZERO
+
+    /** Of a credit note: the number of the invoice it corrects. Not stored; the use cases fill it where it is shown. */
+    public var correctedDocumentNumber: String? = null
     public var sellerId: UUID = UUID(0, 0)
     public var customerCompanyId: UUID = UUID(0, 0)
     public var currency: String = ""
@@ -70,6 +88,8 @@ public class Invoice(
 
     public val isDraft: Boolean get() = status == InvoiceStatuses.DRAFT
 
+    public val isCreditNote: Boolean get() = documentType == DocumentTypes.CREDIT_NOTE
+
     public fun calculate(): InvoiceTotals = InvoiceCalculator.calculate(lines.map { it.lineTotal to it.taxRatePercent }, conversionRate)
 
     /** Asks for a number from the series; the number comes with the save. */
@@ -95,6 +115,12 @@ public class InvoiceLine(
     public val createdAt: Instant,
 ) {
     public var position: Int = 0
+
+    /**
+     * On a credit note, the line of the corrected invoice this line credits; null on an invoice and on a line credited by
+     * rate (PRD CN3).
+     */
+    public var correctsLineId: UUID? = null
     public var productId: UUID? = null
     public var narration: String = ""
     public var quantity: BigDecimal = BigDecimal.ONE
