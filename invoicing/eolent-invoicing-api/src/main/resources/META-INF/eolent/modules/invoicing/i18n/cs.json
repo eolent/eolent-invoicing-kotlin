@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "Faktura je potvrzená a konečná: nelze ji měnit ani na ní přidávat či odebírat řádky.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "V okamžiku potvrzení lze zaplatit jen hotovostí, kartou nebo QR platbou.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Položky jedné sazby daně dávají v součtu méně než nulu. Faktura nemůže účtovat méně než nic: už vyfakturovanou částku vraťte opravným daňovým dokladem.",
   "Invoicing.Invoice.NoLines.Detail": "Fakturu bez řádků nelze potvrdit.",
   "Invoicing.Invoice.SellerNotFound.Detail": "Prodávající neexistuje.",
   "Invoicing.Invoice.SellerNotActive.Detail": "Prodávající je deaktivovaný a nemůže vystavovat nové faktury.",

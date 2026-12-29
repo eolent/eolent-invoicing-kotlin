@@ -32,6 +32,10 @@ public data class LegacyInvoice(
     val taxPointDate: LocalDate,
     val dueDate: LocalDate,
     val paymentTermDays: Int,
+    /**
+     * The rate the old system converted with. A loaded invoice keeps the seller's accounting currency at the time of the
+     * load (PRD I1): load the invoices whose rates are to another one before the seller's currency is changed.
+     */
     val conversionRate: BigDecimal,
     val isReverseCharge: Boolean,
     val printLanguage: String?,

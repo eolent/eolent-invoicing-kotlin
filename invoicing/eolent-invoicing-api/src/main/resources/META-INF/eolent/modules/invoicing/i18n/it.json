@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "La fattura è confermata e definitiva: non può essere modificata e non è possibile aggiungere o rimuovere righe.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Solo il pagamento in contanti, con carta o con QR può essere saldato al momento della conferma.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Le righe di un’aliquota hanno un totale inferiore a zero. Una fattura non può addebitare meno di niente: restituisci quanto già fatturato con una nota di credito.",
   "Invoicing.Invoice.NoLines.Detail": "Una fattura senza righe non può essere confermata.",
   "Invoicing.Invoice.SellerNotFound.Detail": "Il venditore non esiste.",
   "Invoicing.Invoice.SellerNotActive.Detail": "Il venditore è disattivato e non può emettere nuove fatture.",

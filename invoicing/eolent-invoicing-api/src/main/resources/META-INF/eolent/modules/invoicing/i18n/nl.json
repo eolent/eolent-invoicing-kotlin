@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "De factuur is bevestigd en definitief: ze kan niet worden gewijzigd en er kunnen geen regels worden toegevoegd of verwijderd.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Alleen contante, kaart- of QR-betaling kan op het moment van bevestiging worden betaald.",
+  "Invoicing.Invoice.NegativeRate.Detail": "De regels van een btw-tarief tellen op tot minder dan nul. Een factuur kan niet minder dan niets in rekening brengen: geef reeds gefactureerde bedragen terug met een creditnota.",
   "Invoicing.Invoice.NoLines.Detail": "Een factuur zonder regels kan niet worden bevestigd.",
   "Invoicing.Invoice.SellerNotFound.Detail": "De verkoper bestaat niet.",
   "Invoicing.Invoice.SellerNotActive.Detail": "De verkoper is gedeactiveerd en kan geen nieuwe facturen uitgeven.",

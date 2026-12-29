@@ -329,6 +329,9 @@ public class InvoiceService(
                 invoice.accountingCurrency = seller.accountingCurrency
             }
             val totals = invoice.calculate()
+            // No invoice charges less than nothing (PRD I3b): no rate may sum below zero, so the grand total cannot either.
+            // Something already invoiced is given back with a credit note.
+            if (totals.rows.any { it.base.signum() < 0 }) Refusals.refuse("Invoicing.Invoice.NegativeRate", "lines")
             invoice.vatRows.clear()
             for (row in totals.rows) {
                 val vat = InvoiceVatRow(ids.next(), invoice.id)

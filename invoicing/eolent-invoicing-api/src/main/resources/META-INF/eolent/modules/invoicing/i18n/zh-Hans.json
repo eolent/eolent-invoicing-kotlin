@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "该发票已确认并成为终稿：不能更改，也不能添加或删除行。",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "只有现金、银行卡或二维码付款才能在确认时付款。",
+  "Invoicing.Invoice.NegativeRate.Detail": "某一税率的明细合计小于零。发票的收费不能为负：请用贷项通知单退回已开票的金额。",
   "Invoicing.Invoice.NoLines.Detail": "没有行的发票无法确认。",
   "Invoicing.Invoice.SellerNotFound.Detail": "该卖方不存在。",
   "Invoicing.Invoice.SellerNotActive.Detail": "该卖方已停用，无法开具新发票。",

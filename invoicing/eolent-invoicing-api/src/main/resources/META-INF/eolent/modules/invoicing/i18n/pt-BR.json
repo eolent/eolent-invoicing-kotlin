@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "A fatura está confirmada e é definitiva: não pode ser alterada, e linhas não podem ser adicionadas nem removidas.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Somente pagamento em dinheiro, cartão ou QR pode ser quitado no momento da confirmação.",
+  "Invoicing.Invoice.NegativeRate.Detail": "As linhas de uma alíquota somam menos que zero. Uma fatura não pode cobrar menos que nada: devolva o que já foi faturado com uma nota de crédito.",
   "Invoicing.Invoice.NoLines.Detail": "Uma fatura sem linhas não pode ser confirmada.",
   "Invoicing.Invoice.SellerNotFound.Detail": "O vendedor não existe.",
   "Invoicing.Invoice.SellerNotActive.Detail": "O vendedor está desativado e não pode emitir novas faturas.",

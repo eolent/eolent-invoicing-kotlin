@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "La factura está confirmada y es definitiva: no se puede modificar, y no se pueden añadir ni quitar líneas.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Solo el pago en efectivo, con tarjeta o con QR se puede pagar en el momento de la confirmación.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Las líneas de un tipo impositivo suman menos de cero. Una factura no puede cobrar menos que nada: devuelva lo ya facturado con una factura rectificativa.",
   "Invoicing.Invoice.NoLines.Detail": "Una factura sin líneas no se puede confirmar.",
   "Invoicing.Invoice.SellerNotFound.Detail": "El vendedor no existe.",
   "Invoicing.Invoice.SellerNotActive.Detail": "El vendedor está desactivado y no puede emitir nuevas facturas.",

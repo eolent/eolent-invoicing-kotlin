@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "Die Rechnung ist bestätigt und endgültig: Sie kann nicht geändert werden, und Positionen können nicht hinzugefügt oder entfernt werden.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Nur Barzahlung, Kartenzahlung oder QR-Zahlung kann im Moment der Bestätigung bezahlt werden.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Die Positionen eines Steuersatzes ergeben zusammen weniger als null. Eine Rechnung kann nicht weniger als nichts berechnen: Geben Sie bereits Berechnetes mit einer Gutschrift zurück.",
   "Invoicing.Invoice.NoLines.Detail": "Eine Rechnung ohne Positionen kann nicht bestätigt werden.",
   "Invoicing.Invoice.SellerNotFound.Detail": "Der Verkäufer existiert nicht.",
   "Invoicing.Invoice.SellerNotActive.Detail": "Der Verkäufer ist deaktiviert und kann keine neuen Rechnungen ausstellen.",

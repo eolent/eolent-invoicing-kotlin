@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "Faktura jest zatwierdzona i ostateczna: nie można jej zmieniać ani dodawać czy usuwać jej pozycji.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "W momencie zatwierdzenia można opłacić tylko gotówką, kartą lub kodem QR.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Pozycje jednej stawki podatku sumują się do mniej niż zera. Faktura nie może naliczać mniej niż nic: zafakturowaną już kwotę zwróć fakturą korygującą.",
   "Invoicing.Invoice.NoLines.Detail": "Faktury bez pozycji nie można zatwierdzić.",
   "Invoicing.Invoice.SellerNotFound.Detail": "Sprzedawca nie istnieje.",
   "Invoicing.Invoice.SellerNotActive.Detail": "Sprzedawca jest dezaktywowany i nie może wystawiać nowych faktur.",

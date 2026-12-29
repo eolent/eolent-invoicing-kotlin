@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "請求書は確定済みで変更できません。明細の追加や削除もできません。",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "確定時に支払いできるのは、現金、カード、QR 決済だけです。",
+  "Invoicing.Invoice.NegativeRate.Detail": "ある税率の明細の合計がゼロ未満です。請求書の請求額はゼロ未満にできません。請求済みの金額はクレジットノートで返金してください。",
   "Invoicing.Invoice.NoLines.Detail": "明細のない請求書は確定できません。",
   "Invoicing.Invoice.SellerNotFound.Detail": "販売者が存在しません。",
   "Invoicing.Invoice.SellerNotActive.Detail": "販売者は無効化されているため、新しい請求書を発行できません。",
