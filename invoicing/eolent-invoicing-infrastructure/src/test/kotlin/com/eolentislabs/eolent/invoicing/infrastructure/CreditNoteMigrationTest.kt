@@ -30,6 +30,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 private class Refused : RuntimeException()
@@ -251,9 +252,11 @@ class CreditNoteMigrationTest
                 }
                 assertNull(migration.resolveCreditNote("erp:cn2"))
                 same("-121", stores.invoices.find(invoice)!!.creditedTotal)
+                val version = stores.invoices.find(invoice)!!.version
 
                 migration.importCreditNote(note("erp:cn3", "CN003", "100"))
                 same("-242", stores.invoices.find(invoice)!!.creditedTotal)
+                assertNotEquals(version, stores.invoices.find(invoice)!!.version, "the invoice changed, so its ETag does")
                 same("-242", stores.invoices.find(invoice)!!.creditedTotalAccounting)
                 assertEquals(2, stores.invoices.listConfirmedCreditNotes(invoice).size)
                 val over = migration.findDifferences(10, null).items.single()

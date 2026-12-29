@@ -128,6 +128,7 @@ public class MigrationService(
         invoice.creditedTotal = invoice.creditedTotal.add(old.grandTotal)
         invoice.creditedTotalAccounting = invoice.creditedTotalAccounting.add(old.grandTotalAccounting)
         invoice.updatedAt = now
+        invoice.version = newVersion()
         invoices.save(invoice)
         return note.id
     }
