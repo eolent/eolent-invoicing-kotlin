@@ -323,4 +323,29 @@ class ReviewFixesTest
             ok(admin.post("/api/v1/tax-rates/${dropped.id()}/deactivate", null, dropped.etag), 200)
             ok(confirm(invoice), 200)
         }
+
+        // --- the seller's company ---------------------------------------------------------------------------------------
+
+        private fun noInvoiceFor(action: String) {
+            val company = company()
+            val seller = seller(company)
+            val invoice = line(draft(seller.id()))
+            ok(admin.post("/api/v1/companies/${company.id()}/$action", null, company.etag), 200)
+            val create =
+                admin.post(
+                    "/api/v1/invoices",
+                    mapOf("sellerId" to seller.id(), "customerCompanyId" to company().id(), "issueDate" to "2026-12-15"),
+                )
+            refused(create, "Invoicing.Invoice.SellerNotActive", "/sellerId")
+            refused(duplicate(invoice), "Invoicing.Invoice.SellerNotActive", "/sellerId")
+            refused(confirm(invoice), "Invoicing.Invoice.SellerNotActive", "/sellerId")
+        }
+
+        @Test
+        @Trait("requirement", "S1")
+        fun `no invoice for a seller whose company is deactivated`() = noInvoiceFor("deactivate")
+
+        @Test
+        @Trait("requirement", "S1")
+        fun `no invoice for a seller whose company is erased`() = noInvoiceFor("erase")
     }

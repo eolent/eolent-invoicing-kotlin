@@ -590,7 +590,11 @@ public class InvoiceService(
     private fun requireSeller(id: UUID): Seller {
         val seller = sellers.find(id)
         if (seller == null) Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
-        if (!seller.isActive) Refusals.refuse("Invoicing.Invoice.SellerNotActive", "sellerId")
+        // The seller's company in Parties counts too: a deactivated or erased one issues nothing (PRD S1).
+        val company = companies.get(seller.companyId)
+        if (!seller.isActive || company == null || company.status != "active" || company.isErased) {
+            Refusals.refuse("Invoicing.Invoice.SellerNotActive", "sellerId")
+        }
         if (seller.activeInvoiceSeries == null) Refusals.refuse("Invoicing.Invoice.SellerHasNoSeries", "sellerId")
         return seller
     }
