@@ -3,6 +3,7 @@ package com.eolentislabs.eolent.invoicing.api
 import com.eolentislabs.eolent.data.EolentUnitOfWorkAutoConfiguration
 import com.eolentislabs.eolent.data.ModuleSchema
 import com.eolentislabs.eolent.invoicing.application.CatalogService
+import com.eolentislabs.eolent.invoicing.application.CustomerErasedSubscriber
 import com.eolentislabs.eolent.invoicing.application.InvoicePaymentStateWriter
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
 import com.eolentislabs.eolent.invoicing.application.InvoicingMigrationGuard
@@ -23,6 +24,7 @@ import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.kernel.errors.PlatformException
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
+import com.eolentislabs.eolent.kernel.outbox.EventSubscriber
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
 import com.eolentislabs.eolent.kernel.tenancy.TenantDirectory
@@ -112,11 +114,12 @@ public class InvoicingAutoConfiguration {
     @ConditionalOnMissingBean
     public fun eolentCatalogService(
         stores: InvoicingStores,
+        companies: CompanyLookup,
         unit: UnitOfWork,
         ids: IdGenerator,
         clock: ObjectProvider<Clock>,
         audit: ObjectProvider<AuditTrail>,
-    ): CatalogService = CatalogService(stores.catalog, unit, ids, clock.getIfAvailable { Clock.systemUTC() }, audit.ifAvailable)
+    ): CatalogService = CatalogService(stores.catalog, companies, unit, ids, clock.getIfAvailable { Clock.systemUTC() }, audit.ifAvailable)
 
     @Bean
     @ConditionalOnMissingBean
@@ -195,6 +198,9 @@ public class InvoicingAutoConfiguration {
         clock: ObjectProvider<Clock>,
         grant: PaymentStateGrant,
     ): InvoicePaymentStateWriter = InvoicePaymentStateWriter(stores.invoices, unit, clock.getIfAvailable { Clock.systemUTC() }, grant)
+
+    @Bean
+    public fun eolentInvoicingCustomerErasedSubscriber(catalog: CatalogService): EventSubscriber = CustomerErasedSubscriber(catalog)
 
     // The lookups other modules use, by the interfaces of the contracts.
     @Bean

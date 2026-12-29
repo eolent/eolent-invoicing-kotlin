@@ -747,6 +747,11 @@
       "direction": "publishes",
       "entity": "Seller",
       "description": "A seller came back."
+    },
+    {
+      "name": "parties.company.erased",
+      "direction": "subscribes",
+      "description": "Consumed by this module, which removes the invoicing e-mail of the company."
     }
   ],
   "dependencies": [

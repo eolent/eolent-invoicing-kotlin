@@ -20,6 +20,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Eine Rechnung verwendet dieses Bankkonto, daher kann es nicht entfernt werden.",
   "Invoicing.TaxRate.NameExists.Detail": "Ein Steuersatz mit diesem Namen existiert bereits: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "Es gilt kein Preis aus einer Preisliste, geben Sie daher einen Stückpreis oder einen Gesamtbetrag an.",
+  "Invoicing.Line.PriceChanged.Detail": "Der Preislistenpreis einer Position hat sich seit dem Speichern geändert. Speichern Sie die Position erneut, um den jetzt gültigen Preis zu übernehmen.",
   "Invoicing.Line.ProductNotFound.Detail": "Das Produkt existiert nicht.",
   "Invoicing.Line.ProductNotActive.Detail": "Das Produkt ist deaktiviert und kann für eine neue Position nicht verwendet werden.",
   "Invoicing.Unit.NameExists.Detail": "Eine Einheit mit diesem Namen existiert bereits: {existingId}.",

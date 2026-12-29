@@ -97,6 +97,7 @@ public class InvoiceService(
             invoice.paidAtConfirmation = request.paidAtConfirmation
             requirePayableAtConfirmation(invoice.paymentMethod, invoice.paidAtConfirmation)
             invoice.conversionRate = rate(invoice.currency, seller, request.conversionRate)
+            invoice.accountingCurrency = seller.accountingCurrency
             invoice.bankAccountId = checkBankAccount(seller, request.bankAccountId)
             invoice.version = newVersion()
             store.add(invoice)
@@ -146,14 +147,22 @@ public class InvoiceService(
             val paidAtConfirmation = patch.flag("paidAtConfirmation", invoice.paidAtConfirmation)
             requirePayableAtConfirmation(method!!, paidAtConfirmation)
             val bank = if (patch.has("bankAccountId")) checkBankAccount(seller, patch.id("bankAccountId")) else invoice.bankAccountId
+            val setsRate = patch.has("conversionRate") || currency != invoice.currency
             val rate =
-                if (patch.has("conversionRate") || currency != invoice.currency) {
+                if (setsRate) {
                     rate(currency, seller, if (patch.has("conversionRate")) patch.number("conversionRate") else null)
                 } else {
                     invoice.conversionRate
                 }
             if (patch.has("taxPointDate") || patch.has("issueDate")) checkRatesValidOn(invoice, taxPoint)
+            val headerChanged = customer != invoice.customerCompanyId || currency != invoice.currency || taxPoint != invoice.taxPointDate
+            val prices = if (headerChanged) pricesUnder(invoice, customer, taxPoint, currency) else emptyList()
             val before = snapshot(invoice)
+            for ((line, unitPrice) in prices) {
+                val lineBefore = snapshot(line)
+                reprice(line, unitPrice)
+                audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, lineBefore, snapshot(line))
+            }
             invoice.customerCompanyId = customer
             invoice.currency = currency
             invoice.issueDate = issue
@@ -167,6 +176,7 @@ public class InvoiceService(
             invoice.paidAtConfirmation = paidAtConfirmation
             invoice.note = note?.trim()?.takeIf { it.isNotEmpty() }
             invoice.conversionRate = rate
+            if (setsRate) invoice.accountingCurrency = seller.accountingCurrency
             touch(outbox, invoice, before)
             invoice
         }
@@ -306,7 +316,18 @@ public class InvoiceService(
             val customer = requireCustomer(invoice.customerCompanyId)
             val sellerParty = companies.get(seller.companyId) ?: Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
             val bank = invoice.bankAccountId?.let { bankId -> seller.bankAccounts.singleOrNull { it.id == bankId } }
+            requireRatesValid(invoice)
+            requirePricesUnchanged(invoice)
+            // The rate was set for another accounting currency: only an invoice in the seller's own needs no new one (PRD I1).
+            val rateIsStale = invoice.accountingCurrency != seller.accountingCurrency
+            if (rateIsStale && invoice.currency != seller.accountingCurrency) {
+                Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
+            }
             val before = snapshot(invoice)
+            if (rateIsStale) {
+                invoice.conversionRate = BigDecimal.ONE
+                invoice.accountingCurrency = seller.accountingCurrency
+            }
             val totals = invoice.calculate()
             invoice.vatRows.clear()
             for (row in totals.rows) {
@@ -354,7 +375,7 @@ public class InvoiceService(
                     invoice.grandTotal!!,
                     invoice.currency,
                     invoice.confirmedAt!!.toString(),
-                    seller.accountingCurrency,
+                    invoice.accountingCurrency!!,
                     invoice.conversionRate,
                     invoice.grandTotalAccounting!!,
                     invoice.paymentMethod,
@@ -387,7 +408,14 @@ public class InvoiceService(
             copy.note = source.note
             copy.paymentMethod = source.paymentMethod
             copy.paidAtConfirmation = source.paidAtConfirmation
-            copy.conversionRate = source.conversionRate
+            if (copy.currency == seller.accountingCurrency) {
+                copy.conversionRate = BigDecimal.ONE
+                copy.accountingCurrency = seller.accountingCurrency
+            } else {
+                // The rate is kept for display; for another tax point date it has to be set again before confirming (PRD I6).
+                copy.conversionRate = source.conversionRate
+                copy.accountingCurrency = source.accountingCurrency?.takeIf { copy.taxPointDate == source.taxPointDate }
+            }
             copy.version = newVersion()
             for (line in source.lines.sortedBy { it.position }) {
                 val added = InvoiceLine(ids.next(), copy.id, now)
@@ -401,6 +429,8 @@ public class InvoiceService(
                 added.lineTotal = line.lineTotal
                 copy.lines.add(added)
             }
+            // The copy is a new invoice: the prices that apply to it now (PRD P4). The currency is the same, so none is refused.
+            for ((line, unitPrice) in pricesUnder(copy, copy.customerCompanyId, copy.taxPointDate, copy.currency)) reprice(line, unitPrice)
             store.add(copy)
             publish(outbox, CREATED, copy)
             audit.change(outbox, "Invoice", AuditKind.CREATE, copy.id, null, snapshot(copy), SENSITIVE)
@@ -458,7 +488,7 @@ public class InvoiceService(
                 i.sellerId,
                 i.customerCompanyId,
                 i.currency,
-                accounting.getValue(i.sellerId),
+                i.accountingCurrency ?: accounting.getValue(i.sellerId),
                 i.issueDate,
                 i.taxPointDate,
                 i.dueDate,
@@ -497,6 +527,60 @@ public class InvoiceService(
         return null
     }
 
+    private fun hasActiveProduct(line: InvoiceLine): Boolean = line.productId?.let { catalog.findProduct(it)?.isActive } == true
+
+    // The lines of the draft with an active product and the price list price each gets under a new header (PRD P4). A line without
+    // one keeps its price as a typed one, except that a new currency would change the meaning of a price that came from a list (a
+    // price applies under the old header and is the line's): that change is refused, before anything is changed.
+    private fun pricesUnder(
+        invoice: Invoice,
+        customer: UUID,
+        taxPoint: LocalDate,
+        currency: String,
+    ): List<Pair<InvoiceLine, BigDecimal>> =
+        invoice.lines.filter(::hasActiveProduct).mapNotNull { line ->
+            val product = line.productId!!
+            val resolved = catalog.resolve(customer, product, taxPoint, currency)
+            if (resolved == null && currency != invoice.currency && samePrice(line.unitPrice, priceOf(invoice, product)?.unitPrice)) {
+                Refusals.refuse("Invoicing.Line.PriceRequired", "currency")
+            }
+            resolved?.let { line to it.unitPrice }
+        }
+
+    private fun samePrice(
+        a: BigDecimal?,
+        b: BigDecimal?,
+    ): Boolean = a != null && b != null && a.compareTo(b) == 0
+
+    private fun reprice(
+        line: InvoiceLine,
+        unitPrice: BigDecimal,
+    ) {
+        line.unitPrice = unitPrice
+        line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice)
+    }
+
+    // Every rate must exist and be valid on the tax point date (PRD I3); one that was only deactivated since does not block.
+    private fun requireRatesValid(invoice: Invoice) {
+        for (id in invoice.lines.map { it.taxRateId }.distinct()) {
+            val rate = rates.find(id)
+            if (rate == null || !validOn(rate, invoice.taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "lines")
+        }
+    }
+
+    // Nobody issues an amount they have not seen (PRD P4).
+    private fun requirePricesUnchanged(invoice: Invoice) {
+        for (line in invoice.lines.filter(::hasActiveProduct)) {
+            val now = priceOf(invoice, line.productId!!) ?: continue
+            if (!samePrice(line.unitPrice, now.unitPrice)) Refusals.refuse("Invoicing.Line.PriceChanged", "lines")
+        }
+    }
+
+    private fun validOn(
+        rate: TaxRate,
+        day: LocalDate,
+    ): Boolean = rate.validFrom?.let { !day.isBefore(it) } != false && rate.validTo?.let { !day.isAfter(it) } != false
+
     private fun date(
         patch: Patch,
         name: String,
@@ -506,7 +590,11 @@ public class InvoiceService(
     private fun requireSeller(id: UUID): Seller {
         val seller = sellers.find(id)
         if (seller == null) Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
-        if (!seller.isActive) Refusals.refuse("Invoicing.Invoice.SellerNotActive", "sellerId")
+        // The seller's company in Parties counts too: a deactivated or erased one issues nothing (PRD S1).
+        val company = companies.get(seller.companyId)
+        if (!seller.isActive || company == null || company.status != "active" || company.isErased) {
+            Refusals.refuse("Invoicing.Invoice.SellerNotActive", "sellerId")
+        }
         if (seller.activeInvoiceSeries == null) Refusals.refuse("Invoicing.Invoice.SellerHasNoSeries", "sellerId")
         return seller
     }
@@ -525,11 +613,7 @@ public class InvoiceService(
         val rate = rates.find(id)
         if (rate == null) Refusals.refuse("Invoicing.Line.TaxRateNotFound", "taxRateId")
         if (!rate.isActive) Refusals.refuse("Invoicing.Line.TaxRateNotActive", "taxRateId")
-        val from = rate.validFrom
-        val to = rate.validTo
-        if ((from != null && taxPointDate.isBefore(from)) || (to != null && taxPointDate.isAfter(to))) {
-            Refusals.refuse("Invoicing.Line.TaxRateNotValid", "taxRateId")
-        }
+        if (!validOn(rate, taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "taxRateId")
         return rate
     }
 
@@ -651,6 +735,7 @@ public class InvoiceService(
                 "paidAtConfirmation" to i.paidAtConfirmation,
                 "note" to i.note,
                 "conversionRate" to i.conversionRate.toPlainString(),
+                "accountingCurrency" to i.accountingCurrency,
                 "status" to i.status,
                 "documentNumber" to i.documentNumber,
                 "confirmedAt" to i.confirmedAt,

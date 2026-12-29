@@ -49,6 +49,12 @@ public interface InvoiceStore : UnitStore {
     /** The invoice with its lines and VAT rows. */
     public fun find(id: UUID): Invoice?
 
+    /** Gives the seller's confirmed invoices that have no accounting currency [currency] (PRD I1). */
+    public fun stampAccountingCurrency(
+        sellerId: UUID,
+        currency: String,
+    )
+
     /** The confirmed invoices among [ids], with lines and VAT rows. */
     public fun findConfirmed(ids: Collection<UUID>): List<Invoice>
 

@@ -20,6 +20,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Una fattura utilizza questo conto bancario, quindi non può essere rimosso.",
   "Invoicing.TaxRate.NameExists.Detail": "Esiste già un’aliquota con questo nome: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "Non si applica alcun prezzo di listino, quindi indichi un prezzo unitario o un totale.",
+  "Invoicing.Line.PriceChanged.Detail": "Il prezzo di listino di una riga è cambiato da quando è stata salvata. Salvi di nuovo la riga per applicare il prezzo ora in vigore.",
   "Invoicing.Line.ProductNotFound.Detail": "Il prodotto non esiste.",
   "Invoicing.Line.ProductNotActive.Detail": "Il prodotto è disattivato e non può essere utilizzato per una nuova riga.",
   "Invoicing.Unit.NameExists.Detail": "Esiste già un’unità con questo nome: {existingId}.",

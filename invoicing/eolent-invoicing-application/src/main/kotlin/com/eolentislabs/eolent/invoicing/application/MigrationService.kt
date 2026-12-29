@@ -84,6 +84,7 @@ public class MigrationService(
         loaded.printLanguage = invoice.printLanguage
         loaded.isReverseCharge = invoice.isReverseCharge
         loaded.conversionRate = invoice.conversionRate
+        loaded.accountingCurrency = seller.accountingCurrency
         loaded.status = InvoiceStatuses.CONFIRMED
         loaded.documentNumber = invoice.documentNumber
         loaded.confirmedAt = now

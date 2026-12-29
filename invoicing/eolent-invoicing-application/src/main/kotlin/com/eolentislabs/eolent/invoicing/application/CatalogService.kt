@@ -14,6 +14,7 @@ import com.eolentislabs.eolent.kernel.audit.AuditTrail
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.outbox.Outbox
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
+import com.eolentislabs.eolent.parties.contracts.CompanyLookup
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
@@ -28,6 +29,7 @@ import java.util.UUID
 @Suppress("TooManyFunctions")
 public class CatalogService(
     private val store: CatalogStore,
+    private val companies: CompanyLookup,
     private val unit: UnitOfWork,
     private val ids: IdGenerator,
     private val clock: Clock,
@@ -236,6 +238,9 @@ public class CatalogService(
         precondition: (CustomerSetting?) -> Unit = {},
     ): CustomerSetting =
         tx { outbox ->
+            // Only for a company that exists and is not erased (PRD C1); a deactivated one may still be set up.
+            val company = companies.get(customerCompanyId) ?: notFound()
+            if (company.isErased) Refusals.refuse("Invoicing.Invoice.CustomerNotActive", "customerCompanyId")
             val address = email?.trim()?.takeIf { it.isNotEmpty() }
             if (address != null && (address.length > MAX_EMAIL || '@' !in address)) Refusals.invalid("invoicingEmail")
             if (groupId != null && store.findGroup(groupId)?.isActive != true) {
@@ -262,6 +267,22 @@ public class CatalogService(
             )
             settings
         }
+
+    /** Removes the invoicing e-mail of an erased company and keeps its group (PRD C1); nothing to do is not an error. */
+    public fun eraseCustomer(customerCompanyId: UUID) {
+        tx { outbox ->
+            val settings = store.findSettings(customerCompanyId)
+            if (settings?.invoicingEmail != null) {
+                val before = snap(settings)
+                settings.invoicingEmail = null
+                settings.updatedAt = clock.instant()
+                settings.version = newVersion()
+                store.save(settings)
+                val after = snap(settings)
+                audit.change(outbox, "CustomerSetting", AuditKind.UPDATE, settings.id, before, after, listOf("invoicingEmail"))
+            }
+        }
+    }
 
     // --- price lists and prices ----------------------------------------------------------------------------------------
 
