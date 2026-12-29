@@ -13,6 +13,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 ### Added
 
 - **Credit notes** (PRD CN1 to CN11): a draft under `POST /api/v1/invoices/{invoiceId}/credit-notes`, and list, get, change, delete and confirm under `/api/v1/credit-notes`. A line credits a line of the invoice or an amount at one of its rates; never more than was invoiced, and an invoice credited in full or in parts nets to exactly zero. Confirming takes a number of the credit note series and lowers what the invoice charged. Events `invoicing.credit-note.created`, `.updated`, `.confirmed` and `.deleted`; a credit note publishes no event of an invoice, and no invoice operation or lookup returns one.
+- **What was credited** (PRD CN9, K5): a confirmed invoice has `creditedTotal` and `creditedTotalAccounting`, in the API and in `InvoiceInfo`. `CreditNoteLookup` in the contracts returns confirmed credit notes (by id, many, by number, by tax point date, by invoice). A module that adds up sales reads both lookups.
 - **A credit note series** (PRD N1): a seller has one active number series per document type. `POST /api/v1/sellers/{sellerId}/series` takes `documentType` (`invoice`, the default, or `creditNote`) and retires only the active series of that type. No format is used twice by a seller, whatever the types.
 
 ### Changed

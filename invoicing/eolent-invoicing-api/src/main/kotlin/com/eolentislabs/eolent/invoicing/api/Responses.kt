@@ -111,7 +111,10 @@ public data class VatRowResponse(
     val totalAccounting: BigDecimal,
 )
 
-/** An invoice, as the API shows it. The totals and the VAT rows are empty for a draft; the legacy identifier is never shown. */
+/**
+ * An invoice, as the API shows it. The totals and the VAT rows are empty for a draft; the legacy identifier is never shown.
+ * `creditedTotal` is what confirmed credit notes took off (zero or negative, PRD CN9), null for a draft.
+ */
 public data class InvoiceResponse(
     val id: UUID,
     val status: String,
@@ -146,6 +149,8 @@ public data class InvoiceResponse(
     val paidAmount: BigDecimal?,
     val paymentStateVersion: Long?,
     val paymentStateAsOf: Instant?,
+    val creditedTotal: BigDecimal?,
+    val creditedTotalAccounting: BigDecimal?,
 )
 
 /** A line of a credit note: quantity and total are signed differences; `invoiceLineId` is set when it was credited by line. */
@@ -360,6 +365,8 @@ internal fun show(
     i.paidAmount,
     i.paymentStateVersion,
     i.paymentStateAsOf,
+    i.creditedTotal.takeUnless { i.isDraft },
+    i.creditedTotalAccounting.takeUnless { i.isDraft },
 )
 
 internal fun show(t: InvoiceTotals) =

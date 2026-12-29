@@ -13,6 +13,7 @@ import com.eolentislabs.eolent.invoicing.application.PaymentStateGrant
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
 import com.eolentislabs.eolent.invoicing.application.SellerService
 import com.eolentislabs.eolent.invoicing.application.TaxRateService
+import com.eolentislabs.eolent.invoicing.contracts.CreditNoteLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoicePaymentState
 import com.eolentislabs.eolent.invoicing.contracts.InvoicingMigration
@@ -63,7 +64,8 @@ internal class InvoicingEntityPackages : ImportBeanDefinitionRegistrar {
 
 /**
  * The Invoicing module: its tables (`db/eolent-modules/invoicing`), the stores, the use cases, the lookups other modules use
- * (`InvoiceLookup`, `SellerLookup`, `InvoicePaymentState`, `InvoicingMigration`) and the operations. Add it after Parties.
+ * (`InvoiceLookup`, `CreditNoteLookup`, `SellerLookup`, `InvoicePaymentState`,
+ * `InvoicingMigration`) and the operations. Add it after Parties.
  */
 @AutoConfiguration(after = [EolentUnitOfWorkAutoConfiguration::class])
 @EnableConfigurationProperties(InvoicingProperties::class)
@@ -228,6 +230,10 @@ public class InvoicingAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(InvoiceLookup::class)
     public fun eolentInvoiceLookup(service: InvoiceService): InvoiceLookup = service
+
+    @Bean
+    @ConditionalOnMissingBean(CreditNoteLookup::class)
+    public fun eolentCreditNoteLookup(service: CreditNoteService): CreditNoteLookup = service
 
     @Bean
     @ConditionalOnMissingBean(SellerLookup::class)

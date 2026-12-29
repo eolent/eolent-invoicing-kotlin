@@ -1,5 +1,8 @@
 package com.eolentislabs.eolent.invoicing.application
 
+import com.eolentislabs.eolent.invoicing.contracts.CreditNoteInfo
+import com.eolentislabs.eolent.invoicing.contracts.CreditNoteLookup
+import com.eolentislabs.eolent.invoicing.contracts.InvoiceVatInfo
 import com.eolentislabs.eolent.invoicing.domain.CreditCalculation
 import com.eolentislabs.eolent.invoicing.domain.CreditNoteCalculator
 import com.eolentislabs.eolent.invoicing.domain.CreditProblem
@@ -64,7 +67,7 @@ public class CreditNoteService(
     private val ids: IdGenerator,
     private val clock: Clock,
     audit: AuditTrail? = null,
-) {
+) : CreditNoteLookup {
     private val audit = InvoicingAudit(audit)
     private val mapper = JsonMapper.builder().build()
 
@@ -289,6 +292,69 @@ public class CreditNoteService(
     ): Page<Invoice> = store.list(limit, after, filter.copy(documentType = DocumentTypes.CREDIT_NOTE)).also { nameCorrected(it.items) }
 
     public fun count(filter: InvoiceFilter): Long = store.count(filter.copy(documentType = DocumentTypes.CREDIT_NOTE))
+
+    // --- the lookup other modules use (PRD K5) -------------------------------------------------------------------------
+
+    override fun get(id: UUID): CreditNoteInfo? = getMany(listOf(id)).firstOrNull()
+
+    override fun getMany(ids: Collection<UUID>): List<CreditNoteInfo> {
+        require(ids.size <= CreditNoteLookup.MAX_ITEMS) { "At most ${CreditNoteLookup.MAX_ITEMS} ids." }
+        return infos(store.findConfirmed(ids, DocumentTypes.CREDIT_NOTE))
+    }
+
+    override fun search(
+        documentNumber: String,
+        limit: Int,
+    ): List<CreditNoteInfo> {
+        requireLimit(limit)
+        return infos(store.searchConfirmed(documentNumber, limit, DocumentTypes.CREDIT_NOTE))
+    }
+
+    override fun listByTaxPoint(
+        firstDay: LocalDate,
+        lastDay: LocalDate,
+        limit: Int,
+        after: UUID?,
+    ): List<CreditNoteInfo> {
+        requireLimit(limit)
+        require(!lastDay.isBefore(firstDay)) { "The range ends before it starts." }
+        return infos(store.listConfirmedByTaxPoint(firstDay, lastDay, limit, after, DocumentTypes.CREDIT_NOTE))
+    }
+
+    override fun listByInvoice(invoiceId: UUID): List<CreditNoteInfo> = infos(store.listConfirmedCreditNotes(invoiceId))
+
+    private fun requireLimit(limit: Int) {
+        require(limit in 1..CreditNoteLookup.MAX_ITEMS) { "The limit is 1 to ${CreditNoteLookup.MAX_ITEMS}." }
+    }
+
+    private fun infos(notes: List<Invoice>): List<CreditNoteInfo> {
+        nameCorrected(notes)
+        return notes.map { n ->
+            CreditNoteInfo(
+                n.id,
+                n.documentNumber!!,
+                n.sellerId,
+                n.customerCompanyId,
+                n.currency,
+                n.accountingCurrency!!,
+                n.issueDate,
+                n.taxPointDate,
+                n.isReverseCharge,
+                n.conversionRate,
+                n.totalLines ?: BigDecimal.ZERO,
+                n.grandTotal ?: BigDecimal.ZERO,
+                n.totalLinesAccounting ?: BigDecimal.ZERO,
+                n.grandTotalAccounting ?: BigDecimal.ZERO,
+                n.vatRows.sortedBy { it.ratePercent }.map {
+                    InvoiceVatInfo(it.ratePercent, it.base, it.vat, it.total, it.baseAccounting, it.vatAccounting, it.totalAccounting)
+                },
+                n.snapshot.orEmpty(),
+                n.correctsInvoiceId!!,
+                n.correctedDocumentNumber.orEmpty(),
+                n.reason.orEmpty(),
+            )
+        }
+    }
 
     // The number of the corrected invoice is shown with a credit note and stored only on the invoice.
     private fun nameCorrected(notes: List<Invoice>) {

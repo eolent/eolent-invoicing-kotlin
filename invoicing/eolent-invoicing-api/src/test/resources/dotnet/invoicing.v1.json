@@ -6331,6 +6331,18 @@
                               "null"
                             ],
                             "format": "date-time"
+                          },
+                          "creditedTotal": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "creditedTotalAccounting": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -6364,7 +6376,9 @@
                           "paymentState",
                           "paidAmount",
                           "paymentStateVersion",
-                          "paymentStateAsOf"
+                          "paymentStateAsOf",
+                          "creditedTotal",
+                          "creditedTotalAccounting"
                         ]
                       }
                     },
@@ -6797,6 +6811,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -6830,7 +6856,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -7256,6 +7284,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -7289,7 +7329,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -7799,6 +7841,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -7832,7 +7886,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -8190,6 +8246,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -8223,7 +8291,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -9043,6 +9113,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -9076,7 +9158,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -9492,6 +9576,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -9525,7 +9621,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -9900,6 +9998,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -9933,7 +10043,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -10381,6 +10493,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -10414,7 +10538,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }

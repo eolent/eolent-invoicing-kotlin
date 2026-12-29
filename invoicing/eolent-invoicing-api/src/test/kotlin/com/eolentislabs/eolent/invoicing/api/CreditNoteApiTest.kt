@@ -15,6 +15,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private const val INVOICE_STAFF = "0192f000-0000-7000-8000-00000000000c"
 private const val CREDIT_WRITER = "0192f000-0000-7000-8000-00000000000d"
@@ -180,6 +181,15 @@ class CreditNoteApiTest
             assertEquals(404, admin.post("/api/v1/invoices/${draft.id()}/print-link").status)
             assertEquals(404, admin.call("DELETE", "/api/v1/invoices/${draft.id()}", etag = confirmed.etag).status)
             assertEquals(404, admin.get("/api/v1/credit-notes/${sold.invoice}").status)
+
+            // The invoice and the list say what was credited against it; a draft invoice says nothing.
+            val read = ok(admin.get("/api/v1/invoices/${sold.invoice}"), 200)
+            same("-60.5", read.body["creditedTotal"])
+            same("-60.5", read.body["creditedTotalAccounting"])
+            same("121", read.body["grandTotal"])
+            same("-60.5", admin.get("/api/v1/invoices?filter[sellerId]=${sold.seller}").items.single()["creditedTotal"])
+            val copy = ok(admin.post("/api/v1/invoices/${sold.invoice}/duplicate"))
+            assertNull(copy.body["creditedTotal"])
 
             // A draft is deleted with the version.
             val other = ok(admin.post(create, mapOf("taxPointDate" to today)))

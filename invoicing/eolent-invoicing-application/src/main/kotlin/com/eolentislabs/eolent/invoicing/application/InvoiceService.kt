@@ -508,6 +508,8 @@ public class InvoiceService(
                 i.snapshot.orEmpty(),
                 i.paymentMethod,
                 i.paidAtConfirmation,
+                i.creditedTotal,
+                i.creditedTotalAccounting,
             )
         }
     }
