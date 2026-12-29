@@ -172,8 +172,10 @@ class CreditNoteBoundaryTest
                     .onSuccess { credited += it }
                     .onFailure { if (it !is ValidationException) throw it }
             }
-            val last = s.creditNotes.create(invoice.id, request())
-            if (last.lines.isNotEmpty()) credited += s.creditNotes.confirm(last.id) { }
+            // The rest; refused when nothing remains.
+            runCatching { credit(invoice) }
+                .onSuccess { credited += it }
+                .onFailure { if (it !is ValidationException) throw it }
             return credited
         }
 

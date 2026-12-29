@@ -230,10 +230,8 @@ class CreditNoteServiceTest
                 )
                 same("-132.2", invoice(invoice.id).creditedTotal)
 
-                // Nothing remains: a draft without lines has none, and is not confirmed.
-                val empty = s.creditNotes.create(invoice.id, request())
-                assertTrue(empty.lines.isEmpty())
-                assertEquals("Invoicing.CreditNote.NoLines", refused { s.creditNotes.confirm(empty.id) { } })
+                // Nothing remains: a draft of the rest could never be confirmed, so it is not created.
+                assertEquals("Invoicing.CreditNote.NothingCredited", refused { s.creditNotes.create(invoice.id, request()) })
             }
 
         @Test

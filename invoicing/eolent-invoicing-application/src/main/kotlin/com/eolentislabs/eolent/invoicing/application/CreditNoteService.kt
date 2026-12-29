@@ -110,6 +110,8 @@ public class CreditNoteService(
                 } else {
                     build(invoice, confirmed, asked, note.id)
                 }
+            // Everything was credited already: such a draft could never be confirmed.
+            if (lines.isEmpty()) Refusals.refuse("Invoicing.CreditNote.NothingCredited", "lines")
             writeTotals(lines, calculated(invoice, confirmed, lines))
             addLines(note, lines)
             store.add(note)
