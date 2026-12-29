@@ -751,7 +751,7 @@
     {
       "name": "parties.company.erased",
       "direction": "subscribes",
-      "description": "The invoicing e-mail of the erased company is removed."
+      "description": "Consumed by this module, which removes the invoicing e-mail of the company."
     }
   ],
   "dependencies": [

@@ -316,13 +316,13 @@ public class InvoiceService(
             val customer = requireCustomer(invoice.customerCompanyId)
             val sellerParty = companies.get(seller.companyId) ?: Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
             val bank = invoice.bankAccountId?.let { bankId -> seller.bankAccounts.singleOrNull { it.id == bankId } }
+            requireRatesValid(invoice)
+            requirePricesUnchanged(invoice)
             // The rate was set for another accounting currency: only an invoice in the seller's own needs no new one (PRD I1).
             val rateIsStale = invoice.accountingCurrency != seller.accountingCurrency
             if (rateIsStale && invoice.currency != seller.accountingCurrency) {
                 Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
             }
-            requireRatesValid(invoice)
-            requirePricesUnchanged(invoice)
             val before = snapshot(invoice)
             if (rateIsStale) {
                 invoice.conversionRate = BigDecimal.ONE
