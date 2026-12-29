@@ -182,7 +182,7 @@
     },
     {
       "name": "PrintLink",
-      "description": "The print link of a confirmed invoice: a one-minute, single-use credential for the printable page. Only the hash of the secret is stored; the row has no tenant filter because the request that opens it has no tenant of its own.",
+      "description": "The print link of a confirmed invoice or credit note: a one-minute, single-use credential for the printable page. Only the hash of the secret is stored; the row has no tenant filter because the request that opens it has no tenant of its own.",
       "tenancy": "none"
     }
   ],
@@ -229,6 +229,24 @@
       "path": "/api/v1/credit-notes/{creditNoteId}/confirm",
       "description": "Confirm a draft credit note: check the limits, compute the totals and the VAT rows, take the number of the credit note series and lower what the invoice charged. Final.",
       "permission": "Invoicing.CreditNotes.Confirm",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesPrint",
+      "method": "GET",
+      "path": "/api/v1/credit-notes/{creditNoteId}/print",
+      "description": "The printable credit note as an HTML page. A draft is not printed: 409.",
+      "permission": "Invoicing.CreditNotes.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesPrintLinkCreate",
+      "method": "POST",
+      "path": "/api/v1/credit-notes/{creditNoteId}/print-link",
+      "description": "A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409.",
+      "permission": "Invoicing.CreditNotes.Read",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
     },
@@ -542,7 +560,7 @@
       "operationId": "invoicingPrintLinksOpen",
       "method": "GET",
       "path": "/api/v1/print/{token}",
-      "description": "The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
+      "description": "The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
       "tenancy": "none"
     },
     {

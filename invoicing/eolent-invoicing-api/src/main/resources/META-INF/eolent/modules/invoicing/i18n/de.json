@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "Die Gutschrift schreibt nichts gut: Ihr Gesamtbetrag ist nicht negativ.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Der Verkäufer hat keinen Nummernkreis für Gutschriften.",
   "Invoicing.CreditNote.NotDraft.Detail": "Eine bestätigte Gutschrift ist endgültig.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "Es würde mehr gutgeschrieben, als die Rechnung insgesamt berechnet hat."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Es würde mehr gutgeschrieben, als die Rechnung insgesamt berechnet hat.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Ein Entwurf einer Gutschrift wird nicht gedruckt."
 }

@@ -369,6 +369,12 @@ class InvoicingDataContractTest
             assertEquals(BigDecimal("-10.00"), stored.lines.single().lineTotal)
             assertEquals(BigDecimal("-12.10"), stored.grandTotal)
             assertEquals(1, stored.vatRows.size)
+
+            // A print link of a credit note is opened like that of an invoice, without any tenant of the request.
+            val token = inA { s.printLinks.create(s.creditNotes.getRequired(id)).token }
+            val opened = s.printLinks.open(token)!!
+            assertEquals(id, opened.id)
+            assertEquals(inA { s.invoices.getRequired(invoice).documentNumber }, opened.correctedDocumentNumber)
         }
 
         @Test

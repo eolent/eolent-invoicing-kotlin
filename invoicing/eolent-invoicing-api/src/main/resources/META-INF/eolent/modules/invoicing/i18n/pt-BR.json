@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "A nota de crédito não credita nada: o total não é negativo.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "O vendedor não tem uma série de numeração para notas de crédito.",
   "Invoicing.CreditNote.NotDraft.Detail": "Uma nota de crédito confirmada é definitiva.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "Seria creditado mais do que a fatura cobrou no total."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Seria creditado mais do que a fatura cobrou no total.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Um rascunho de nota de crédito não é impresso."
 }

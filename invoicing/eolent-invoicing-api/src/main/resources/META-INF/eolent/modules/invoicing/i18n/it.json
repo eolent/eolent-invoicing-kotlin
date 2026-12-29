@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "La nota di credito non storna nulla: il totale non è negativo.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Il venditore non ha una serie di numerazione per le note di credito.",
   "Invoicing.CreditNote.NotDraft.Detail": "Una nota di credito confermata è definitiva.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "Si stornerebbe più di quanto la fattura ha addebitato in totale."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Si stornerebbe più di quanto la fattura ha addebitato in totale.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Una bozza di nota di credito non viene stampata."
 }

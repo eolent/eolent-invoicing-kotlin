@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "Faktura korygująca niczego nie koryguje: jej suma nie jest ujemna.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Sprzedawca nie ma serii numeracji dla faktur korygujących.",
   "Invoicing.CreditNote.NotDraft.Detail": "Zatwierdzona faktura korygująca jest ostateczna.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "Skorygowano by więcej, niż wynosi łączna kwota faktury."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Skorygowano by więcej, niż wynosi łączna kwota faktury.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Wersji roboczej faktury korygującej nie drukuje się."
 }

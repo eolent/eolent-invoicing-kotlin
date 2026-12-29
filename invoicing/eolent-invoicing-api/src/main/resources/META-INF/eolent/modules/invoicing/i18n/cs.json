@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "Dobropis nic nevrací: jeho celková částka není záporná.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Prodejce nemá číselnou řadu pro dobropisy.",
   "Invoicing.CreditNote.NotDraft.Detail": "Potvrzený dobropis už nelze měnit.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "Dobropisovalo by se víc, než kolik faktura celkem účtovala."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Dobropisovalo by se víc, než kolik faktura celkem účtovala.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Koncept dobropisu se netiskne."
 }

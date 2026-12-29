@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "La factura rectificativa no rectifica nada: su total no es negativo.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "El vendedor no tiene una serie de numeración para facturas rectificativas.",
   "Invoicing.CreditNote.NotDraft.Detail": "Una factura rectificativa confirmada es definitiva.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "Se rectificaría más de lo que la factura cobró en total."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Se rectificaría más de lo que la factura cobró en total.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Un borrador de factura rectificativa no se imprime."
 }

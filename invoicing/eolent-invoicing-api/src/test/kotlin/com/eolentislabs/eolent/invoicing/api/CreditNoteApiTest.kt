@@ -16,6 +16,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private const val INVOICE_STAFF = "0192f000-0000-7000-8000-00000000000c"
 private const val CREDIT_WRITER = "0192f000-0000-7000-8000-00000000000d"
@@ -182,6 +183,19 @@ class CreditNoteApiTest
             assertEquals(404, admin.call("DELETE", "/api/v1/invoices/${draft.id()}", etag = confirmed.etag).status)
             assertEquals(404, admin.get("/api/v1/credit-notes/${sold.invoice}").status)
 
+            // A confirmed credit note is printed and has print links.
+            val printed = admin.page("GET", "$url/print")
+            assertEquals(200, printed.status)
+            assertTrue(sold.number in printed.body)
+            val link = ok(admin.post("$url/print-link")).body["url"] as String
+            val anonymous = PrincipalCaller(client, null)
+            val path = java.net.URI(link).rawPath
+            val opened = anonymous.page("GET", path)
+            assertEquals(200, opened.status)
+            assertTrue("CN${year}001" in opened.body)
+            assertTrue("<strong>${sold.number}" in opened.body)
+            assertEquals(410, anonymous.get(path).status)
+
             // The invoice and the list say what was credited against it; a draft invoice says nothing.
             val read = ok(admin.get("/api/v1/invoices/${sold.invoice}"), 200)
             same("-60.5", read.body["creditedTotal"])
@@ -190,6 +204,11 @@ class CreditNoteApiTest
             same("-60.5", admin.get("/api/v1/invoices?filter[sellerId]=${sold.seller}").items.single()["creditedTotal"])
             val copy = ok(admin.post("/api/v1/invoices/${sold.invoice}/duplicate"))
             assertNull(copy.body["creditedTotal"])
+
+            // A draft is not printed.
+            val unprinted = ok(admin.post(create, mapOf("taxPointDate" to today)))
+            assertEquals(409, admin.page("GET", "/api/v1/credit-notes/${unprinted.id()}/print").status)
+            assertEquals(409, admin.post("/api/v1/credit-notes/${unprinted.id()}/print-link").status)
 
             // A draft is deleted with the version.
             val other = ok(admin.post(create, mapOf("taxPointDate" to today)))
@@ -253,6 +272,8 @@ class CreditNoteApiTest
             assertEquals(403, invoicing.patch(url, mapOf("note" to "x"), tag).status)
             assertEquals(403, invoicing.call("DELETE", url, etag = tag).status)
             assertEquals(403, invoicing.post("$url/confirm", null, tag).status)
+            assertEquals(403, invoicing.page("GET", "$url/print").status)
+            assertEquals(403, invoicing.post("$url/print-link").status)
 
             // Writing drafts does not confirm them, and confirming invoices does not confirm credit notes.
             val writer =
@@ -277,6 +298,8 @@ class CreditNoteApiTest
             assertEquals(404, foreign.patch(url, mapOf("note" to "x"), tag).status)
             assertEquals(404, foreign.call("DELETE", url, etag = tag).status)
             assertEquals(404, foreign.post("$url/confirm", null, tag).status)
+            assertEquals(404, foreign.page("GET", "$url/print").status)
+            assertEquals(404, foreign.post("$url/print-link").status)
             assertEquals(0, ok(foreign.get("/api/v1/credit-notes"), 200).items.size)
 
             ok(admin.post("$url/confirm", null, tag), 200)

@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "The credit note credits nothing: its total is not below zero.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "The seller has no number series for credit notes.",
   "Invoicing.CreditNote.NotDraft.Detail": "A confirmed credit note is final.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "More would be credited than the invoice charged in all."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "More would be credited than the invoice charged in all.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "A draft credit note is not printed."
 }

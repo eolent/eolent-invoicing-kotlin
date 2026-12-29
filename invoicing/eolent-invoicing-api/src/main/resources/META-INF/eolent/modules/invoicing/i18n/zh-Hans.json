@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "贷项通知单未冲减任何金额：合计金额不小于零。",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "卖方没有贷项通知单的编号序列。",
   "Invoicing.CreditNote.NotDraft.Detail": "已确认的贷项通知单不可更改。",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "冲减金额超过了发票的总金额。"
+  "Invoicing.CreditNote.TotalExceeded.Detail": "冲减金额超过了发票的总金额。",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "草稿状态的贷项通知单不能打印。"
 }

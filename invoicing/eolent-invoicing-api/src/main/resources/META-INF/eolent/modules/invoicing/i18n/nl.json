@@ -50,5 +50,6 @@
   "Invoicing.CreditNote.NothingCredited.Detail": "De creditnota crediteert niets: het totaal is niet negatief.",
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "De verkoper heeft geen nummerreeks voor creditnota's.",
   "Invoicing.CreditNote.NotDraft.Detail": "Een bevestigde creditnota is definitief.",
-  "Invoicing.CreditNote.TotalExceeded.Detail": "Er zou meer worden gecrediteerd dan de factuur in totaal in rekening bracht."
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Er zou meer worden gecrediteerd dan de factuur in totaal in rekening bracht.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Een concept van een creditnota wordt niet afgedrukt."
 }
