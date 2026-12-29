@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "The seller has no number series for credit notes.",
   "Invoicing.CreditNote.NotDraft.Detail": "A confirmed credit note is final.",
   "Invoicing.CreditNote.TotalExceeded.Detail": "More would be credited than the invoice charged in all.",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "A draft credit note is not printed."
+  "Invoicing.CreditNote.NotConfirmed.Detail": "A draft credit note is not printed.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "The corrected invoice has not been loaded.",
+  "Invoicing.Legacy.IdUsed.Detail": "The legacy identifier belongs to a document of another type."
 }

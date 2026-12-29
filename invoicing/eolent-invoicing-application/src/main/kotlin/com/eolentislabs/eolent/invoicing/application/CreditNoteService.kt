@@ -19,7 +19,6 @@ import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
 import com.eolentislabs.eolent.kernel.outbox.Outbox
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import tools.jackson.databind.JsonNode
-import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
 import java.time.Clock
@@ -69,7 +68,6 @@ public class CreditNoteService(
     audit: AuditTrail? = null,
 ) : CreditNoteLookup {
     private val audit = InvoicingAudit(audit)
-    private val mapper = JsonMapper.builder().build()
 
     private fun <T> tx(work: (Outbox) -> T): T = InvoicingTransactions.run(unit, work)
 
@@ -242,7 +240,7 @@ public class CreditNoteService(
             note.grandTotal = totals.grandTotal
             note.totalLinesAccounting = totals.totalLinesAccounting
             note.grandTotalAccounting = totals.grandTotalAccounting
-            note.snapshot = withoutBank(invoice.snapshot!!)
+            note.snapshot = InvoiceSnapshots.withoutBank(invoice.snapshot!!)
             note.snapshotSource = invoice.snapshotSource
             val year = note.issueDate.year
             val key = NumberFormat.sequenceKey(seller.id, series.id, series.format, year, DocumentTypes.CREDIT_NOTE)
@@ -464,12 +462,6 @@ public class CreditNoteService(
         val violations = Violations()
         line.validate(violations, "")
         return line.takeIf { readable && violations.isEmpty }
-    }
-
-    private fun withoutBank(snapshot: String): String {
-        val parties = mapper.readTree(snapshot) as ObjectNode
-        parties.putNull("bank")
-        return parties.toString()
     }
 
     private fun refused(problem: String): Nothing = Refusals.refuse("Invoicing.CreditNote.$problem", "lines")

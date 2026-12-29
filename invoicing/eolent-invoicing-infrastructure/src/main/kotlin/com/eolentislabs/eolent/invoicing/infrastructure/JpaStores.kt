@@ -817,8 +817,16 @@ internal class JpaInvoiceStore(
         return em.query("select count(r) from InvoiceRow r$where", Long::class.javaObjectType, *p.toTypedArray()).single()
     }
 
-    override fun findByLegacyId(legacyId: String): UUID? =
-        em.one("select r.id from InvoiceRow r where r.legacyId = :l", UUID::class.java, "l" to legacyId)
+    override fun findByLegacyId(
+        legacyId: String,
+        documentType: String,
+    ): UUID? =
+        em.one(
+            "select r.id from InvoiceRow r where r.legacyId = :l and r.documentType = :type",
+            UUID::class.java,
+            "l" to legacyId,
+            "type" to documentType,
+        )
 
     override fun documentNumberExists(
         sellerId: UUID,

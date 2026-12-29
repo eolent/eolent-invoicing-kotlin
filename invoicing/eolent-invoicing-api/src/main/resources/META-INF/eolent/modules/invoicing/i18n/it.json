@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Il venditore non ha una serie di numerazione per le note di credito.",
   "Invoicing.CreditNote.NotDraft.Detail": "Una nota di credito confermata è definitiva.",
   "Invoicing.CreditNote.TotalExceeded.Detail": "Si stornerebbe più di quanto la fattura ha addebitato in totale.",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "Una bozza di nota di credito non viene stampata."
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Una bozza di nota di credito non viene stampata.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "La fattura rettificata non è stata caricata.",
+  "Invoicing.Legacy.IdUsed.Detail": "L'identificativo precedente appartiene a un documento di un altro tipo."
 }

@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Der Verkäufer hat keinen Nummernkreis für Gutschriften.",
   "Invoicing.CreditNote.NotDraft.Detail": "Eine bestätigte Gutschrift ist endgültig.",
   "Invoicing.CreditNote.TotalExceeded.Detail": "Es würde mehr gutgeschrieben, als die Rechnung insgesamt berechnet hat.",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "Ein Entwurf einer Gutschrift wird nicht gedruckt."
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Ein Entwurf einer Gutschrift wird nicht gedruckt.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "Die korrigierte Rechnung wurde nicht geladen.",
+  "Invoicing.Legacy.IdUsed.Detail": "Die Altsystem-Kennung gehört zu einem Beleg anderer Art."
 }

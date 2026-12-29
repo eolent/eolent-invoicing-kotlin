@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "El vendedor no tiene una serie de numeración para facturas rectificativas.",
   "Invoicing.CreditNote.NotDraft.Detail": "Una factura rectificativa confirmada es definitiva.",
   "Invoicing.CreditNote.TotalExceeded.Detail": "Se rectificaría más de lo que la factura cobró en total.",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "Un borrador de factura rectificativa no se imprime."
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Un borrador de factura rectificativa no se imprime.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "La factura rectificada no se ha cargado.",
+  "Invoicing.Legacy.IdUsed.Detail": "El identificador antiguo pertenece a un documento de otro tipo."
 }

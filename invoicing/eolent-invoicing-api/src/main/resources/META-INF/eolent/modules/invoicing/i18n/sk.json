@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Predajca nemá číselný rad pre dobropisy.",
   "Invoicing.CreditNote.NotDraft.Detail": "Potvrdený dobropis už nemožno meniť.",
   "Invoicing.CreditNote.TotalExceeded.Detail": "Dobropisovalo by sa viac, než koľko faktúra celkom účtovala.",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "Koncept dobropisu sa netlačí."
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Koncept dobropisu sa netlačí.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "Opravovaná faktúra nebola načítaná.",
+  "Invoicing.Legacy.IdUsed.Detail": "Pôvodný identifikátor patrí dokladu iného druhu."
 }

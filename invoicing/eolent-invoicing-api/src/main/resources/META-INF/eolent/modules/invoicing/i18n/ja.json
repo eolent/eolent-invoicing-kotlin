@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "販売者にクレジットノート用の番号シリーズがありません。",
   "Invoicing.CreditNote.NotDraft.Detail": "確定済みのクレジットノートは変更できません。",
   "Invoicing.CreditNote.TotalExceeded.Detail": "請求書の請求総額を超えて減額しようとしています。",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "下書きのクレジットノートは印刷できません。"
+  "Invoicing.CreditNote.NotConfirmed.Detail": "下書きのクレジットノートは印刷できません。",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "訂正対象の請求書が取り込まれていません。",
+  "Invoicing.Legacy.IdUsed.Detail": "旧システムの識別子は別の種類の文書で使われています。"
 }

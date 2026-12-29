@@ -26,6 +26,7 @@ import com.eolentislabs.eolent.parties.contracts.AddressInfo
 import com.eolentislabs.eolent.parties.contracts.CompanyInfo
 import com.eolentislabs.eolent.parties.contracts.CompanyLookup
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.JsonNodeFactory
 import tools.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
@@ -779,6 +780,13 @@ public class InvoiceService(
 /** The snapshot of the parties of a confirmed invoice (PRD I4), written as JSON with the property names the .NET module writes. */
 internal object InvoiceSnapshots {
     private val factory = JsonNodeFactory.instance
+
+    /** The parties of a corrected invoice as its credit note keeps them: without the bank account. */
+    fun withoutBank(snapshot: String): String {
+        val parties = JsonMapper.builder().build().readTree(snapshot)
+        (parties as ObjectNode).putNull("bank")
+        return parties.toString()
+    }
 
     fun party(company: CompanyInfo): ObjectNode =
         factory.objectNode().also { node ->

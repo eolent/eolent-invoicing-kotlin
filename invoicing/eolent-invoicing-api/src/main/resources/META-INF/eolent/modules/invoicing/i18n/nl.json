@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "De verkoper heeft geen nummerreeks voor creditnota's.",
   "Invoicing.CreditNote.NotDraft.Detail": "Een bevestigde creditnota is definitief.",
   "Invoicing.CreditNote.TotalExceeded.Detail": "Er zou meer worden gecrediteerd dan de factuur in totaal in rekening bracht.",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "Een concept van een creditnota wordt niet afgedrukt."
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Een concept van een creditnota wordt niet afgedrukt.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "De gecorrigeerde factuur is niet geladen.",
+  "Invoicing.Legacy.IdUsed.Detail": "De oude identificatie hoort bij een document van een ander type."
 }

@@ -2,9 +2,13 @@ package com.eolentislabs.eolent.invoicing.application
 
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoicingMigration
+import com.eolentislabs.eolent.invoicing.contracts.LegacyCreditNote
 import com.eolentislabs.eolent.invoicing.contracts.LegacyInvoice
+import com.eolentislabs.eolent.invoicing.contracts.LegacyLine
+import com.eolentislabs.eolent.invoicing.contracts.LegacyVatRow
 import com.eolentislabs.eolent.invoicing.contracts.MigrationDifference
 import com.eolentislabs.eolent.invoicing.contracts.MigrationDifferencePage
+import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
@@ -15,6 +19,7 @@ import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.parties.contracts.CompanyLookup
 import java.math.BigDecimal
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
 
 /** Says whether the caller may use the migration port: the host holds `Invoicing.Migration.Resolve` (scope `host`). */
@@ -22,7 +27,10 @@ public fun interface InvoicingMigrationGuard {
     public fun require()
 }
 
-/** The one-way migration of the old invoices (PRD G1 to G4): stored figures are kept exactly, the load can be repeated. */
+/**
+ * The one-way migration of the old invoices and credit notes (PRD G1 to G5): stored figures are kept exactly, the load can be
+ * repeated, and the check lists where they differ from the rules of the module.
+ */
 public class MigrationService(
     private val invoices: InvoiceStore,
     private val sellers: SellerStore,
@@ -35,19 +43,142 @@ public class MigrationService(
 ) : InvoicingMigration {
     override fun resolveInvoice(legacyId: String): UUID? {
         guard.require()
-        return invoices.findByLegacyId(check(legacyId))
+        return invoices.findByLegacyId(check(legacyId), DocumentTypes.INVOICE)
+    }
+
+    override fun resolveCreditNote(legacyId: String): UUID? {
+        guard.require()
+        return invoices.findByLegacyId(check(legacyId), DocumentTypes.CREDIT_NOTE)
     }
 
     override fun importInvoice(invoice: LegacyInvoice): UUID {
         guard.require()
         val legacyId = check(invoice.legacyId)
-        invoices.findByLegacyId(legacyId)?.let { return it }
+        return once(legacyId, DocumentTypes.INVOICE) { load(invoice, legacyId) }
+    }
+
+    override fun importCreditNote(creditNote: LegacyCreditNote): UUID {
+        guard.require()
+        val legacyId = check(creditNote.legacyId)
+        return once(legacyId, DocumentTypes.CREDIT_NOTE) { loadCreditNote(creditNote, legacyId) }
+    }
+
+    // A document is loaded once: a repeat answers the loaded one.
+    private fun once(
+        legacyId: String,
+        documentType: String,
+        load: () -> UUID,
+    ): UUID {
+        invoices.findByLegacyId(legacyId, documentType)?.let { return it }
         return try {
-            InvoicingTransactions.run(unit) { load(invoice, legacyId) }
+            InvoicingTransactions.run(unit) { invoices.findByLegacyId(legacyId, documentType) ?: load() }
         } catch (violation: com.eolentislabs.eolent.kernel.errors.ValidationException) {
-            // Two loads of the same old invoice at the same time: the unique index on the legacy id let one commit win; the loser
-            // answers with the winner's, the loading being idempotent. Any other refusal goes on as it was.
-            invoices.findByLegacyId(legacyId) ?: throw violation
+            // Two loads of the same old document at the same time: the unique index on the legacy id let one commit win; the
+            // loser answers with the winner's, the loading being idempotent. Any other refusal goes on as it was.
+            invoices.findByLegacyId(legacyId, documentType) ?: throw violation
+        }
+    }
+
+    // The credit note and the invoice's credited totals are saved together or not at all.
+    private fun loadCreditNote(
+        old: LegacyCreditNote,
+        legacyId: String,
+    ): UUID {
+        requireFree(legacyId, DocumentTypes.INVOICE)
+        val badNumber = old.documentNumber.isBlank() || old.documentNumber.length > MAX_NUMBER
+        val badReason = old.reason.isBlank() || old.reason.length > MAX_REASON
+        val badTotal = old.grandTotal.signum() >= 0 || old.grandTotalAccounting.signum() > 0
+        if (badNumber || badReason || badTotal) Refusals.invalid("creditNote")
+        val invoice =
+            invoices.findByLegacyId(check(old.invoiceLegacyId), DocumentTypes.INVOICE)?.let { invoices.find(it) }
+                ?: Refusals.refuse("Invoicing.Legacy.InvoiceNotLoaded", "invoiceLegacyId")
+        requireNumberAndRates(invoice.sellerId, old.documentNumber, old.lines)
+        val now = clock.instant()
+        val note = Invoice(ids.next(), now)
+        note.documentType = DocumentTypes.CREDIT_NOTE
+        note.correctsInvoiceId = invoice.id
+        note.sellerId = invoice.sellerId
+        note.customerCompanyId = invoice.customerCompanyId
+        note.currency = invoice.currency
+        note.issueDate = old.issueDate
+        note.taxPointDate = old.taxPointDate
+        note.dueDate = old.issueDate
+        note.printLanguage = invoice.printLanguage
+        note.isReverseCharge = invoice.isReverseCharge
+        note.paymentMethod = invoice.paymentMethod
+        note.conversionRate = invoice.conversionRate
+        note.accountingCurrency =
+            invoice.accountingCurrency ?: checkNotNull(sellers.find(invoice.sellerId)).accountingCurrency
+        note.reason = old.reason.trim()
+        note.status = InvoiceStatuses.CONFIRMED
+        note.documentNumber = old.documentNumber
+        note.confirmedAt = now
+        note.totalLines = old.totalLines
+        note.grandTotal = old.grandTotal
+        note.totalLinesAccounting = old.totalLinesAccounting
+        note.grandTotalAccounting = old.grandTotalAccounting
+        note.legacyNumber = true
+        note.legacyId = legacyId
+        note.snapshotSource = invoice.snapshotSource
+        note.snapshot = InvoiceSnapshots.withoutBank(invoice.snapshot!!)
+        note.version = newVersion()
+        addStored(note, old.lines, old.vatRows, now)
+        invoices.add(note)
+
+        invoice.creditedTotal = invoice.creditedTotal.add(old.grandTotal)
+        invoice.creditedTotalAccounting = invoice.creditedTotalAccounting.add(old.grandTotalAccounting)
+        invoice.updatedAt = now
+        invoices.save(invoice)
+        return note.id
+    }
+
+    private fun requireFree(
+        legacyId: String,
+        otherType: String,
+    ) {
+        if (invoices.findByLegacyId(legacyId, otherType) != null) Refusals.refuse("Invoicing.Legacy.IdUsed", "legacyId")
+    }
+
+    private fun requireNumberAndRates(
+        sellerId: UUID,
+        documentNumber: String,
+        lines: List<LegacyLine>,
+    ) {
+        if (invoices.documentNumberExists(sellerId, documentNumber)) {
+            Refusals.refuse("Invoicing.Legacy.NumberExists", "documentNumber")
+        }
+        for (rateId in lines.map { it.taxRateId }.distinct()) {
+            if (rates.find(rateId) == null) Refusals.refuse("Invoicing.Legacy.TaxRateNotLoaded", "taxRateId")
+        }
+    }
+
+    // The lines and VAT rows exactly as the old system stored them (PRD G3).
+    private fun addStored(
+        document: Invoice,
+        lines: List<LegacyLine>,
+        rows: List<LegacyVatRow>,
+        now: Instant,
+    ) {
+        for (line in lines) {
+            val added = InvoiceLine(ids.next(), document.id, now)
+            added.position = line.position
+            added.narration = line.narration.trim().ifBlank { "-" }
+            added.quantity = line.quantity
+            added.taxRateId = line.taxRateId
+            added.taxRatePercent = line.taxRatePercent
+            added.lineTotal = line.lineTotal
+            document.lines.add(added)
+        }
+        for (row in rows) {
+            val added = InvoiceVatRow(ids.next(), document.id)
+            added.ratePercent = row.ratePercent
+            added.base = row.base
+            added.vat = row.vat
+            added.total = row.base.add(row.vat)
+            added.baseAccounting = row.baseAccounting
+            added.vatAccounting = row.vatAccounting
+            added.totalAccounting = row.baseAccounting.add(row.vatAccounting)
+            document.vatRows.add(added)
         }
     }
 
@@ -55,23 +186,14 @@ public class MigrationService(
         invoice: LegacyInvoice,
         legacyId: String,
     ): UUID {
-        invoices.findByLegacyId(legacyId)?.let { return it }
+        requireFree(legacyId, DocumentTypes.CREDIT_NOTE)
         val badNumber = invoice.documentNumber.isBlank() || invoice.documentNumber.length > MAX_NUMBER
         if (badNumber || !InvoicingRules.isCurrency(invoice.currency) || invoice.conversionRate.signum() <= 0) Refusals.invalid("invoice")
         val seller = sellers.find(invoice.sellerId) ?: Refusals.refuse("Invoicing.Legacy.SellerNotLoaded", "sellerId")
         val customer =
             companies.get(invoice.customerCompanyId) ?: Refusals.refuse("Invoicing.Legacy.CustomerNotLoaded", "customerCompanyId")
         val sellerParty = companies.get(seller.companyId) ?: Refusals.refuse("Invoicing.Legacy.SellerNotLoaded", "sellerId")
-        if (invoices.documentNumberExists(
-                seller.id,
-                invoice.documentNumber,
-            )
-        ) {
-            Refusals.refuse("Invoicing.Legacy.NumberExists", "documentNumber")
-        }
-        for (rateId in invoice.lines.map { it.taxRateId }.distinct()) {
-            if (rates.find(rateId) == null) Refusals.refuse("Invoicing.Legacy.TaxRateNotLoaded", "taxRateId")
-        }
+        requireNumberAndRates(seller.id, invoice.documentNumber, invoice.lines)
         val now = clock.instant()
         val loaded = Invoice(ids.next(), now)
         loaded.sellerId = seller.id
@@ -97,27 +219,7 @@ public class MigrationService(
         loaded.snapshotSource = SnapshotSources.MIGRATION
         loaded.snapshot = InvoiceSnapshots.write(InvoiceSnapshots.party(sellerParty), InvoiceSnapshots.party(customer), null)
         loaded.version = newVersion()
-        for (line in invoice.lines) {
-            val added = InvoiceLine(ids.next(), loaded.id, now)
-            added.position = line.position
-            added.narration = line.narration.trim().ifBlank { "-" }
-            added.quantity = line.quantity
-            added.taxRateId = line.taxRateId
-            added.taxRatePercent = line.taxRatePercent
-            added.lineTotal = line.lineTotal
-            loaded.lines.add(added)
-        }
-        for (row in invoice.vatRows) {
-            val added = InvoiceVatRow(ids.next(), loaded.id)
-            added.ratePercent = row.ratePercent
-            added.base = row.base
-            added.vat = row.vat
-            added.total = row.base.add(row.vat)
-            added.baseAccounting = row.baseAccounting
-            added.vatAccounting = row.vatAccounting
-            added.totalAccounting = row.baseAccounting.add(row.vatAccounting)
-            loaded.vatRows.add(added)
-        }
+        addStored(loaded, invoice.lines, invoice.vatRows, now)
         invoices.add(loaded)
         return loaded.id
     }
@@ -129,7 +231,18 @@ public class MigrationService(
         guard.require()
         require(limit in 1..InvoiceLookup.MAX_ITEMS) { "The limit is 1 to ${InvoiceLookup.MAX_ITEMS}." }
         val scanned = invoices.listLegacy(limit, after)
-        return MigrationDifferencePage(scanned.flatMap(::differences), if (scanned.size >= limit) scanned.last().id else null)
+        val found =
+            scanned.flatMap { document ->
+                val notes =
+                    if (document.isCreditNote || document.creditedTotal.signum() == 0) {
+                        emptyList()
+                    } else {
+                        invoices.listConfirmedCreditNotes(document.id)
+                    }
+                differences(document) +
+                    if (document.isCreditNote) emptyList() else negative(document) + overCredited(document, notes)
+            }
+        return MigrationDifferencePage(found, if (scanned.size >= limit) scanned.last().id else null)
     }
 
     private fun check(legacyId: String): String {
@@ -157,7 +270,7 @@ public class MigrationService(
                 }
             }
 
-            fun rate(value: BigDecimal) = "vat:" + value.stripTrailingZeros().toPlainString()
+            fun rate(value: BigDecimal) = "vat:" + percent(value)
             compare("totalLines", invoice.totalLines, totals.totalLines)
             compare("grandTotal", invoice.grandTotal, totals.grandTotal)
             for (row in totals.rows) {
@@ -172,3 +285,53 @@ public class MigrationService(
         }
     }
 }
+
+private fun percent(rate: BigDecimal): String = rate.stripTrailingZeros().toPlainString()
+
+private fun difference(
+    invoice: Invoice,
+    field: String,
+    stored: BigDecimal,
+    recomputed: BigDecimal,
+) = MigrationDifference(invoice.id, invoice.documentNumber.orEmpty(), field, stored, recomputed)
+
+// An invoice from before PRD I3b: it charges less than nothing in all or at a rate.
+private fun negative(invoice: Invoice): List<MigrationDifference> {
+    val total =
+        listOfNotNull(
+            invoice.grandTotal?.takeIf { it.signum() < 0 }?.let { difference(invoice, "negativeTotal", it, BigDecimal.ZERO) },
+        )
+    return total +
+        invoice.vatRows.filter { it.base.signum() < 0 || it.vat.signum() < 0 }.sortedBy { it.ratePercent }.map {
+            val stored = if (it.vat.signum() < 0) it.vat else it.base
+            difference(invoice, "negativeVat:" + percent(it.ratePercent), stored, BigDecimal.ZERO)
+        }
+}
+
+// The limit of PRD CN5: what remains of each VAT row stays between nothing and the row, in base and VAT and in both
+// currencies. One entry per rate: the first figure that is over says where to look.
+private fun overCredited(
+    invoice: Invoice,
+    creditNotes: List<Invoice>,
+): List<MigrationDifference> =
+    creditNotes
+        .flatMap { it.vatRows }
+        .groupBy { it.ratePercent.stripTrailingZeros() }
+        .toSortedMap()
+        .mapNotNull { (rate, rows) ->
+            val row = invoice.vatRows.firstOrNull { it.ratePercent.compareTo(rate) == 0 }
+            val figures: List<Pair<BigDecimal, BigDecimal>> =
+                listOf(
+                    (row?.base ?: BigDecimal.ZERO) to rows.sumOf { it.base },
+                    (row?.vat ?: BigDecimal.ZERO) to rows.sumOf { it.vat },
+                    (row?.baseAccounting ?: BigDecimal.ZERO) to rows.sumOf { it.baseAccounting },
+                    (row?.vatAccounting ?: BigDecimal.ZERO) to rows.sumOf { it.vatAccounting },
+                )
+            figures
+                .firstOrNull { (invoiced, credited) ->
+                    val left = invoiced.add(credited)
+                    left < invoiced.min(BigDecimal.ZERO) || left > invoiced.max(BigDecimal.ZERO)
+                }?.let { (invoiced, credited) ->
+                    difference(invoice, "creditLimit:" + percent(rate), credited, invoiced.negate())
+                }
+        }

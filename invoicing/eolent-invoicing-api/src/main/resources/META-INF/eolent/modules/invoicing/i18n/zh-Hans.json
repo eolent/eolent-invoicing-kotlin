@@ -51,5 +51,7 @@
   "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "卖方没有贷项通知单的编号序列。",
   "Invoicing.CreditNote.NotDraft.Detail": "已确认的贷项通知单不可更改。",
   "Invoicing.CreditNote.TotalExceeded.Detail": "冲减金额超过了发票的总金额。",
-  "Invoicing.CreditNote.NotConfirmed.Detail": "草稿状态的贷项通知单不能打印。"
+  "Invoicing.CreditNote.NotConfirmed.Detail": "草稿状态的贷项通知单不能打印。",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "被更正的发票尚未导入。",
+  "Invoicing.Legacy.IdUsed.Detail": "旧系统标识属于另一类单据。"
 }

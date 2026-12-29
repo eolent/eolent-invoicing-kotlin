@@ -101,7 +101,10 @@ public interface InvoiceStore : UnitStore {
 
     public fun count(filter: InvoiceFilter): Long
 
-    public fun findByLegacyId(legacyId: String): UUID?
+    public fun findByLegacyId(
+        legacyId: String,
+        documentType: String,
+    ): UUID?
 
     public fun documentNumberExists(
         sellerId: UUID,
