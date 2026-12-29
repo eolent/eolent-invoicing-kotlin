@@ -35,6 +35,35 @@
       "parent": "Invoicing.Invoices"
     },
     {
+      "name": "Invoicing.CreditNotes",
+      "displayName": "Credit notes"
+    },
+    {
+      "name": "Invoicing.CreditNotes.Read",
+      "displayName": "Read credit notes",
+      "parent": "Invoicing.CreditNotes"
+    },
+    {
+      "name": "Invoicing.CreditNotes.Create",
+      "displayName": "Create draft credit notes",
+      "parent": "Invoicing.CreditNotes"
+    },
+    {
+      "name": "Invoicing.CreditNotes.Update",
+      "displayName": "Change draft credit notes",
+      "parent": "Invoicing.CreditNotes"
+    },
+    {
+      "name": "Invoicing.CreditNotes.Delete",
+      "displayName": "Delete draft credit notes",
+      "parent": "Invoicing.CreditNotes"
+    },
+    {
+      "name": "Invoicing.CreditNotes.Confirm",
+      "displayName": "Confirm credit notes (takes a number, final)",
+      "parent": "Invoicing.CreditNotes"
+    },
+    {
       "name": "Invoicing.Sellers",
       "displayName": "Sellers"
     },
@@ -76,7 +105,8 @@
       "tenancy": "tenantScoped",
       "auditing": true,
       "sensitiveProperties": [
-        "snapshot"
+        "snapshot",
+        "reason"
       ]
     },
     {
@@ -152,11 +182,74 @@
     },
     {
       "name": "PrintLink",
-      "description": "The print link of a confirmed invoice: a one-minute, single-use credential for the printable page. Only the hash of the secret is stored; the row has no tenant filter because the request that opens it has no tenant of its own.",
+      "description": "The print link of a confirmed invoice or credit note: a one-minute, single-use credential for the printable page. Only the hash of the secret is stored; the row has no tenant filter because the request that opens it has no tenant of its own.",
       "tenancy": "none"
     }
   ],
   "operations": [
+    {
+      "operationId": "invoicingCreditNotesList",
+      "method": "GET",
+      "path": "/api/v1/credit-notes",
+      "description": "The credit notes of the current tenant, newest first, without lines; filter[correctedInvoiceId], filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom], filter[issuedTo], filter[taxPointFrom] and filter[taxPointTo] (yyyy-MM-dd); q finds a document number.",
+      "permission": "Invoicing.CreditNotes.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesDelete",
+      "method": "DELETE",
+      "path": "/api/v1/credit-notes/{creditNoteId}",
+      "description": "Delete a draft credit note with its lines. A confirmed one is never deleted.",
+      "permission": "Invoicing.CreditNotes.Delete",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesGet",
+      "method": "GET",
+      "path": "/api/v1/credit-notes/{creditNoteId}",
+      "description": "One credit note with its lines and VAT rows. Amounts are signed differences; a draft shows what a confirmation now would store.",
+      "permission": "Invoicing.CreditNotes.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesUpdate",
+      "method": "PATCH",
+      "path": "/api/v1/credit-notes/{creditNoteId}",
+      "description": "Change a draft credit note (JSON Merge Patch); lines replaces the whole set. A confirmed credit note is final: 409.",
+      "permission": "Invoicing.CreditNotes.Update",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesConfirm",
+      "method": "POST",
+      "path": "/api/v1/credit-notes/{creditNoteId}/confirm",
+      "description": "Confirm a draft credit note: check the limits, compute the totals and the VAT rows, take the number of the credit note series and lower what the invoice charged. Final.",
+      "permission": "Invoicing.CreditNotes.Confirm",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesPrint",
+      "method": "GET",
+      "path": "/api/v1/credit-notes/{creditNoteId}/print",
+      "description": "The printable credit note as an HTML page. A draft is not printed: 409.",
+      "permission": "Invoicing.CreditNotes.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesPrintLinkCreate",
+      "method": "POST",
+      "path": "/api/v1/credit-notes/{creditNoteId}/print-link",
+      "description": "A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409.",
+      "permission": "Invoicing.CreditNotes.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
     {
       "operationId": "invoicingCustomerGroupsList",
       "method": "GET",
@@ -280,6 +373,15 @@
       "path": "/api/v1/invoices/{invoiceId}/confirm",
       "description": "Confirm a draft: compute the totals and the VAT rows, take the document number, freeze the parties as they are now. Final.",
       "permission": "Invoicing.Invoices.Confirm",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesCreate",
+      "method": "POST",
+      "path": "/api/v1/invoices/{invoiceId}/credit-notes",
+      "description": "Create a draft credit note for a confirmed invoice with a total above zero. Without lines it takes everything that remains. The totals and the number are not the client's.",
+      "permission": "Invoicing.CreditNotes.Create",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
     },
@@ -458,7 +560,7 @@
       "operationId": "invoicingPrintLinksOpen",
       "method": "GET",
       "path": "/api/v1/print/{token}",
-      "description": "The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
+      "description": "The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
       "tenancy": "none"
     },
     {
@@ -591,7 +693,7 @@
       "operationId": "invoicingSellerSeriesCreate",
       "method": "POST",
       "path": "/api/v1/sellers/{sellerId}/series",
-      "description": "Start a number series for a seller's invoices and retire the active one. Answers with the seller.",
+      "description": "Start a number series for a seller's invoices or credit notes (documentType) and retire the active one of that type. Answers with the seller.",
       "permission": "Invoicing.Sellers.Manage",
       "tenancy": "tenantScoped",
       "entity": "Seller"
@@ -735,6 +837,30 @@
       "direction": "publishes",
       "entity": "Invoice",
       "description": "A draft was deleted."
+    },
+    {
+      "name": "invoicing.credit-note.created",
+      "direction": "publishes",
+      "entity": "Invoice",
+      "description": "A draft credit note was created."
+    },
+    {
+      "name": "invoicing.credit-note.updated",
+      "direction": "publishes",
+      "entity": "Invoice",
+      "description": "A draft credit note was changed."
+    },
+    {
+      "name": "invoicing.credit-note.confirmed",
+      "direction": "publishes",
+      "entity": "Invoice",
+      "description": "A credit note was confirmed and got its document number. The reason is not in it."
+    },
+    {
+      "name": "invoicing.credit-note.deleted",
+      "direction": "publishes",
+      "entity": "Invoice",
+      "description": "A draft credit note was deleted."
     },
     {
       "name": "invoicing.seller.deactivated",

@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "Die Rechnung ist bestätigt und endgültig: Sie kann nicht geändert werden, und Positionen können nicht hinzugefügt oder entfernt werden.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Nur Barzahlung, Kartenzahlung oder QR-Zahlung kann im Moment der Bestätigung bezahlt werden.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Die Positionen eines Steuersatzes ergeben zusammen weniger als null. Eine Rechnung kann nicht weniger als nichts berechnen: Geben Sie bereits Berechnetes mit einer Gutschrift zurück.",
   "Invoicing.Invoice.NoLines.Detail": "Eine Rechnung ohne Positionen kann nicht bestätigt werden.",
   "Invoicing.Invoice.SellerNotFound.Detail": "Der Verkäufer existiert nicht.",
   "Invoicing.Invoice.SellerNotActive.Detail": "Der Verkäufer ist deaktiviert und kann keine neuen Rechnungen ausstellen.",
@@ -34,5 +35,23 @@
   "Invoicing.Price.Exists.Detail": "Die Liste hat bereits einen Preis für dieses Produkt in dieser Währung: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "Das Produkt existiert nicht.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Nur eine bestätigte Rechnung wird gedruckt.",
-  "Invoicing.PrintLink.Gone.Detail": "Der Druck-Link ist nicht mehr gültig: Er wurde verwendet, ist abgelaufen oder existiert nicht. Fordern Sie einen neuen an."
+  "Invoicing.PrintLink.Gone.Detail": "Der Druck-Link ist nicht mehr gültig: Er wurde verwendet, ist abgelaufen oder existiert nicht. Fordern Sie einen neuen an.",
+  "Invoicing.CreditNote.NoLines.Detail": "Die Gutschrift hat keine Positionen.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Geben Sie den Grund der Korrektur an.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Nur zu einer bestätigten Rechnung kann eine Gutschrift erstellt werden.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "Die Rechnung hat keinen Betrag über null, der gutgeschrieben werden kann.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "Die Buchungswährung der Rechnung ist unbekannt, daher kann keine Gutschrift erstellt werden.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "Das Ausstellungsdatum liegt vor dem der Rechnung.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "Die Rechnung hat keine solche Position.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Von einer Rechnungsposition würde mehr gutgeschrieben, als noch offen ist.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Eine Position mit eingegebenem Gesamtbetrag kann nur ganz gutgeschrieben werden.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "Die Rechnung berechnet nichts zu diesem Steuersatz.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "Zu einem Steuersatz würde mehr gutgeschrieben, als von der Rechnung noch offen ist.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "Die Gutschrift schreibt nichts gut: Ihr Gesamtbetrag ist nicht negativ.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Der Verkäufer hat keinen Nummernkreis für Gutschriften.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Eine bestätigte Gutschrift ist endgültig.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Es würde mehr gutgeschrieben, als die Rechnung insgesamt berechnet hat.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Ein Entwurf einer Gutschrift wird nicht gedruckt.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "Die korrigierte Rechnung wurde nicht geladen.",
+  "Invoicing.Legacy.IdUsed.Detail": "Die Altsystem-Kennung gehört zu einem Beleg anderer Art."
 }

@@ -37,6 +37,10 @@ public data class InvoiceInfo(
     val snapshot: String,
     val paymentMethod: String,
     val paidAtConfirmation: Boolean,
+    /** The sum of the grand totals of the invoice's confirmed credit notes: zero or negative (PRD CN9). */
+    val creditedTotal: BigDecimal = BigDecimal.ZERO,
+    /** That sum in the accounting currency. */
+    val creditedTotalAccounting: BigDecimal = BigDecimal.ZERO,
 )
 
 /** What other modules may ask Invoicing about confirmed invoices, in the current tenant (PRD K1). */

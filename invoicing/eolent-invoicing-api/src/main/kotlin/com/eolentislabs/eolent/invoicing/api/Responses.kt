@@ -1,5 +1,6 @@
 package com.eolentislabs.eolent.invoicing.api
 
+import com.eolentislabs.eolent.invoicing.domain.CreditCalculation
 import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.Invoice
@@ -110,7 +111,10 @@ public data class VatRowResponse(
     val totalAccounting: BigDecimal,
 )
 
-/** An invoice, as the API shows it. The totals and the VAT rows are empty for a draft; the legacy identifier is never shown. */
+/**
+ * An invoice, as the API shows it. The totals and the VAT rows are empty for a draft; the legacy identifier is never shown.
+ * `creditedTotal` is what confirmed credit notes took off (zero or negative, PRD CN9), null for a draft.
+ */
 public data class InvoiceResponse(
     val id: UUID,
     val status: String,
@@ -145,6 +149,58 @@ public data class InvoiceResponse(
     val paidAmount: BigDecimal?,
     val paymentStateVersion: Long?,
     val paymentStateAsOf: Instant?,
+    val creditedTotal: BigDecimal?,
+    val creditedTotalAccounting: BigDecimal?,
+)
+
+/** A line of a credit note: quantity and total are signed differences; `invoiceLineId` is set when it was credited by line. */
+public data class CreditNoteLineResponse(
+    val id: UUID,
+    val position: Int,
+    val invoiceLineId: UUID?,
+    val productId: UUID?,
+    val narration: String,
+    val quantity: BigDecimal,
+    val unitPrice: BigDecimal?,
+    val taxRateId: UUID,
+    val taxRatePercent: BigDecimal,
+    val lineTotal: BigDecimal,
+)
+
+/**
+ * A credit note as the API shows it. Every amount and quantity is a signed difference: what reduces the invoice is negative
+ * (PRD CN8). A draft shows the totals and VAT rows a confirmation now would store; the list shows neither them nor lines
+ * for a draft.
+ */
+public data class CreditNoteResponse(
+    val id: UUID,
+    val status: String,
+    val documentNumber: String?,
+    val correctedInvoiceId: UUID,
+    val correctedDocumentNumber: String?,
+    val sellerId: UUID,
+    val customerCompanyId: UUID,
+    val currency: String,
+    val issueDate: LocalDate,
+    val taxPointDate: LocalDate,
+    val printLanguage: String?,
+    @get:JsonProperty("isReverseCharge")
+    @param:JsonProperty("isReverseCharge")
+    val isReverseCharge: Boolean,
+    val paymentMethod: String,
+    val reason: String?,
+    val note: String?,
+    val conversionRate: BigDecimal,
+    val totalLines: BigDecimal?,
+    val grandTotal: BigDecimal?,
+    val totalLinesAccounting: BigDecimal?,
+    val grandTotalAccounting: BigDecimal?,
+    val lines: List<CreditNoteLineResponse>,
+    val vatRows: List<VatRowResponse>,
+    val version: String,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val confirmedAt: Instant?,
 )
 
 /** What a preview answers: the totals and the VAT rows, saved nowhere. */
@@ -309,6 +365,8 @@ internal fun show(
     i.paidAmount,
     i.paymentStateVersion,
     i.paymentStateAsOf,
+    i.creditedTotal.takeUnless { i.isDraft },
+    i.creditedTotalAccounting.takeUnless { i.isDraft },
 )
 
 internal fun show(t: InvoiceTotals) =
@@ -319,3 +377,58 @@ internal fun show(t: InvoiceTotals) =
         t.grandTotalAccounting,
         t.rows.map { VatRowResponse(it.ratePercent, it.base, it.vat, it.total, it.baseAccounting, it.vatAccounting, it.totalAccounting) },
     )
+
+internal fun show(
+    n: Invoice,
+    draft: CreditCalculation?,
+    withLines: Boolean = true,
+): CreditNoteResponse {
+    val lines = if (withLines) n.lines.sortedBy { it.position } else emptyList()
+    val rows =
+        when {
+            !withLines -> emptyList()
+            draft == null -> n.vatRows.sortedBy { it.ratePercent }.map(::show)
+            else -> show(draft.totals).vatRows
+        }
+    return CreditNoteResponse(
+        n.id,
+        n.status,
+        n.documentNumber,
+        n.correctsInvoiceId!!,
+        n.correctedDocumentNumber,
+        n.sellerId,
+        n.customerCompanyId,
+        n.currency,
+        n.issueDate,
+        n.taxPointDate,
+        n.printLanguage,
+        n.isReverseCharge,
+        n.paymentMethod,
+        n.reason,
+        n.note,
+        n.conversionRate,
+        draft?.totals?.totalLines ?: n.totalLines,
+        draft?.totals?.grandTotal ?: n.grandTotal,
+        draft?.totals?.totalLinesAccounting ?: n.totalLinesAccounting,
+        draft?.totals?.grandTotalAccounting ?: n.grandTotalAccounting,
+        lines.mapIndexed { index, line ->
+            CreditNoteLineResponse(
+                line.id,
+                line.position,
+                line.correctsLineId,
+                line.productId,
+                line.narration,
+                line.quantity,
+                line.unitPrice,
+                line.taxRateId,
+                line.taxRatePercent,
+                draft?.lineTotals?.get(index) ?: line.lineTotal,
+            )
+        },
+        rows,
+        n.version,
+        n.createdAt,
+        n.updatedAt,
+        n.confirmedAt,
+    )
+}

@@ -11,6 +11,7 @@ import com.eolentislabs.eolent.invoicing.application.StoredPrintLink
 import com.eolentislabs.eolent.invoicing.application.TaxRateStore
 import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
+import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
@@ -635,7 +636,31 @@ internal class JpaInvoiceStore(
         return rows.map { toInvoice(it, lines[it.id].orEmpty(), vat[it.id].orEmpty()) }
     }
 
-    override fun find(id: UUID): Invoice? = em.find(InvoiceRow::class.java, id)?.let { load(listOf(it), true).single() }
+    override fun find(
+        id: UUID,
+        documentType: String,
+    ): Invoice? = em.find(InvoiceRow::class.java, id)?.takeIf { it.documentType == documentType }?.let { load(listOf(it), true).single() }
+
+    override fun listConfirmedCreditNotes(invoiceId: UUID): List<Invoice> =
+        load(
+            em.query(
+                "select r from InvoiceRow r where r.correctsInvoiceId = :i and r.status = '${InvoiceStatuses.CONFIRMED}' " +
+                    "order by r.confirmedAt, r.id",
+                InvoiceRow::class.java,
+                "i" to invoiceId,
+            ),
+            true,
+        )
+
+    override fun documentNumbers(ids: Collection<UUID>): Map<UUID, String> =
+        if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            em
+                .query("select r from InvoiceRow r where r.id in :ids", InvoiceRow::class.java, "ids" to ids)
+                .mapNotNull { row -> row.documentNumber?.let { row.id to it } }
+                .toMap()
+        }
 
     override fun stampAccountingCurrency(
         sellerId: UUID,
@@ -651,14 +676,19 @@ internal class JpaInvoiceStore(
             .executeUpdate()
     }
 
-    override fun findConfirmed(ids: Collection<UUID>): List<Invoice> =
+    override fun findConfirmed(
+        ids: Collection<UUID>,
+        documentType: String,
+    ): List<Invoice> =
         if (ids.isEmpty()) {
             emptyList()
         } else {
             load(
                 em.query(
-                    "select r from InvoiceRow r where r.status = '${InvoiceStatuses.CONFIRMED}' and r.id in :ids order by r.id",
+                    "select r from InvoiceRow r where r.status = '${InvoiceStatuses.CONFIRMED}' and r.documentType = :type " +
+                        "and r.id in :ids order by r.id",
                     InvoiceRow::class.java,
+                    "type" to documentType,
                     "ids" to ids,
                 ),
                 false,
@@ -668,12 +698,14 @@ internal class JpaInvoiceStore(
     override fun searchConfirmed(
         documentNumber: String,
         limit: Int,
+        documentType: String,
     ): List<Invoice> =
         load(
             em.query(
-                "select r from InvoiceRow r where r.status = '${InvoiceStatuses.CONFIRMED}' and r.documentNumber like :n escape '!' " +
-                    "order by r.documentNumber, r.id",
+                "select r from InvoiceRow r where r.status = '${InvoiceStatuses.CONFIRMED}' and r.documentType = :type " +
+                    "and r.documentNumber like :n escape '!' order by r.documentNumber, r.id",
                 InvoiceRow::class.java,
+                "type" to documentType,
                 "n" to contains(documentNumber),
                 limit = limit,
             ),
@@ -685,8 +717,9 @@ internal class JpaInvoiceStore(
         lastDay: LocalDate,
         limit: Int,
         after: UUID?,
+        documentType: String,
     ): List<Invoice> {
-        val parameters = mutableListOf<Pair<String, Any?>>("a" to firstDay, "b" to lastDay)
+        val parameters = mutableListOf<Pair<String, Any?>>("a" to firstDay, "b" to lastDay, "type" to documentType)
         var anchor = ""
         if (after != null) {
             val row = em.find(InvoiceRow::class.java, after)
@@ -699,7 +732,7 @@ internal class JpaInvoiceStore(
         return load(
             em.query(
                 "select r from InvoiceRow r where r.status = '${InvoiceStatuses.CONFIRMED}' " +
-                    "and r.taxPointDate >= :a and r.taxPointDate <= :b$anchor " +
+                    "and r.documentType = :type and r.taxPointDate >= :a and r.taxPointDate <= :b$anchor " +
                     "order by r.taxPointDate, r.id",
                 InvoiceRow::class.java,
                 *parameters.toTypedArray(),
@@ -712,6 +745,20 @@ internal class JpaInvoiceStore(
     private fun conditions(filter: InvoiceFilter): Pair<List<String>, List<Pair<String, Any?>>> {
         val c = mutableListOf<String>()
         val p = mutableListOf<Pair<String, Any?>>()
+        c += "r.documentType = :type"
+        p += "type" to filter.documentType
+        filter.correctsInvoiceId?.let {
+            c += "r.correctsInvoiceId = :corrects"
+            p += "corrects" to it
+        }
+        filter.taxPointFrom?.let {
+            c += "r.taxPointDate >= :taxFrom"
+            p += "taxFrom" to it
+        }
+        filter.taxPointTo?.let {
+            c += "r.taxPointDate <= :taxTo"
+            p += "taxTo" to it
+        }
         filter.sellerId?.let {
             c += "r.sellerId = :seller"
             p += "seller" to it
@@ -770,8 +817,16 @@ internal class JpaInvoiceStore(
         return em.query("select count(r) from InvoiceRow r$where", Long::class.javaObjectType, *p.toTypedArray()).single()
     }
 
-    override fun findByLegacyId(legacyId: String): UUID? =
-        em.one("select r.id from InvoiceRow r where r.legacyId = :l", UUID::class.java, "l" to legacyId)
+    override fun findByLegacyId(
+        legacyId: String,
+        documentType: String,
+    ): UUID? =
+        em.one(
+            "select r.id from InvoiceRow r where r.legacyId = :l and r.documentType = :type",
+            UUID::class.java,
+            "l" to legacyId,
+            "type" to documentType,
+        )
 
     override fun documentNumberExists(
         sellerId: UUID,
@@ -869,6 +924,9 @@ internal class JpaInvoiceStore(
     ) {
         row.documentType = i.documentType
         row.correctsInvoiceId = i.correctsInvoiceId
+        row.reason = i.reason
+        row.creditedTotal = i.creditedTotal
+        row.creditedTotalAccounting = i.creditedTotalAccounting
         row.sellerId = i.sellerId
         row.customerCompanyId = i.customerCompanyId
         row.currency = i.currency
@@ -909,6 +967,7 @@ internal class JpaInvoiceStore(
         row: LineRow,
     ) {
         row.position = l.position
+        row.correctsLineId = l.correctsLineId
         row.productId = l.productId
         row.narration = l.narration
         row.quantity = l.quantity
@@ -946,6 +1005,9 @@ internal class JpaInvoiceStore(
         val i = Invoice(r.id, r.createdAt)
         i.documentType = r.documentType
         i.correctsInvoiceId = r.correctsInvoiceId
+        i.reason = r.reason
+        i.creditedTotal = r.creditedTotal
+        i.creditedTotalAccounting = r.creditedTotalAccounting
         i.sellerId = r.sellerId
         i.customerCompanyId = r.customerCompanyId
         i.currency = r.currency
@@ -981,6 +1043,7 @@ internal class JpaInvoiceStore(
         lines.sortedBy { it.position }.forEach {
             val l = InvoiceLine(it.id, it.invoiceId, it.createdAt)
             l.position = it.position
+            l.correctsLineId = it.correctsLineId
             l.productId = it.productId
             l.narration = it.narration
             l.quantity = it.quantity

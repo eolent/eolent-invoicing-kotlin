@@ -32,6 +32,10 @@ public data class LegacyInvoice(
     val taxPointDate: LocalDate,
     val dueDate: LocalDate,
     val paymentTermDays: Int,
+    /**
+     * The rate the old system converted with. A loaded invoice keeps the seller's accounting currency at the time of the
+     * load (PRD I1): load the invoices whose rates are to another one before the seller's currency is changed.
+     */
     val conversionRate: BigDecimal,
     val isReverseCharge: Boolean,
     val printLanguage: String?,
@@ -43,6 +47,39 @@ public data class LegacyInvoice(
     val vatRows: List<LegacyVatRow>,
 )
 
+/**
+ * A confirmed credit note of the old system, loaded after its invoice (PRD G5). Every quantity, total and VAT figure is
+ * already a signed difference (CN8): what reduces the invoice is negative; a source with other signs is converted by the
+ * migration run. The seller, the customer, the currency, the conversion rate and the snapshot are the invoice's.
+ */
+public data class LegacyCreditNote(
+    /** The identifier in the old system, prefixed with the system; never that of an invoice. */
+    val legacyId: String,
+    /** The legacy identifier of the corrected invoice, which is loaded already. */
+    val invoiceLegacyId: String,
+    val documentNumber: String,
+    val reason: String,
+    val issueDate: LocalDate,
+    /** The day the reason for the correction arose. */
+    val taxPointDate: LocalDate,
+    val totalLines: BigDecimal,
+    /** Below zero. */
+    val grandTotal: BigDecimal,
+    val totalLinesAccounting: BigDecimal,
+    val grandTotalAccounting: BigDecimal,
+    val lines: List<LegacyLine>,
+    val vatRows: List<LegacyVatRow>,
+)
+
+/**
+ * Something of the loaded documents to look at (PRD G3, G5): a stored figure that differs from the recomputation by the
+ * rules of PRD I3 by more than one smallest unit, an invoice whose credit notes exceed CN5, or an invoice with a negative
+ * total or VAT row (I3b).
+ *
+ * [field] is `totalLines`, `grandTotal` or `vat:<rate>`; `creditLimit:<rate>`: the credit notes of the invoice took
+ * [stored] of a rate whose row allows [recomputed] (base, or VAT); `negativeTotal` and `negativeVat:<rate>`: the invoice
+ * has the negative figure [stored].
+ */
 public data class MigrationDifference(
     val invoiceId: UUID,
     val documentNumber: String,
@@ -56,12 +93,22 @@ public data class MigrationDifferencePage(
     val nextAfter: UUID?,
 )
 
-/** The migration port of the module (PRD G2, G3), for the host that holds the permission `Invoicing.Migration.Resolve`. */
+/** The migration port of the module (PRD G2, G3, G5), for the host that holds the permission `Invoicing.Migration.Resolve`. */
 public interface InvoicingMigration {
     /** Loads or updates (by legacy id) one invoice; answers with its id. */
     public fun importInvoice(invoice: LegacyInvoice): UUID
 
     public fun resolveInvoice(legacyId: String): UUID?
+
+    /**
+     * Loads a confirmed credit note of the old system after its invoice and adds it to the invoice's credited totals,
+     * whether or not it is within the limit of CN5 (the check lists those that are not). Loading it again (the same legacy
+     * identifier) answers the credit note that was loaded and changes nothing. One whose invoice is not loaded is refused.
+     */
+    public fun importCreditNote(creditNote: LegacyCreditNote): UUID
+
+    /** The loaded credit note that has this legacy identifier, or null. */
+    public fun resolveCreditNote(legacyId: String): UUID?
 
     /** The loaded invoices whose stored totals differ from the recomputation by more than one smallest unit. */
     public fun findDifferences(

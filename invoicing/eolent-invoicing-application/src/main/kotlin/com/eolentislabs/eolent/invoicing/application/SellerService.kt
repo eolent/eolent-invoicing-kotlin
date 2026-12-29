@@ -201,7 +201,7 @@ public class SellerService(
             seller
         }
 
-    /** Adds the seller's new invoice series and retires the current one (PRD N1). */
+    /** Adds a new series for the seller's invoices or credit notes and retires the active one of that type (PRD N1). */
     public fun addSeries(
         id: UUID,
         request: CreateSeries,
@@ -210,17 +210,19 @@ public class SellerService(
         InvoicingTransactions.run(unit) { outbox ->
             val seller = load(id, precondition)
             request.validate()
-            // The numbers of a format belong to one series for ever: a second series of the same seller with the same format would
-            // start its own counter and reissue numbers, which the unique number forbids (PRD N3).
-            if (seller.series.any { it.documentType == DocumentTypes.INVOICE && it.format == request.format }) {
+            val type = request.documentType ?: DocumentTypes.INVOICE
+            // The numbers of a format belong to one series for ever, whatever the types: a second series of the same seller with
+            // the same format would start its own counter and reissue numbers, which the unique number forbids (PRD N1, N3).
+            if (seller.series.any { it.format == request.format }) {
                 Refusals.refuse("Invoicing.Series.FormatUsed", "format")
             }
-            seller.activeInvoiceSeries?.let {
+            seller.activeSeries(type)?.let {
                 it.retire()
                 store.save(seller)
                 store.flush()
             }
             val series = NumberSeries(ids.next(), seller.id, clock.instant())
+            series.documentType = type
             series.format = request.format!!
             series.firstCounter = request.firstCounter!!
             seller.series.add(series)

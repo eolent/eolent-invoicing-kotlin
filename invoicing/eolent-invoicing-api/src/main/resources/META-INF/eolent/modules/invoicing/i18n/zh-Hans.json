@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "该发票已确认并成为终稿：不能更改，也不能添加或删除行。",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "只有现金、银行卡或二维码付款才能在确认时付款。",
+  "Invoicing.Invoice.NegativeRate.Detail": "某一税率的明细合计小于零。发票的收费不能为负：请用贷项通知单退回已开票的金额。",
   "Invoicing.Invoice.NoLines.Detail": "没有行的发票无法确认。",
   "Invoicing.Invoice.SellerNotFound.Detail": "该卖方不存在。",
   "Invoicing.Invoice.SellerNotActive.Detail": "该卖方已停用，无法开具新发票。",
@@ -34,5 +35,23 @@
   "Invoicing.Price.Exists.Detail": "该价目表中已有此产品以此货币计价的价格：{existingId}。",
   "Invoicing.Price.ProductNotFound.Detail": "该产品不存在。",
   "Invoicing.Invoice.NotConfirmed.Detail": "只有已确认的发票才能打印。",
-  "Invoicing.PrintLink.Gone.Detail": "该打印链接已失效：已被使用、已过期或不存在。请重新获取。"
+  "Invoicing.PrintLink.Gone.Detail": "该打印链接已失效：已被使用、已过期或不存在。请重新获取。",
+  "Invoicing.CreditNote.NoLines.Detail": "贷项通知单没有明细行。",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "请填写更正原因。",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "只能对已确认的发票开具贷项通知单。",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "该发票没有可冲减的大于零的金额。",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "发票的记账本位币未知，无法开具贷项通知单。",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "开具日期早于发票的开具日期。",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "发票中没有该明细行。",
+  "Invoicing.CreditNote.LineExceeded.Detail": "冲减数量超过了发票明细行的剩余数量。",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "直接填写合计金额的明细行只能整行冲减。",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "发票中没有该税率的金额。",
+  "Invoicing.CreditNote.RateExceeded.Detail": "某一税率的冲减金额超过了发票的剩余金额。",
+  "Invoicing.CreditNote.NothingCredited.Detail": "贷项通知单未冲减任何金额：合计金额不小于零。",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "卖方没有贷项通知单的编号序列。",
+  "Invoicing.CreditNote.NotDraft.Detail": "已确认的贷项通知单不可更改。",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "冲减金额超过了发票的总金额。",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "草稿状态的贷项通知单不能打印。",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "被更正的发票尚未导入。",
+  "Invoicing.Legacy.IdUsed.Detail": "旧系统标识属于另一类单据。"
 }

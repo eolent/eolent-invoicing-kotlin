@@ -3,6 +3,7 @@ package com.eolentislabs.eolent.invoicing.application
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceInfo
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceVatInfo
+import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceCalculator
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
@@ -25,6 +26,7 @@ import com.eolentislabs.eolent.parties.contracts.AddressInfo
 import com.eolentislabs.eolent.parties.contracts.CompanyInfo
 import com.eolentislabs.eolent.parties.contracts.CompanyLookup
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.JsonNodeFactory
 import tools.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
@@ -329,6 +331,9 @@ public class InvoiceService(
                 invoice.accountingCurrency = seller.accountingCurrency
             }
             val totals = invoice.calculate()
+            // No invoice charges less than nothing (PRD I3b): no rate may sum below zero, so the grand total cannot either.
+            // Something already invoiced is given back with a credit note.
+            if (totals.rows.any { it.base.signum() < 0 }) Refusals.refuse("Invoicing.Invoice.NegativeRate", "lines")
             invoice.vatRows.clear()
             for (row in totals.rows) {
                 val vat = InvoiceVatRow(ids.next(), invoice.id)
@@ -453,11 +458,11 @@ public class InvoiceService(
 
     // --- the lookup other modules use (PRD K1) -------------------------------------------------------------------------
 
-    override fun get(id: UUID): InvoiceInfo? = infos(store.findConfirmed(listOf(id))).firstOrNull()
+    override fun get(id: UUID): InvoiceInfo? = infos(store.findConfirmed(listOf(id), DocumentTypes.INVOICE)).firstOrNull()
 
     override fun getMany(ids: Collection<UUID>): List<InvoiceInfo> {
         require(ids.size <= InvoiceLookup.MAX_ITEMS) { "At most ${InvoiceLookup.MAX_ITEMS} ids." }
-        return infos(store.findConfirmed(ids))
+        return infos(store.findConfirmed(ids, DocumentTypes.INVOICE))
     }
 
     override fun search(
@@ -465,7 +470,7 @@ public class InvoiceService(
         limit: Int,
     ): List<InvoiceInfo> {
         require(limit in 1..InvoiceLookup.MAX_ITEMS) { "The limit is 1 to ${InvoiceLookup.MAX_ITEMS}." }
-        return infos(store.searchConfirmed(documentNumber, limit))
+        return infos(store.searchConfirmed(documentNumber, limit, DocumentTypes.INVOICE))
     }
 
     override fun listByTaxPoint(
@@ -476,7 +481,7 @@ public class InvoiceService(
     ): List<InvoiceInfo> {
         require(limit in 1..InvoiceLookup.MAX_ITEMS) { "The limit is 1 to ${InvoiceLookup.MAX_ITEMS}." }
         require(!lastDay.isBefore(firstDay)) { "The range ends before it starts." }
-        return infos(store.listConfirmedByTaxPoint(firstDay, lastDay, limit, after))
+        return infos(store.listConfirmedByTaxPoint(firstDay, lastDay, limit, after, DocumentTypes.INVOICE))
     }
 
     private fun infos(invoices: List<Invoice>): List<InvoiceInfo> {
@@ -504,6 +509,8 @@ public class InvoiceService(
                 i.snapshot.orEmpty(),
                 i.paymentMethod,
                 i.paidAtConfirmation,
+                i.creditedTotal,
+                i.creditedTotalAccounting,
             )
         }
     }
@@ -693,7 +700,7 @@ public class InvoiceService(
         private const val MAX_NOTE = 2000
         private const val MAX_NARRATION = 1000
         private const val CONVERSION_DECIMALS = 6
-        private val SENSITIVE = listOf("snapshot")
+        private val SENSITIVE = listOf("snapshot", "reason")
 
         /** The properties a PATCH of an invoice may name, which of them are booleans and which are numbers. */
         public val PATCH_NAMES: List<String> =
@@ -721,6 +728,10 @@ public class InvoiceService(
             InvoicingAudit.node(
                 "id" to i.id,
                 "documentType" to i.documentType,
+                "correctsInvoiceId" to i.correctsInvoiceId,
+                "reason" to i.reason,
+                "creditedTotal" to i.creditedTotal.toPlainString(),
+                "creditedTotalAccounting" to i.creditedTotalAccounting.toPlainString(),
                 "sellerId" to i.sellerId,
                 "customerCompanyId" to i.customerCompanyId,
                 "currency" to i.currency,
@@ -753,6 +764,7 @@ public class InvoiceService(
                 "id" to l.id,
                 "invoiceId" to l.invoiceId,
                 "position" to l.position,
+                "correctsLineId" to l.correctsLineId,
                 "productId" to l.productId,
                 "narration" to l.narration,
                 "quantity" to l.quantity.toPlainString(),
@@ -768,6 +780,13 @@ public class InvoiceService(
 /** The snapshot of the parties of a confirmed invoice (PRD I4), written as JSON with the property names the .NET module writes. */
 internal object InvoiceSnapshots {
     private val factory = JsonNodeFactory.instance
+
+    /** The parties of a corrected invoice as its credit note keeps them: without the bank account. */
+    fun withoutBank(snapshot: String): String {
+        val parties = JsonMapper.builder().build().readTree(snapshot)
+        (parties as ObjectNode).putNull("bank")
+        return parties.toString()
+    }
 
     fun party(company: CompanyInfo): ObjectNode =
         factory.objectNode().also { node ->

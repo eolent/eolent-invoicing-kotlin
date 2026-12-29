@@ -1,18 +1,15 @@
 package com.eolentislabs.eolent.invoicing.api
 
 import com.eolentislabs.eolent.invoicing.domain.Invoice
+import com.eolentislabs.eolent.invoicing.domain.InvoiceVatRow
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.math.BigDecimal
-import java.math.RoundingMode
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
 
 /**
- * The printable invoice (PRD I11): one HTML page that the browser prints to PDF. It is built from the invoice and the snapshot
- * of the parties taken at confirmation, never from the live Parties records, in the language of the invoice, with the currency
- * of the invoice, the bank account of the invoice and the document number as the variable symbol. Every text that comes from
+ * The printable invoice (PRD I11) or credit note (CN12): one HTML page that the browser prints to PDF. It is built from the
+ * document and the snapshot of the parties taken at confirmation, never from the live Parties records, in the language of the
+ * invoice, with its currency, its bank account and the document number as the variable symbol. Every text that comes from
  * data is HTML-encoded.
  */
 internal object InvoicePrint {
@@ -24,8 +21,9 @@ internal object InvoicePrint {
             ".parties{display:flex;gap:2rem}.parties div{flex:1}@media print{body{margin:0}}"
 
     /**
-     * The page for a confirmed invoice; the language is the print language of the invoice when it is one of the languages
-     * released for printing ([InvoicePrintLabels]), else English.
+     * The page for a confirmed invoice or credit note; a credit note prints as an invoice does, without what is only about
+     * paying, and with what it corrects and why (PRD CN12). The language is the print language of the invoice when it is one
+     * of the languages released for printing ([InvoicePrintLabels]), else English.
      */
     fun render(invoice: Invoice): String {
         val snapshot = json.readTree(checkNotNull(invoice.snapshot) { "Only a confirmed invoice is printed." })
@@ -34,7 +32,7 @@ internal object InvoicePrint {
             .also { page ->
                 head(page, invoice, code, t, snapshot)
                 lines(page, invoice, t)
-                vatRows(page, invoice, t)
+                vatTable(page, invoice, t) { listOf(it.base, it.vat, it.total) }
                 totals(page, invoice, t)
             }.append("</body></html>")
             .toString()
@@ -49,17 +47,18 @@ internal object InvoicePrint {
     ) {
         fun l(key: String) = encode(t.getValue(key))
         val number = encode(invoice.documentNumber)
+        val title = l(if (invoice.isCreditNote) "creditNote.title" else "title")
         page
             .append("<!doctype html><html lang=\"")
             .append(encode(code))
             .append("\"><head><meta charset=\"utf-8\"><title>")
-            .append(l("title"))
+            .append(title)
             .append(' ')
             .append(number)
             .append("</title><style>")
             .append(STYLE)
             .append("</style></head><body><h1>")
-            .append(l("title"))
+            .append(title)
             .append(' ')
             .append(number)
             .append("</h1><div class=\"parties\">")
@@ -70,9 +69,46 @@ internal object InvoicePrint {
             .append(": ")
             .append(invoice.issueDate)
             .append(" &middot; ")
-            .append(l("taxpoint"))
+            .append(l(if (invoice.isCreditNote) "creditNote.date" else "taxpoint"))
             .append(": ")
             .append(invoice.taxPointDate)
+        if (invoice.isCreditNote) correction(page, invoice, t) else payment(page, invoice, t, snapshot)
+        page.append("</p>")
+    }
+
+    // What a credit note corrects and why; the variable symbol is that of the corrected invoice.
+    private fun correction(
+        page: StringBuilder,
+        invoice: Invoice,
+        t: Map<String, String>,
+    ) {
+        fun l(key: String) = encode(t.getValue(key))
+        val corrected =
+            encode(checkNotNull(invoice.correctedDocumentNumber) { "A credit note is printed with the number of its invoice." })
+        page
+            .append("</p><p>")
+            .append(l("creditNote.corrects"))
+            .append(": <strong>")
+            .append(corrected)
+            .append("</strong></p><p>")
+            .append(l("creditNote.reason"))
+            .append(": ")
+            .append(encode(invoice.reason))
+            .append("</p><p>")
+            .append(l("vs"))
+            .append(": <strong>")
+            .append(corrected)
+            .append("</strong>")
+    }
+
+    private fun payment(
+        page: StringBuilder,
+        invoice: Invoice,
+        t: Map<String, String>,
+        snapshot: JsonNode,
+    ) {
+        fun l(key: String) = encode(t.getValue(key))
+        page
             .append(" &middot; ")
             .append(l("due"))
             .append(": ")
@@ -80,10 +116,10 @@ internal object InvoicePrint {
             .append("</p><p>")
             .append(l("vs"))
             .append(": <strong>")
-            .append(number)
+            .append(encode(invoice.documentNumber))
             .append("</strong>")
         snapshot.get("bank")?.takeUnless { it.isNull }?.let { bank ->
-            val text = listOf("name", "iban", "accountNumber", "swift").mapNotNull { text(bank, it) }.filter { it.isNotBlank() }
+            val text = listOf("name", "iban", "accountNumber", "swift").mapNotNull { printedText(bank, it) }.filter { it.isNotBlank() }
             page
                 .append(" &middot; ")
                 .append(l("bank"))
@@ -95,7 +131,6 @@ internal object InvoicePrint {
             .append(l("method"))
             .append(": ")
             .append(l("method." + invoice.paymentMethod))
-            .append("</p>")
     }
 
     private fun lines(
@@ -125,10 +160,11 @@ internal object InvoicePrint {
         page.append("</tbody></table>")
     }
 
-    private fun vatRows(
+    private fun vatTable(
         page: StringBuilder,
         invoice: Invoice,
         t: Map<String, String>,
+        amounts: (InvoiceVatRow) -> List<BigDecimal>,
     ) {
         page.append("<table><thead><tr>")
         for ((key, right) in listOf("rate" to false, "base" to true, "vat" to true, "total" to true)) {
@@ -136,16 +172,9 @@ internal object InvoicePrint {
         }
         page.append("</tr></thead><tbody>")
         for (row in invoice.vatRows.sortedBy { it.ratePercent }) {
-            page
-                .append("<tr><td>")
-                .append(number(row.ratePercent, "0.##"))
-                .append("</td><td class=\"n\">")
-                .append(money(row.base))
-                .append("</td><td class=\"n\">")
-                .append(money(row.vat))
-                .append("</td><td class=\"n\">")
-                .append(money(row.total))
-                .append("</td></tr>")
+            page.append("<tr><td>").append(number(row.ratePercent, "0.##")).append("</td>")
+            amounts(row).forEach { page.append("<td class=\"n\">").append(money(it)).append("</td>") }
+            page.append("</tr>")
         }
         page.append("</tbody></table>")
     }
@@ -158,13 +187,15 @@ internal object InvoicePrint {
         fun l(key: String) = encode(t.getValue(key))
         page
             .append("<h2>")
-            .append(l("grand"))
+            .append(l(if (invoice.isCreditNote) "creditNote.total" else "grand"))
             .append(": ")
             .append(money(invoice.grandTotal ?: BigDecimal.ZERO))
             .append(' ')
             .append(encode(invoice.currency))
             .append("</h2>")
-        if (invoice.conversionRate.compareTo(BigDecimal.ONE) != 0) {
+        if (invoice.isCreditNote) {
+            if (invoice.accountingCurrency != invoice.currency) accounting(page, invoice, t)
+        } else if (invoice.conversionRate.compareTo(BigDecimal.ONE) != 0) {
             page
                 .append("<p>")
                 .append(l("accounting"))
@@ -185,6 +216,35 @@ internal object InvoicePrint {
         }
     }
 
+    // A credit note in another currency than the accounting one states the rate and every amount in that currency too.
+    private fun accounting(
+        page: StringBuilder,
+        invoice: Invoice,
+        t: Map<String, String>,
+    ) {
+        fun l(key: String) = encode(t.getValue(key))
+        val currency = encode(invoice.accountingCurrency)
+        page
+            .append("<p>")
+            .append(l("creditNote.rate"))
+            .append(": ")
+            .append(number(invoice.conversionRate, "0.######"))
+            .append("</p><p>")
+            .append(l("accounting"))
+            .append(": ")
+            .append(currency)
+            .append("</p>")
+        vatTable(page, invoice, t) { listOf(it.baseAccounting, it.vatAccounting, it.totalAccounting) }
+        page
+            .append("<p><strong>")
+            .append(l("creditNote.total"))
+            .append(": ")
+            .append(money(invoice.grandTotalAccounting ?: BigDecimal.ZERO))
+            .append(' ')
+            .append(currency)
+            .append("</strong></p>")
+    }
+
     private fun party(
         title: String,
         party: JsonNode,
@@ -193,26 +253,26 @@ internal object InvoicePrint {
         val text =
             StringBuilder(
                 "<div><h3>",
-            ).append(title).append("</h3><p><strong>").append(encode(text(party, "name"))).append("</strong>")
+            ).append(title).append("</h3><p><strong>").append(encode(printedText(party, "name"))).append("</strong>")
         party.get("address")?.takeUnless { it.isNull }?.let { address ->
             text
                 .append("<br>")
-                .append(encode(text(address, "line1")))
+                .append(encode(printedText(address, "line1")))
                 .append(", ")
-                .append(encode(text(address, "city")))
+                .append(encode(printedText(address, "city")))
                 .append(' ')
-                .append(encode(text(address, "postalCode")))
+                .append(encode(printedText(address, "postalCode")))
                 .append(' ')
-                .append(encode(text(address, "country")))
+                .append(encode(printedText(address, "country")))
         }
-        text(party, "registrationNumber")?.takeIf { it.isNotEmpty() }?.let {
+        printedText(party, "registrationNumber")?.takeIf { it.isNotEmpty() }?.let {
             text
                 .append("<br>")
                 .append(encode(t.getValue("regno")))
                 .append(": ")
                 .append(encode(it))
         }
-        text(party, "taxNumber")?.takeIf { it.isNotEmpty() }?.let {
+        printedText(party, "taxNumber")?.takeIf { it.isNotEmpty() }?.let {
             text
                 .append("<br>")
                 .append(encode(t.getValue("taxno")))
@@ -221,35 +281,4 @@ internal object InvoicePrint {
         }
         return text.append("</p></div>").toString()
     }
-
-    private fun text(
-        node: JsonNode,
-        name: String,
-    ): String? = node.get(name)?.takeIf { it.isString }?.stringValue()
-
-    private fun format(pattern: String) =
-        DecimalFormat(pattern, DecimalFormatSymbols(Locale.ROOT)).also { it.roundingMode = RoundingMode.HALF_UP }
-
-    private fun number(
-        value: BigDecimal,
-        pattern: String,
-    ): String = format(pattern).format(value)
-
-    /** Two decimals, a space between the thousands (the .NET module writes the same). */
-    private fun money(value: BigDecimal): String = format("#,##0.00").format(value).replace(',', ' ')
-
-    /** HTML-encoding of everything that comes from data: `& < > " '`. */
-    private fun encode(text: String?): String =
-        buildString {
-            for (c in text.orEmpty()) {
-                when (c) {
-                    '&' -> append("&amp;")
-                    '<' -> append("&lt;")
-                    '>' -> append("&gt;")
-                    '"' -> append("&quot;")
-                    '\'' -> append("&#39;")
-                    else -> append(c)
-                }
-            }
-        }
 }

@@ -1,7 +1,9 @@
 package com.eolentislabs.eolent.invoicing.api
 
+import com.eolentislabs.eolent.invoicing.application.CreditNoteService
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
+import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.kernel.errors.ErrorCode
 import com.eolentislabs.eolent.kernel.errors.ErrorType
 import com.eolentislabs.eolent.kernel.errors.ModuleException
@@ -23,10 +25,14 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 
-/** The printable invoice and its print link (`invoicingInvoicesPrint`, `invoicingInvoicesPrintLinkCreate`, `invoicingPrintLinksOpen`). */
+/**
+ * The printable invoice and credit note and their print links (`invoicingInvoicesPrint`, `invoicingInvoicesPrintLinkCreate`,
+ * `invoicingCreditNotesPrint`, `invoicingCreditNotesPrintLinkCreate`, `invoicingPrintLinksOpen`).
+ */
 @RestController
 public class PrintController(
     private val invoices: InvoiceService,
+    private val creditNotes: CreditNoteService,
     private val links: PrintLinkService,
     @Value("\${eolent.invoicing.public-base-url:}") private val publicBaseUrl: String,
 ) {
@@ -50,8 +56,34 @@ public class PrintController(
         @PathVariable invoiceId: String,
         request: HttpServletRequest,
         response: HttpServletResponse,
+    ): PrintLinkResponse = created(invoices.getRequired(id(invoiceId)), request, response)
+
+    @GetMapping("/api/v1/credit-notes/{creditNoteId}/print")
+    @EolentOperation("invoicingCreditNotesPrint")
+    @ApiResponse(responseCode = "200", content = [Content()])
+    public fun printCreditNote(
+        @PathVariable creditNoteId: String,
+    ): ResponseEntity<String> {
+        val note = creditNotes.getRequired(id(creditNoteId))
+        if (note.isDraft) throw ModuleException(ErrorType(ErrorCode("Invoicing.CreditNote.NotConfirmed"), 409))
+        return ResponseEntity.ok().contentType(html).body(InvoicePrint.render(note))
+    }
+
+    @PostMapping("/api/v1/credit-notes/{creditNoteId}/print-link")
+    @EolentOperation("invoicingCreditNotesPrintLinkCreate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public fun createCreditNoteLink(
+        @PathVariable creditNoteId: String,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ): PrintLinkResponse = created(creditNotes.getRequired(id(creditNoteId)), request, response)
+
+    private fun created(
+        document: Invoice,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
     ): PrintLinkResponse {
-        val link = links.create(invoices.getRequired(id(invoiceId)))
+        val link = links.create(document)
         // The public address of the API: configured behind a proxy that does not forward the host reliably, else the request's own.
         val origin =
             publicBaseUrl.trim().takeIf { it.isNotEmpty() }?.trimEnd('/')

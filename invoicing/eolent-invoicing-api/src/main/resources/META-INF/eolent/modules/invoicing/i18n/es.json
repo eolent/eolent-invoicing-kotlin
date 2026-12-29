@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "La factura está confirmada y es definitiva: no se puede modificar, y no se pueden añadir ni quitar líneas.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Solo el pago en efectivo, con tarjeta o con QR se puede pagar en el momento de la confirmación.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Las líneas de un tipo impositivo suman menos de cero. Una factura no puede cobrar menos que nada: devuelva lo ya facturado con una factura rectificativa.",
   "Invoicing.Invoice.NoLines.Detail": "Una factura sin líneas no se puede confirmar.",
   "Invoicing.Invoice.SellerNotFound.Detail": "El vendedor no existe.",
   "Invoicing.Invoice.SellerNotActive.Detail": "El vendedor está desactivado y no puede emitir nuevas facturas.",
@@ -34,5 +35,23 @@
   "Invoicing.Price.Exists.Detail": "La lista ya tiene un precio para este producto en esta moneda: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "El producto no existe.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Solo se imprime una factura confirmada.",
-  "Invoicing.PrintLink.Gone.Detail": "El enlace de impresión ya no es válido: se usó, caducó o no existe. Solicite uno nuevo."
+  "Invoicing.PrintLink.Gone.Detail": "El enlace de impresión ya no es válido: se usó, caducó o no existe. Solicite uno nuevo.",
+  "Invoicing.CreditNote.NoLines.Detail": "La factura rectificativa no tiene líneas.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Indique el motivo de la rectificación.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Solo se puede rectificar una factura confirmada.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "La factura no tiene un importe superior a cero que rectificar.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "No se conoce la moneda contable de la factura, por lo que no se puede rectificar.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "La fecha de emisión es anterior a la de la factura.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "La factura no tiene esa línea.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Se rectificaría más de lo que queda de una línea de la factura.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Una línea con un total introducido a mano solo se puede rectificar entera.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "La factura no cobra nada a este tipo.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "A un tipo impositivo se rectificaría más de lo que queda de la factura.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "La factura rectificativa no rectifica nada: su total no es negativo.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "El vendedor no tiene una serie de numeración para facturas rectificativas.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Una factura rectificativa confirmada es definitiva.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Se rectificaría más de lo que la factura cobró en total.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Un borrador de factura rectificativa no se imprime.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "La factura rectificada no se ha cargado.",
+  "Invoicing.Legacy.IdUsed.Detail": "El identificador antiguo pertenece a un documento de otro tipo."
 }

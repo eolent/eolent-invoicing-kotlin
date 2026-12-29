@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "La fattura è confermata e definitiva: non può essere modificata e non è possibile aggiungere o rimuovere righe.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Solo il pagamento in contanti, con carta o con QR può essere saldato al momento della conferma.",
+  "Invoicing.Invoice.NegativeRate.Detail": "Le righe di un’aliquota hanno un totale inferiore a zero. Una fattura non può addebitare meno di niente: restituisci quanto già fatturato con una nota di credito.",
   "Invoicing.Invoice.NoLines.Detail": "Una fattura senza righe non può essere confermata.",
   "Invoicing.Invoice.SellerNotFound.Detail": "Il venditore non esiste.",
   "Invoicing.Invoice.SellerNotActive.Detail": "Il venditore è disattivato e non può emettere nuove fatture.",
@@ -34,5 +35,23 @@
   "Invoicing.Price.Exists.Detail": "Il listino ha già un prezzo per questo prodotto in questa valuta: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "Il prodotto non esiste.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Viene stampata solo una fattura confermata.",
-  "Invoicing.PrintLink.Gone.Detail": "Il link di stampa non è più valido: è stato utilizzato, è scaduto oppure non esiste. Ne richieda uno nuovo."
+  "Invoicing.PrintLink.Gone.Detail": "Il link di stampa non è più valido: è stato utilizzato, è scaduto oppure non esiste. Ne richieda uno nuovo.",
+  "Invoicing.CreditNote.NoLines.Detail": "La nota di credito non ha righe.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Indicare il motivo della rettifica.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Solo una fattura confermata può essere stornata con una nota di credito.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "La fattura non ha un importo superiore a zero da stornare.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "La valuta contabile della fattura non è nota, quindi non può essere stornata.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "La data di emissione è precedente a quella della fattura.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "La fattura non ha questa riga.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Si stornerebbe più di quanto resta di una riga della fattura.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Una riga con totale inserito a mano può essere stornata solo per intero.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "La fattura non addebita nulla a questa aliquota.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "A un'aliquota si stornerebbe più di quanto resta della fattura.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "La nota di credito non storna nulla: il totale non è negativo.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "Il venditore non ha una serie di numerazione per le note di credito.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Una nota di credito confermata è definitiva.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Si stornerebbe più di quanto la fattura ha addebitato in totale.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Una bozza di nota di credito non viene stampata.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "La fattura rettificata non è stata caricata.",
+  "Invoicing.Legacy.IdUsed.Detail": "L'identificativo precedente appartiene a un documento di un altro tipo."
 }

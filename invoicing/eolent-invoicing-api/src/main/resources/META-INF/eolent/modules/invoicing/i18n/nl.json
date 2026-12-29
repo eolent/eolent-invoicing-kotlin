@@ -1,6 +1,7 @@
 {
   "Invoicing.Invoice.NotDraft.Detail": "De factuur is bevestigd en definitief: ze kan niet worden gewijzigd en er kunnen geen regels worden toegevoegd of verwijderd.",
   "Invoicing.Invoice.NotPayableAtConfirmation.Detail": "Alleen contante, kaart- of QR-betaling kan op het moment van bevestiging worden betaald.",
+  "Invoicing.Invoice.NegativeRate.Detail": "De regels van een btw-tarief tellen op tot minder dan nul. Een factuur kan niet minder dan niets in rekening brengen: geef reeds gefactureerde bedragen terug met een creditnota.",
   "Invoicing.Invoice.NoLines.Detail": "Een factuur zonder regels kan niet worden bevestigd.",
   "Invoicing.Invoice.SellerNotFound.Detail": "De verkoper bestaat niet.",
   "Invoicing.Invoice.SellerNotActive.Detail": "De verkoper is gedeactiveerd en kan geen nieuwe facturen uitgeven.",
@@ -34,5 +35,23 @@
   "Invoicing.Price.Exists.Detail": "De lijst heeft al een prijs voor dit product in deze valuta: {existingId}.",
   "Invoicing.Price.ProductNotFound.Detail": "Het product bestaat niet.",
   "Invoicing.Invoice.NotConfirmed.Detail": "Alleen een bevestigde factuur wordt afgedrukt.",
-  "Invoicing.PrintLink.Gone.Detail": "De afdruklink is niet meer geldig: hij is gebruikt, verlopen of bestaat niet. Vraag een nieuwe aan."
+  "Invoicing.PrintLink.Gone.Detail": "De afdruklink is niet meer geldig: hij is gebruikt, verlopen of bestaat niet. Vraag een nieuwe aan.",
+  "Invoicing.CreditNote.NoLines.Detail": "De creditnota heeft geen regels.",
+  "Invoicing.CreditNote.ReasonRequired.Detail": "Geef de reden van de correctie op.",
+  "Invoicing.CreditNote.InvoiceNotConfirmed.Detail": "Alleen een bevestigde factuur kan worden gecrediteerd.",
+  "Invoicing.CreditNote.InvoiceNotCreditable.Detail": "De factuur heeft geen bedrag boven nul om te crediteren.",
+  "Invoicing.CreditNote.AccountingCurrencyUnknown.Detail": "De boekhoudvaluta van de factuur is onbekend, dus ze kan niet worden gecrediteerd.",
+  "Invoicing.CreditNote.IssueDateBeforeInvoice.Detail": "De uitgiftedatum ligt vóór die van de factuur.",
+  "Invoicing.CreditNote.LineNotOnInvoice.Detail": "De factuur heeft zo'n regel niet.",
+  "Invoicing.CreditNote.LineExceeded.Detail": "Er zou meer van een factuurregel worden gecrediteerd dan er nog over is.",
+  "Invoicing.CreditNote.TypedLineOnlyWhole.Detail": "Een regel met een ingevoerd totaal kan alleen geheel worden gecrediteerd.",
+  "Invoicing.CreditNote.RateNotOnInvoice.Detail": "De factuur brengt niets in rekening tegen dit tarief.",
+  "Invoicing.CreditNote.RateExceeded.Detail": "Tegen een tarief zou meer worden gecrediteerd dan er van de factuur over is.",
+  "Invoicing.CreditNote.NothingCredited.Detail": "De creditnota crediteert niets: het totaal is niet negatief.",
+  "Invoicing.CreditNote.SellerHasNoCreditNoteSeries.Detail": "De verkoper heeft geen nummerreeks voor creditnota's.",
+  "Invoicing.CreditNote.NotDraft.Detail": "Een bevestigde creditnota is definitief.",
+  "Invoicing.CreditNote.TotalExceeded.Detail": "Er zou meer worden gecrediteerd dan de factuur in totaal in rekening bracht.",
+  "Invoicing.CreditNote.NotConfirmed.Detail": "Een concept van een creditnota wordt niet afgedrukt.",
+  "Invoicing.Legacy.InvoiceNotLoaded.Detail": "De gecorrigeerde factuur is niet geladen.",
+  "Invoicing.Legacy.IdUsed.Detail": "De oude identificatie hoort bij een document van een ander type."
 }

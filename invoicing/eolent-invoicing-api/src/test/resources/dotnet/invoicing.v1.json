@@ -3201,6 +3201,1882 @@
         }
       }
     },
+    "/api/v1/credit-notes": {
+      "get": {
+        "operationId": "invoicingCreditNotesList",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "The credit notes of the current tenant, newest first, without lines; filter[correctedInvoiceId], filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom], filter[issuedTo], filter[taxPointFrom] and filter[taxPointTo] (yyyy-MM-dd); q finds a document number.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-eolent-sortable": [
+          "createdAt"
+        ],
+        "x-eolent-filterable": [
+          "correctedInvoiceId",
+          "sellerId",
+          "customerCompanyId",
+          "status",
+          "issuedFrom",
+          "issuedTo",
+          "taxPointFrom",
+          "taxPointTo"
+        ],
+        "x-eolent-searchable": true,
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The credit notes of the current tenant, newest first, without lines; filter[correctedInvoiceId], filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom], filter[issuedTo], filter[taxPointFrom] and filter[taxPointTo] (yyyy-MM-dd); q finds a document number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "documentNumber": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "correctedInvoiceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "correctedDocumentNumber": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "customerCompanyId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "issueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "taxPointDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "printLanguage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "isReverseCharge": {
+                            "type": "boolean"
+                          },
+                          "paymentMethod": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "conversionRate": {
+                            "type": "number"
+                          },
+                          "totalLines": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "grandTotal": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "totalLinesAccounting": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "grandTotalAccounting": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "position": {
+                                  "type": "integer"
+                                },
+                                "invoiceLineId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
+                                },
+                                "productId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
+                                },
+                                "narration": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "number"
+                                },
+                                "unitPrice": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "taxRateId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "taxRatePercent": {
+                                  "type": "number"
+                                },
+                                "lineTotal": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "position",
+                                "invoiceLineId",
+                                "productId",
+                                "narration",
+                                "quantity",
+                                "unitPrice",
+                                "taxRateId",
+                                "taxRatePercent",
+                                "lineTotal"
+                              ]
+                            }
+                          },
+                          "vatRows": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "ratePercent": {
+                                  "type": "number"
+                                },
+                                "base": {
+                                  "type": "number"
+                                },
+                                "vat": {
+                                  "type": "number"
+                                },
+                                "total": {
+                                  "type": "number"
+                                },
+                                "baseAccounting": {
+                                  "type": "number"
+                                },
+                                "vatAccounting": {
+                                  "type": "number"
+                                },
+                                "totalAccounting": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "ratePercent",
+                                "base",
+                                "vat",
+                                "total",
+                                "baseAccounting",
+                                "vatAccounting",
+                                "totalAccounting"
+                              ]
+                            }
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "confirmedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "documentNumber",
+                          "correctedInvoiceId",
+                          "correctedDocumentNumber",
+                          "sellerId",
+                          "customerCompanyId",
+                          "currency",
+                          "issueDate",
+                          "taxPointDate",
+                          "printLanguage",
+                          "isReverseCharge",
+                          "paymentMethod",
+                          "reason",
+                          "note",
+                          "conversionRate",
+                          "totalLines",
+                          "grandTotal",
+                          "totalLinesAccounting",
+                          "grandTotalAccounting",
+                          "lines",
+                          "vatRows",
+                          "version",
+                          "createdAt",
+                          "updatedAt",
+                          "confirmedAt"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "totalCount": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/credit-notes/{creditNoteId}": {
+      "delete": {
+        "operationId": "invoicingCreditNotesDelete",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "Delete a draft credit note with its lines. A confirmed one is never deleted.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Delete",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creditNoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The version of the resource this change is based on, as a strong entity tag: the ETag of the resource.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a draft credit note with its lines. A confirmed one is never deleted."
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match does not match the current version of the resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match is required and missing.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "invoicingCreditNotesGet",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "One credit note with its lines and VAT rows. Amounts are signed differences; a draft shows what a confirmation now would store.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creditNoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One credit note with its lines and VAT rows. Amounts are signed differences; a draft shows what a confirmation now would store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "correctedInvoiceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "correctedDocumentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sellerId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "customerCompanyId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "taxPointDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "printLanguage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "isReverseCharge": {
+                      "type": "boolean"
+                    },
+                    "paymentMethod": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "conversionRate": {
+                      "type": "number"
+                    },
+                    "totalLines": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "totalLinesAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "invoiceLineId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "narration": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "number"
+                          },
+                          "unitPrice": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "taxRateId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "taxRatePercent": {
+                            "type": "number"
+                          },
+                          "lineTotal": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "position",
+                          "invoiceLineId",
+                          "productId",
+                          "narration",
+                          "quantity",
+                          "unitPrice",
+                          "taxRateId",
+                          "taxRatePercent",
+                          "lineTotal"
+                        ]
+                      }
+                    },
+                    "vatRows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ratePercent": {
+                            "type": "number"
+                          },
+                          "base": {
+                            "type": "number"
+                          },
+                          "vat": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "baseAccounting": {
+                            "type": "number"
+                          },
+                          "vatAccounting": {
+                            "type": "number"
+                          },
+                          "totalAccounting": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ratePercent",
+                          "base",
+                          "vat",
+                          "total",
+                          "baseAccounting",
+                          "vatAccounting",
+                          "totalAccounting"
+                        ]
+                      }
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "documentNumber",
+                    "correctedInvoiceId",
+                    "correctedDocumentNumber",
+                    "sellerId",
+                    "customerCompanyId",
+                    "currency",
+                    "issueDate",
+                    "taxPointDate",
+                    "printLanguage",
+                    "isReverseCharge",
+                    "paymentMethod",
+                    "reason",
+                    "note",
+                    "conversionRate",
+                    "totalLines",
+                    "grandTotal",
+                    "totalLinesAccounting",
+                    "grandTotalAccounting",
+                    "lines",
+                    "vatRows",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "confirmedAt"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "The strong entity tag of the resource: its version in double quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "invoicingCreditNotesUpdate",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "Change a draft credit note (JSON Merge Patch); lines replaces the whole set. A confirmed credit note is final: 409.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Update",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creditNoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The version of the resource this change is based on, as a strong entity tag: the ETag of the resource.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "issueDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "taxPointDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "invoiceLineId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "default": null
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "ratePercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "narration": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "amount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "issueDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "taxPointDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "invoiceLineId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "default": null
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "ratePercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "narration": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "amount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Change a draft credit note (JSON Merge Patch); lines replaces the whole set. A confirmed credit note is final: 409.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "correctedInvoiceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "correctedDocumentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sellerId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "customerCompanyId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "taxPointDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "printLanguage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "isReverseCharge": {
+                      "type": "boolean"
+                    },
+                    "paymentMethod": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "conversionRate": {
+                      "type": "number"
+                    },
+                    "totalLines": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "totalLinesAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "invoiceLineId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "narration": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "number"
+                          },
+                          "unitPrice": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "taxRateId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "taxRatePercent": {
+                            "type": "number"
+                          },
+                          "lineTotal": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "position",
+                          "invoiceLineId",
+                          "productId",
+                          "narration",
+                          "quantity",
+                          "unitPrice",
+                          "taxRateId",
+                          "taxRatePercent",
+                          "lineTotal"
+                        ]
+                      }
+                    },
+                    "vatRows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ratePercent": {
+                            "type": "number"
+                          },
+                          "base": {
+                            "type": "number"
+                          },
+                          "vat": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "baseAccounting": {
+                            "type": "number"
+                          },
+                          "vatAccounting": {
+                            "type": "number"
+                          },
+                          "totalAccounting": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ratePercent",
+                          "base",
+                          "vat",
+                          "total",
+                          "baseAccounting",
+                          "vatAccounting",
+                          "totalAccounting"
+                        ]
+                      }
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "documentNumber",
+                    "correctedInvoiceId",
+                    "correctedDocumentNumber",
+                    "sellerId",
+                    "customerCompanyId",
+                    "currency",
+                    "issueDate",
+                    "taxPointDate",
+                    "printLanguage",
+                    "isReverseCharge",
+                    "paymentMethod",
+                    "reason",
+                    "note",
+                    "conversionRate",
+                    "totalLines",
+                    "grandTotal",
+                    "totalLinesAccounting",
+                    "grandTotalAccounting",
+                    "lines",
+                    "vatRows",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "confirmedAt"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "The strong entity tag of the resource: its version in double quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match does not match the current version of the resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match is required and missing.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/credit-notes/{creditNoteId}/confirm": {
+      "post": {
+        "operationId": "invoicingCreditNotesConfirm",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "Confirm a draft credit note: check the limits, compute the totals and the VAT rows, take the number of the credit note series and lower what the invoice charged. Final.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Confirm",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creditNoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A key chosen by the client for this request: a repeated request with the same key and body returns the original response, the same key with another body is refused with 422.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The version of the resource this change is based on, as a strong entity tag: the ETag of the resource.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirm a draft credit note: check the limits, compute the totals and the VAT rows, take the number of the credit note series and lower what the invoice charged. Final.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "correctedInvoiceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "correctedDocumentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sellerId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "customerCompanyId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "taxPointDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "printLanguage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "isReverseCharge": {
+                      "type": "boolean"
+                    },
+                    "paymentMethod": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "conversionRate": {
+                      "type": "number"
+                    },
+                    "totalLines": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "totalLinesAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "invoiceLineId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "narration": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "number"
+                          },
+                          "unitPrice": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "taxRateId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "taxRatePercent": {
+                            "type": "number"
+                          },
+                          "lineTotal": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "position",
+                          "invoiceLineId",
+                          "productId",
+                          "narration",
+                          "quantity",
+                          "unitPrice",
+                          "taxRateId",
+                          "taxRatePercent",
+                          "lineTotal"
+                        ]
+                      }
+                    },
+                    "vatRows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ratePercent": {
+                            "type": "number"
+                          },
+                          "base": {
+                            "type": "number"
+                          },
+                          "vat": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "baseAccounting": {
+                            "type": "number"
+                          },
+                          "vatAccounting": {
+                            "type": "number"
+                          },
+                          "totalAccounting": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ratePercent",
+                          "base",
+                          "vat",
+                          "total",
+                          "baseAccounting",
+                          "vatAccounting",
+                          "totalAccounting"
+                        ]
+                      }
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "documentNumber",
+                    "correctedInvoiceId",
+                    "correctedDocumentNumber",
+                    "sellerId",
+                    "customerCompanyId",
+                    "currency",
+                    "issueDate",
+                    "taxPointDate",
+                    "printLanguage",
+                    "isReverseCharge",
+                    "paymentMethod",
+                    "reason",
+                    "note",
+                    "conversionRate",
+                    "totalLines",
+                    "grandTotal",
+                    "totalLinesAccounting",
+                    "grandTotalAccounting",
+                    "lines",
+                    "vatRows",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "confirmedAt"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "The strong entity tag of the resource: its version in double quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Idempotency-Key was used with a different request.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match does not match the current version of the resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match is required and missing.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/credit-notes/{creditNoteId}/print": {
+      "get": {
+        "operationId": "invoicingCreditNotesPrint",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "The printable credit note as an HTML page. A draft is not printed: 409.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creditNoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The printable credit note as an HTML page. A draft is not printed: 409."
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/credit-notes/{creditNoteId}/print-link": {
+      "post": {
+        "operationId": "invoicingCreditNotesPrintLinkCreate",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creditNoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customer-groups": {
       "get": {
         "operationId": "invoicingCustomerGroupsList",
@@ -4617,6 +6493,18 @@
                               "null"
                             ],
                             "format": "date-time"
+                          },
+                          "creditedTotal": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "creditedTotalAccounting": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -4650,7 +6538,9 @@
                           "paymentState",
                           "paidAmount",
                           "paymentStateVersion",
-                          "paymentStateAsOf"
+                          "paymentStateAsOf",
+                          "creditedTotal",
+                          "creditedTotalAccounting"
                         ]
                       }
                     },
@@ -5083,6 +6973,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -5116,7 +7018,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -5542,6 +7446,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -5575,7 +7491,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -6085,6 +8003,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -6118,7 +8048,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -6476,6 +8408,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -6509,7 +8453,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -6565,6 +8511,457 @@
           },
           "428": {
             "description": "If-Match is required and missing.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{invoiceId}/credit-notes": {
+      "post": {
+        "operationId": "invoicingCreditNotesCreate",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "Create a draft credit note for a confirmed invoice with a total above zero. Without lines it takes everything that remains. The totals and the number are not the client's.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Create",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A key chosen by the client for this request: a repeated request with the same key and body returns the original response, the same key with another body is refused with 422.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taxPointDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
+                  },
+                  "issueDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "default": null
+                  },
+                  "lines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "invoiceLineId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "default": null
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "ratePercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "narration": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "amount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        }
+                      }
+                    },
+                    "default": null
+                  }
+                },
+                "required": [
+                  "taxPointDate"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Create a draft credit note for a confirmed invoice with a total above zero. Without lines it takes everything that remains. The totals and the number are not the client's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "correctedInvoiceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "correctedDocumentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sellerId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "customerCompanyId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "taxPointDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "printLanguage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "isReverseCharge": {
+                      "type": "boolean"
+                    },
+                    "paymentMethod": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "conversionRate": {
+                      "type": "number"
+                    },
+                    "totalLines": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "totalLinesAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "invoiceLineId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "narration": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "number"
+                          },
+                          "unitPrice": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "taxRateId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "taxRatePercent": {
+                            "type": "number"
+                          },
+                          "lineTotal": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "position",
+                          "invoiceLineId",
+                          "productId",
+                          "narration",
+                          "quantity",
+                          "unitPrice",
+                          "taxRateId",
+                          "taxRatePercent",
+                          "lineTotal"
+                        ]
+                      }
+                    },
+                    "vatRows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ratePercent": {
+                            "type": "number"
+                          },
+                          "base": {
+                            "type": "number"
+                          },
+                          "vat": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "baseAccounting": {
+                            "type": "number"
+                          },
+                          "vatAccounting": {
+                            "type": "number"
+                          },
+                          "totalAccounting": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ratePercent",
+                          "base",
+                          "vat",
+                          "total",
+                          "baseAccounting",
+                          "vatAccounting",
+                          "totalAccounting"
+                        ]
+                      }
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "documentNumber",
+                    "correctedInvoiceId",
+                    "correctedDocumentNumber",
+                    "sellerId",
+                    "customerCompanyId",
+                    "currency",
+                    "issueDate",
+                    "taxPointDate",
+                    "printLanguage",
+                    "isReverseCharge",
+                    "paymentMethod",
+                    "reason",
+                    "note",
+                    "conversionRate",
+                    "totalLines",
+                    "grandTotal",
+                    "totalLinesAccounting",
+                    "grandTotalAccounting",
+                    "lines",
+                    "vatRows",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "confirmedAt"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "The strong entity tag of the resource: its version in double quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Idempotency-Key was used with a different request.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6878,6 +9275,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -6911,7 +9320,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -7327,6 +9738,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -7360,7 +9783,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -7735,6 +10160,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -7768,7 +10205,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -8216,6 +10655,18 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -8249,7 +10700,9 @@
                     "paymentState",
                     "paidAmount",
                     "paymentStateVersion",
-                    "paymentStateAsOf"
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting"
                   ]
                 }
               }
@@ -13667,7 +16120,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
+        "summary": "The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
         "x-eolent-tenancy": "none",
         "parameters": [
           {
@@ -13681,7 +16134,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410."
+            "description": "The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410."
           },
           "400": {
             "description": "The request is malformed or fails validation, or a tenant is required.",
@@ -13704,7 +16157,7 @@
             }
           },
           "410": {
-            "description": "The printable invoice of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
+            "description": "The printable invoice or credit note of a print link, as an HTML page with a strict Content-Security-Policy. The link is the only credential; it is consumed by the first request, and a repeat, an expired or an unknown link is 410.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17798,7 +20251,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "Start a number series for a seller's invoices and retire the active one. Answers with the seller.",
+        "summary": "Start a number series for a seller's invoices or credit notes (documentType) and retire the active one of that type. Answers with the seller.",
         "x-eolent-permission": "Invoicing.Sellers.Manage",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -17854,6 +20307,13 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "documentType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
                   }
                 },
                 "required": [
@@ -17866,7 +20326,7 @@
         },
         "responses": {
           "201": {
-            "description": "Start a number series for a seller's invoices and retire the active one. Answers with the seller.",
+            "description": "Start a number series for a seller's invoices or credit notes (documentType) and retire the active one of that type. Answers with the seller.",
             "content": {
               "application/json": {
                 "schema": {

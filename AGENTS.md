@@ -19,6 +19,16 @@ invoicing/eolent-invoicing-domain, -contracts, -application, -infrastructure, -a
 
 Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
 
+## Credit notes (PRD CN1 to CN12, hub ADR 0042)
+
+A credit note is a row of the invoice table (`Invoice.documentType`), with `correctsInvoiceId`, a `reason` and lines that may name a line of the invoice (`correctsLineId`). It has its own service (`CreditNoteService`), controller, permissions, events, number series and lookup (`CreditNoteLookup`). The arithmetic (limits, the rounding remainder, signs) is all in `CreditNoteCalculator`, which is pure.
+
+- `InvoiceStore.find` (without a type), the list and the invoice lookups see invoices only. Keep it so: no invoice operation returns or changes a credit note, and a credit note publishes no `invoicing.invoice.*` event.
+- Confirming reads the invoice **before** the confirmed credit notes and writes its credited totals in the same transaction: the invoice's row version and the serializable transaction stop two confirmations from passing the limit together. A change of that order breaks it.
+- A credit note reads nothing anew: no company, price, tax rate or conversion rate.
+- Every amount and quantity of a credit note is a signed difference; only a request gives the quantity with the invoice line's sign and a by-rate amount as positive.
+- MySQL 9.7 does not look for the parent of a new row in a composite foreign key of a table to itself, so such a key has a second one on the id alone (`V3__credit_notes.sql`).
+
 ## Versions
 
 - One version for every artifact (`version` in `gradle.properties`), and the `version` of the module manifest equals it (`checkManifestVersions`).

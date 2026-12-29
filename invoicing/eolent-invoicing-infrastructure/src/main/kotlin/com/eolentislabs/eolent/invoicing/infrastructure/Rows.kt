@@ -196,6 +196,7 @@ internal open class LineRow(
     @field:Id open var id: UUID = UUID(0, 0),
     @field:Column(name = "invoice_id", nullable = false) open var invoiceId: UUID = UUID(0, 0),
     @field:Column(nullable = false) open var position: Int = 0,
+    @field:Column(name = "corrects_line_id") open var correctsLineId: UUID? = null,
     @field:Column(name = "product_id") open var productId: UUID? = null,
     @field:Column(nullable = false, length = 1000) open var narration: String = "",
     @field:Column(nullable = false) open var quantity: BigDecimal = BigDecimal.ZERO,
@@ -226,6 +227,10 @@ internal open class InvoiceRow(
     @field:Id open var id: UUID = UUID(0, 0),
     @field:Column(name = "document_type", nullable = false, length = 20) open var documentType: String = "",
     @field:Column(name = "corrects_invoice_id") open var correctsInvoiceId: UUID? = null,
+    @field:Column(length = 1000) open var reason: String? = null,
+    @field:Column(name = "credited_total", nullable = false) open var creditedTotal: BigDecimal = BigDecimal.ZERO,
+    @field:Column(name = "credited_total_accounting", nullable = false)
+    open var creditedTotalAccounting: BigDecimal = BigDecimal.ZERO,
     @field:Column(name = "seller_id", nullable = false) open var sellerId: UUID = UUID(0, 0),
     @field:Column(name = "customer_company_id", nullable = false) open var customerCompanyId: UUID = UUID(0, 0),
     @field:Column(nullable = false, length = 3) open var currency: String = "",
