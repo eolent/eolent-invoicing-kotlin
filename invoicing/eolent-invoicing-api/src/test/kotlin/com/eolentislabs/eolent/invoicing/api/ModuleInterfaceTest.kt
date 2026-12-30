@@ -193,6 +193,9 @@ class ModuleInterfaceTest
                 assertTrue(payment.update(id, InvoicePaymentStates.PARTLY_PAID, BigDecimal("40.00"), 5))
                 assertFalse(payment.update(id, InvoicePaymentStates.PAID, BigDecimal("121.00"), 5), "the same version is not newer")
                 assertFalse(payment.update(id, InvoicePaymentStates.UNPAID, BigDecimal.ZERO, 4), "an older version is ignored")
+                assertFailsWith<IllegalArgumentException>("too large to store") {
+                    payment.update(id, InvoicePaymentStates.PAID, BigDecimal("1000000000000.00"), 6)
+                }
             }
             val read = admin.get("/api/v1/invoices/${invoice.id()}")
             assertEquals("partlyPaid", read.body["paymentState"])

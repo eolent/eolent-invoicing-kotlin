@@ -57,6 +57,9 @@ public object AmountLimits {
     /** The largest conversion rate. */
     public val CONVERSION_RATE: BigDecimal = BigDecimal("999999999999.999999")
 
+    /** The largest VAT rate in percent that a stored line or VAT row holds, in either direction. */
+    public val RATE_PERCENT: BigDecimal = BigDecimal("999.99")
+
     /** Whether an amount is not too large. */
     public fun holds(amount: BigDecimal): Boolean = amount.abs() <= AMOUNT
 
