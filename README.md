@@ -1,6 +1,6 @@
 # eolent-invoicing-kotlin
 
-The **Invoicing** add-on module of [Eolent](https://github.com/eolent/eolent) for Kotlin and Spring Boot, on PostgreSQL and MySQL: sales invoices with sellers, bank accounts and number series, tax rates and VAT per rate, gap-free document numbers from the platform's sequence, a frozen snapshot of the parties on a confirmed invoice, credit notes that never take back more than was invoiced, discounts, payment in instalments, unpaid and overdue views, a customer's payment term and credit limit, draft invoices for records of other modules, a catalog with price lists, a printable page, and a migration path for invoices from an older system.
+The **Invoicing** add-on module of [Eolent](https://github.com/eolent/eolent) for Kotlin and Spring Boot, on PostgreSQL and MySQL: sales invoices with sellers, bank accounts and number series, tax rates and VAT per rate, gap-free document numbers from the platform's sequence, a frozen snapshot of the parties on a confirmed invoice, credit notes that never take back more than was invoiced, discounts, payment in instalments, unpaid and overdue views, a customer's payment term and credit limit, draft invoices for records of other modules, a catalog with price lists, a printable page, a PDF made by the server, and a migration path for invoices from an older system.
 
 It is the Kotlin implementation of the specification in the hub (PRD `docs/prd/invoicing.md`, ERD `docs/erd/invoicing.md`, [ADR 0013](https://github.com/eolent/eolent/blob/main/docs/adr/0013-add-on-modules.md)), next to [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet) and eolent-invoicing-react. It has the same manifest, operations and permissions as the .NET module and serves the same OpenAPI contract; [`docs/contract.md`](docs/contract.md) says how that is proved. It uses Parties only through `eolent-parties-contracts` (hub ADR 0009), from [eolent-parties-kotlin](https://github.com/eolent/eolent-parties-kotlin).
 
@@ -17,6 +17,14 @@ Settings, in Spring's names. The hub catalog lists the setting names once, in th
 | `Invoicing:PublicBaseUrl` | `eolent.invoicing.public-base-url` | Origin of the print link behind a proxy; the request's own origin when empty. |
 | (none, off by default) | `eolent.invoicing.accepts-payment-state` | Lets the Payments module set the payment state of invoices (PRD K3). |
 | (none, off by default) | `eolent.invoicing.accepts-sourced-invoices` | Lets other modules of the host create draft invoices for their records (PRD O3). |
+
+## PDF of invoices and credit notes
+
+`GET /api/v1/invoices/{invoiceId}/pdf` and `GET /api/v1/credit-notes/{creditNoteId}/pdf` answer a PDF made by the server, with what the print page shows, in the same language. It needs the optional artifact, and nothing else: add `com.eolentislabs.eolent:eolent-invoicing-pdf` to the host. Without it the operations answer `409 Invoicing.Pdf.NotAvailable`.
+
+- **Fonts.** Noto Sans (Latin, Greek, Cyrillic) is in the artifact and embedded as a subset. A document with a character that no font has is refused (`409 Invoicing.Pdf.CharacterNotSupported`, naming the code point). For other characters, for example Japanese or Chinese, list font files in `eolent.invoicing.pdf.font-files`; they are used in this order, and a relative path is taken from the working directory. They are TrueType fonts with TrueType outlines (`.ttf`): an OpenType font with PostScript outlines (most `.otf`), a collection (`.ttc`) and a font that does not permit embedding and subsetting stop the start of the application.
+- **No text shaping.** Right-to-left scripts and scripts whose letters change their form or order (for example Arabic, Hebrew, the Indic scripts, Thai) are refused like a missing character, also with a font that has them. No ligatures are used.
+- **Notices.** `THIRD-PARTY-NOTICES.md`, also in `META-INF` of the jar, credits what you redistribute with it, the parts inside Apache PDFBox included.
 
 ## Status
 

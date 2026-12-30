@@ -12,6 +12,9 @@ detekt = "2.0.0-alpha.8"
 license-report = "3.1.6"
 cyclonedx = "3.6.1"
 json-schema-validator = "3.0.9"
+# The PDF of invoices (hub ADR 0044), in the optional eolent-invoicing-pdf only. A new version means reading its notices
+# again (invoicing/eolent-invoicing-pdf/THIRD-PARTY-NOTICES.md).
+pdfbox = "3.0.8"
 
 [libraries]
 eolent-kernel = { module = "com.eolentislabs.eolent:eolent-kernel", version.ref = "eolent-kernel" }
@@ -26,6 +29,7 @@ eolent-localization = { module = "com.eolentislabs.eolent:eolent-localization", 
 eolent-parties = { module = "com.eolentislabs.eolent:eolent-parties", version.ref = "eolent-parties" }
 eolent-parties-contracts = { module = "com.eolentislabs.eolent:eolent-parties-contracts", version.ref = "eolent-parties" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }

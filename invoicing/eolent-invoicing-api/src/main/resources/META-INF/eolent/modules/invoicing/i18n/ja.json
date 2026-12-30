@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "分割払いの請求書の支払期日は、最後の分割の期日です。分割払いの内容を変更してください。",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "発行日より前が期日になる分割があります。先に分割払いの内容を変更してください。",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "分割払いの合計が請求書の合計金額と一致しません。",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "確定時に支払済み、または代金引換の請求書は分割払いにできません。"
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "確定時に支払済み、または代金引換の請求書は分割払いにできません。",
+  "Invoicing.Pdf.NotAvailable.Detail": "このアプリケーションでは PDF を作成できません。PDF パッケージがインストールされていません。",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "設定されたフォントに、文書内の文字（{character}）がありません。その文字を含むフォントファイルを環境に追加できます。"
 }

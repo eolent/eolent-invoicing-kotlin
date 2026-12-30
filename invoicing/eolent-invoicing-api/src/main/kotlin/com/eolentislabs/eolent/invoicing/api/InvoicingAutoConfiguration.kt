@@ -80,6 +80,7 @@ internal class InvoicingEntityPackages : ImportBeanDefinitionRegistrar {
     InvoicesController::class,
     CreditNotesController::class,
     PrintController::class,
+    PdfController::class,
     SellersController::class,
     TaxRatesController::class,
     UnitsController::class,

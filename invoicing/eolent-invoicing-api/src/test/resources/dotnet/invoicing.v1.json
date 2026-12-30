@@ -4963,6 +4963,87 @@
         }
       }
     },
+    "/api/v1/credit-notes/{creditNoteId}/pdf": {
+      "get": {
+        "operationId": "invoicingCreditNotesPdf",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "The confirmed credit note as a PDF file made by the server, with the refusals of the PDF of an invoice.",
+        "x-eolent-permission": "Invoicing.CreditNotes.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creditNoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The confirmed credit note as a PDF file made by the server, with the refusals of the PDF of an invoice."
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The confirmed credit note as a PDF file made by the server, with the refusals of the PDF of an invoice.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/credit-notes/{creditNoteId}/print": {
       "get": {
         "operationId": "invoicingCreditNotesPrint",
@@ -12511,6 +12592,87 @@
           },
           "404": {
             "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{invoiceId}/pdf": {
+      "get": {
+        "operationId": "invoicingInvoicesPdf",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "The confirmed invoice as a PDF file made by the server, with what the printable page shows. A draft is refused (409); so is a character no font has (Invoicing.Pdf.CharacterNotSupported), and an application without the PDF package answers Invoicing.Pdf.NotAvailable (409).",
+        "x-eolent-permission": "Invoicing.Invoices.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The confirmed invoice as a PDF file made by the server, with what the printable page shows. A draft is refused (409); so is a character no font has (Invoicing.Pdf.CharacterNotSupported), and an application without the PDF package answers Invoicing.Pdf.NotAvailable (409)."
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The confirmed invoice as a PDF file made by the server, with what the printable page shows. A draft is refused (409); so is a character no font has (Invoicing.Pdf.CharacterNotSupported), and an application without the PDF package answers Invoicing.Pdf.NotAvailable (409).",
             "content": {
               "application/problem+json": {
                 "schema": {

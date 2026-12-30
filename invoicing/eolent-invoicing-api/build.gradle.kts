@@ -18,6 +18,9 @@ dependencies {
     testImplementation(libs.eolent.identity)
     testImplementation(libs.eolent.audit)
     testImplementation(libs.eolent.localization)
+    // The optional PDF, as an application adds it; its tests read the files back with PDFBox.
+    testImplementation(project(":invoicing:eolent-invoicing-pdf"))
+    testImplementation(libs.pdfbox)
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc")
     testImplementation("org.springframework.boot:spring-boot-starter-jdbc")
     testImplementation("org.springframework.boot:spring-boot-starter-flyway")

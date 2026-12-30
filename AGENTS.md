@@ -14,7 +14,7 @@ The kernel and Parties are **not** here: this repository uses the released `com.
 settings.gradle.kts, build.gradle.kts, gradle.properties   the version of every artifact is gradle.properties' version
 gradle/libs.versions.toml     every dependency version, only here (eolent-kernel: the kernel release this builds on)
 build-logic/                  the shared Gradle plugins (explicit API, warnings as errors, ktlint, detekt, publication)
-invoicing/eolent-invoicing-domain, -contracts, -application, -infrastructure, -api, eolent-invoicing   the module's layers and its artifact
+invoicing/eolent-invoicing-domain, -contracts, -application, -infrastructure, -api, eolent-invoicing   the module's layers and its artifact; -pdf is the optional PDF
 ```
 
 Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
@@ -24,7 +24,11 @@ Layer rules (checked by `ArchitectureTest`): the domain and the contracts import
 - Every write goes through `InvoicingUnitOfWork`, so that a transient database failure is `503 Eolent.Unavailable` (PRD S3) and a lost uniqueness race without a rule of its own is `409 Invoicing.Request.Conflict` (X4). `SourcedInvoiceService` never commits: the caller's unit of work does.
 - What the list filters say (`JpaInvoiceStore`) is what `Invoice.isUnpaid`, `isOverdue` and `outstanding` say: change both together.
 - The document discount is per rate (`InvoiceCalculator`); on credit notes it is rounded on everything credited by line so far (`CreditNoteCalculator`), which is what makes parts add up.
-- The PDF and sending by e-mail (PD1 to PD5) are not built; CI allows exactly these requirements to have no test.
+- Sending by e-mail (PD3 to PD5) is not built; CI allows exactly these requirements to have no test.
+
+## The PDF (PRD PD1, PD2)
+
+`InvoicePdfContent` (api) says what a PDF holds, `InvoicePrint` what the page holds: a fact added to one is added to the other, and `PdfParityTest` fails otherwise. `eolent-invoicing-pdf` only lays out a `PrintedDocument` of the contracts; it is optional, and no other artifact depends on it (`ArchitectureTest`). It shapes nothing and uses no font but its own and the deployment's. A new version of PDFBox means reading the notices of its jars again (`invoicing/eolent-invoicing-pdf/THIRD-PARTY-NOTICES.md`, hub ADR 0005).
 
 ## Credit notes (PRD CN1 to CN12, hub ADR 0042)
 
