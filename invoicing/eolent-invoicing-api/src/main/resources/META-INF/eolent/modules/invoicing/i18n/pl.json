@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "Termin płatności faktury na raty to data ostatniej raty: zmień raty.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Jedna z rat byłaby wymagalna przed datą wystawienia: najpierw zmień raty.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Suma rat nie zgadza się z kwotą faktury.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktura opłacona przy zatwierdzeniu lub za pobraniem nie może mieć rat."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktura opłacona przy zatwierdzeniu lub za pobraniem nie może mieć rat.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Ta aplikacja nie może utworzyć pliku PDF: pakiet PDF nie jest zainstalowany.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Żadna skonfigurowana czcionka nie ma znaku występującego w dokumencie ({character}). Do wdrożenia można dodać plik czcionki, która go ma."
 }

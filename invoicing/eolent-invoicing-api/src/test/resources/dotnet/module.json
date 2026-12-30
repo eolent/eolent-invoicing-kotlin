@@ -239,6 +239,15 @@
       "entity": "Invoice"
     },
     {
+      "operationId": "invoicingCreditNotesPdf",
+      "method": "GET",
+      "path": "/api/v1/credit-notes/{creditNoteId}/pdf",
+      "description": "The confirmed credit note as a PDF file made by the server, with the refusals of the PDF of an invoice.",
+      "permission": "Invoicing.CreditNotes.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
       "operationId": "invoicingCreditNotesPrint",
       "method": "GET",
       "path": "/api/v1/credit-notes/{creditNoteId}/print",
@@ -442,6 +451,15 @@
       "path": "/api/v1/invoices/{invoiceId}/lines/{lineId}",
       "description": "Change a line of a draft (JSON Merge Patch). Answers with the invoice.",
       "permission": "Invoicing.Invoices.Update",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingInvoicesPdf",
+      "method": "GET",
+      "path": "/api/v1/invoices/{invoiceId}/pdf",
+      "description": "The confirmed invoice as a PDF file made by the server, with what the printable page shows. A draft is refused (409); so is a character no font has (Invoicing.Pdf.CharacterNotSupported), and an application without the PDF package answers Invoicing.Pdf.NotAvailable (409).",
+      "permission": "Invoicing.Invoices.Read",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
     },

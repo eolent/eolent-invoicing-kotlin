@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "O vencimento de uma fatura parcelada é a data da última parcela: altere as parcelas.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Uma parcela venceria antes da data de emissão: altere primeiro as parcelas.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "A soma das parcelas não corresponde ao total da fatura.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Uma fatura paga na confirmação ou contra entrega não pode ter parcelas."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Uma fatura paga na confirmação ou contra entrega não pode ter parcelas.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Este aplicativo não pode gerar um PDF: o pacote de PDF não está instalado.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Nenhuma fonte configurada tem um caractere do documento ({character}). É possível adicionar à implantação um arquivo de fonte que o tenha."
 }

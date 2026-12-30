@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "De vervaldatum van een factuur in termijnen is de datum van de laatste termijn: wijzig de termijnen.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Een termijn zou vóór de factuurdatum vervallen: wijzig eerst de termijnen.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "De termijnen tellen niet op tot het totaal van de factuur.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Een factuur die bij bevestiging of onder rembours wordt betaald, kan geen termijnen hebben."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Een factuur die bij bevestiging of onder rembours wordt betaald, kan geen termijnen hebben.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Deze toepassing kan geen PDF maken: het PDF-pakket is niet geïnstalleerd.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Geen ingesteld lettertype bevat een teken van het document ({character}). Aan de installatie kan een lettertypebestand worden toegevoegd dat het wel bevat."
 }

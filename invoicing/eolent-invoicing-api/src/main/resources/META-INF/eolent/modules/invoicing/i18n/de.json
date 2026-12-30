@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "Das Fälligkeitsdatum einer Rechnung in Raten ist das Datum der letzten Rate: Ändern Sie die Raten.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Eine Rate wäre vor dem Rechnungsdatum fällig: Ändern Sie zuerst die Raten.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Die Raten ergeben zusammen nicht den Gesamtbetrag der Rechnung.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Eine bei der Bestätigung bezahlte oder per Nachnahme zahlbare Rechnung kann keine Raten haben."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Eine bei der Bestätigung bezahlte oder per Nachnahme zahlbare Rechnung kann keine Raten haben.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Diese Anwendung kann kein PDF erstellen: Das PDF-Paket ist nicht installiert.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Keine konfigurierte Schriftart enthält ein Zeichen des Belegs ({character}). Der Installation kann eine Schriftdatei hinzugefügt werden, die es enthält."
 }
