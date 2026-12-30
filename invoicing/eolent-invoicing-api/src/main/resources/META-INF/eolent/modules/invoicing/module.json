@@ -106,8 +106,14 @@
       "auditing": true,
       "sensitiveProperties": [
         "snapshot",
-        "reason"
+        "reason",
+        "sourceLabel"
       ]
+    },
+    {
+      "name": "InvoiceInstalment",
+      "tenancy": "tenantScoped",
+      "auditing": true
     },
     {
       "name": "InvoiceLine",
@@ -305,10 +311,19 @@
       "entity": "CustomerGroup"
     },
     {
+      "operationId": "invoicingCustomerCreditPosition",
+      "method": "GET",
+      "path": "/api/v1/customers/{customerCompanyId}/credit-position",
+      "description": "What a customer owes against the credit limit: the limit, the open amount of unpaid and partly paid invoices in its currency, the amount of invoices without a payment state, and whether the open amount plus the draft of draftId is above the limit. A warning only: nothing is refused because of it.",
+      "permission": "Invoicing.Invoices.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
       "operationId": "invoicingCustomerSettingsGet",
       "method": "GET",
       "path": "/api/v1/customers/{customerCompanyId}/invoicing-settings",
-      "description": "The invoicing settings of a customer: the group and the invoicing e-mail.",
+      "description": "The invoicing settings of a customer: the group, the invoicing e-mail, the payment term and the credit limit.",
       "permission": "Invoicing.Catalog.Read",
       "tenancy": "tenantScoped",
       "entity": "CustomerSetting"
@@ -317,7 +332,7 @@
       "operationId": "invoicingCustomerSettingsPut",
       "method": "PUT",
       "path": "/api/v1/customers/{customerCompanyId}/invoicing-settings",
-      "description": "Set the group and the invoicing e-mail of a customer; a customer without settings gets them. A change of existing settings needs If-Match.",
+      "description": "Set the group, the invoicing e-mail, the payment term and the credit limit (with its currency) of a customer; a customer without settings gets them. The group and the e-mail are replaced; the term and the limit only when the body names them, null clearing them. A change of existing settings needs If-Match.",
       "permission": "Invoicing.Catalog.Manage",
       "tenancy": "tenantScoped",
       "entity": "CustomerSetting"
@@ -326,7 +341,7 @@
       "operationId": "invoicingInvoicesList",
       "method": "GET",
       "path": "/api/v1/invoices",
-      "description": "The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number.",
+      "description": "The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. Of confirmed invoices only: filter[paymentState] (any of unpaid, partlyPaid, paid, unknown), filter[dueDate] with [lt], [lte], [gt] or [gte], filter[unpaid]=true and filter[overdue]=true (due before asOf, today in UTC without it). sort=dueDate or -dueDate sorts by the due date.",
       "permission": "Invoicing.Invoices.Read",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
@@ -353,7 +368,7 @@
       "operationId": "invoicingInvoicesGet",
       "method": "GET",
       "path": "/api/v1/invoices/{invoiceId}",
-      "description": "One invoice with its lines and, once confirmed, its VAT rows.",
+      "description": "One invoice with its lines, its instalments and, once confirmed, its VAT rows. amountDue and nextDueDate of an invoice in instalments are of the day asOf.",
       "permission": "Invoicing.Invoices.Read",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
@@ -391,6 +406,15 @@
       "path": "/api/v1/invoices/{invoiceId}/duplicate",
       "description": "Copy an invoice into a new draft: the header with today's dates and the lines, no number.",
       "permission": "Invoicing.Invoices.Create",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingInvoiceInstalmentsSet",
+      "method": "PUT",
+      "path": "/api/v1/invoices/{invoiceId}/instalments",
+      "description": "Set the instalments of a draft as a whole: two to sixty with rising dates from the issue date on, or an empty list to remove them. The due date is the last of them; confirming asks that they add up to the grand total.",
+      "permission": "Invoicing.Invoices.Update",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
     },

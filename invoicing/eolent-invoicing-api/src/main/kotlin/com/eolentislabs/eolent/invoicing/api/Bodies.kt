@@ -5,6 +5,7 @@ import com.eolentislabs.eolent.invoicing.application.CreateCreditNote
 import com.eolentislabs.eolent.invoicing.application.CreateInvoice
 import com.eolentislabs.eolent.invoicing.application.CreateTaxRate
 import com.eolentislabs.eolent.invoicing.application.CreditNoteLineRequest
+import com.eolentislabs.eolent.invoicing.application.InstalmentRequest
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonSetter
 import com.fasterxml.jackson.annotation.Nulls
@@ -92,6 +93,7 @@ public data class CreateInvoiceBody(
     val paymentMethod: String? = null,
     @param:JsonSetter(nulls = Nulls.AS_EMPTY)
     val paidAtConfirmation: Boolean = false,
+    val discountPercent: BigDecimal? = null,
 ) {
     internal fun toRequest() =
         CreateInvoice(
@@ -109,6 +111,7 @@ public data class CreateInvoiceBody(
             conversionRate,
             paymentMethod,
             paidAtConfirmation,
+            discountPercent,
         )
 }
 
@@ -129,6 +132,7 @@ public data class InvoicePatchBody(
     val conversionRate: BigDecimal? = null,
     val paymentMethod: String? = null,
     val paidAtConfirmation: Boolean? = null,
+    val discountPercent: BigDecimal? = null,
 )
 
 /** The body of `invoicingCreditNotesCreate`. */
@@ -159,6 +163,12 @@ public data class LinePatchBody(
     val lineTotal: BigDecimal? = null,
     val taxRateId: UUID? = null,
     val productId: UUID? = null,
+    val discountPercent: BigDecimal? = null,
+)
+
+/** The body of `invoicingInvoiceInstalmentsSet`: two to sixty instalments with rising dates; empty removes them. */
+public data class InstalmentsBody(
+    val instalments: List<InstalmentRequest?>?,
 )
 
 /** The body of `invoicingProductsCreate`. */
@@ -208,4 +218,7 @@ public data class PricePatchBody(
 public data class SettingsBody(
     val customerGroupId: UUID?,
     val invoicingEmail: String?,
+    val paymentTermDays: Int?,
+    val creditLimit: BigDecimal?,
+    val creditCurrency: String?,
 )

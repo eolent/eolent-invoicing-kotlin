@@ -138,11 +138,20 @@ internal object InvoicePrint {
         invoice: Invoice,
         t: Map<String, String>,
     ) {
-        page.append("<table><thead><tr>")
-        for ((key, right) in listOf("narration" to false, "qty" to true, "price" to true, "rate" to true, "total" to true)) {
-            page.append(if (right) "<th class=\"n\">" else "<th>").append(encode(t.getValue(key))).append("</th>")
-        }
-        page.append("</tr></thead><tbody>")
+        // The column of the line discount is there only when a line has one (PRD DC4).
+        val discounted = invoice.lines.any { it.discountPercent.signum() != 0 }
+        InvoicePrintTables.header(
+            page,
+            t,
+            listOfNotNull(
+                "narration" to false,
+                "qty" to true,
+                "price" to true,
+                ("discount" to true).takeIf { discounted },
+                "rate" to true,
+                "total" to true,
+            ),
+        )
         for (line in invoice.lines.sortedBy { it.position }) {
             page
                 .append("<tr><td>")
@@ -151,6 +160,11 @@ internal object InvoicePrint {
                 .append(number(line.quantity, "0.####"))
                 .append("</td><td class=\"n\">")
                 .append(line.unitPrice?.let(::money).orEmpty())
+            if (discounted) {
+                page.append("</td><td class=\"n\">")
+                if (line.discountPercent.signum() != 0) page.append(number(line.discountPercent, "0.##"))
+            }
+            page
                 .append("</td><td class=\"n\">")
                 .append(number(line.taxRatePercent, "0.##"))
                 .append("</td><td class=\"n\">")
@@ -158,6 +172,7 @@ internal object InvoicePrint {
                 .append("</td></tr>")
         }
         page.append("</tbody></table>")
+        if (invoice.discountPercent.signum() != 0) InvoicePrintTables.documentDiscount(page, invoice, t)
     }
 
     private fun vatTable(
@@ -166,11 +181,7 @@ internal object InvoicePrint {
         t: Map<String, String>,
         amounts: (InvoiceVatRow) -> List<BigDecimal>,
     ) {
-        page.append("<table><thead><tr>")
-        for ((key, right) in listOf("rate" to false, "base" to true, "vat" to true, "total" to true)) {
-            page.append(if (right) "<th class=\"n\">" else "<th>").append(encode(t.getValue(key))).append("</th>")
-        }
-        page.append("</tr></thead><tbody>")
+        InvoicePrintTables.header(page, t, listOf("rate" to false, "base" to true, "vat" to true, "total" to true))
         for (row in invoice.vatRows.sortedBy { it.ratePercent }) {
             page.append("<tr><td>").append(number(row.ratePercent, "0.##")).append("</td>")
             amounts(row).forEach { page.append("<td class=\"n\">").append(money(it)).append("</td>") }
@@ -205,6 +216,7 @@ internal object InvoicePrint {
                 .append(number(invoice.conversionRate, "0.######"))
                 .append(")</p>")
         }
+        InvoicePrintTables.instalments(page, invoice, t)
         if (invoice.isReverseCharge) page.append("<p><strong>").append(l("reverse")).append("</strong></p>")
         if (!invoice.note.isNullOrBlank()) {
             page

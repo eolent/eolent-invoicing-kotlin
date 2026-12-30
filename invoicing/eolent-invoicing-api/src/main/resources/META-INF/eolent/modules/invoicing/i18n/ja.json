@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "請求書の請求総額を超えて減額しようとしています。",
   "Invoicing.CreditNote.NotConfirmed.Detail": "下書きのクレジットノートは印刷できません。",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "訂正対象の請求書が取り込まれていません。",
-  "Invoicing.Legacy.IdUsed.Detail": "旧システムの識別子は別の種類の文書で使われています。"
+  "Invoicing.Legacy.IdUsed.Detail": "旧システムの識別子は別の種類の文書で使われています。",
+  "Invoicing.Request.Conflict.Detail": "別のリクエストが同じデータを同時に変更しました。何も保存されていません。データを読み込み直して、もう一度実行してください。",
+  "Invoicing.Line.PriceDiffers.Detail": "価格が価格表の価格と異なります。価格表の価格を使うか、合意済みの価格として指定してください。",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "分割払いの請求書の支払期日は、最後の分割の期日です。分割払いの内容を変更してください。",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "発行日より前が期日になる分割があります。先に分割払いの内容を変更してください。",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "分割払いの合計が請求書の合計金額と一致しません。",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "確定時に支払済み、または代金引換の請求書は分割払いにできません。"
 }

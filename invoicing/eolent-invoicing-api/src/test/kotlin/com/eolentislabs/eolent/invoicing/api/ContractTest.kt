@@ -138,8 +138,14 @@ internal class OpenApiContract(
     }
 
     private fun schema(node: JsonNode?): String {
-        val s = resolve(node)
+        var s = resolve(node)
         val types = sortedSetOf<String>()
+        // A nullable object: the Kotlin description says "the object or null", the .NET one puts null among its types.
+        val alternatives = s.get("oneOf")?.elements().orEmpty()
+        if (alternatives.size == 2 && alternatives.any { it.get("type")?.asString() == "null" }) {
+            types += "null"
+            s = resolve(alternatives.single { it.get("type")?.asString() != "null" })
+        }
         s.get("type")?.let { if (it.isArray) it.elements().forEach { t -> types += t.asString() } else types += it.asString() }
         if (s.get("nullable")?.asBoolean() == true) types += "null"
         val parts = mutableListOf("type=$types")

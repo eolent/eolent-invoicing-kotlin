@@ -15,6 +15,13 @@ public data class InvoiceVatInfo(
     val totalAccounting: BigDecimal,
 )
 
+/** One instalment of an issued invoice. */
+public data class InvoiceInstalmentInfo(
+    val dueDate: LocalDate,
+    /** In the invoice currency. */
+    val amount: BigDecimal,
+)
+
 /** A confirmed invoice, as other modules see it (PRD K1): never the legacy identifier, and never a draft. */
 public data class InvoiceInfo(
     val id: UUID,
@@ -41,6 +48,10 @@ public data class InvoiceInfo(
     val creditedTotal: BigDecimal = BigDecimal.ZERO,
     /** That sum in the accounting currency. */
     val creditedTotalAccounting: BigDecimal = BigDecimal.ZERO,
+    /** Where the invoice came from (PRD O5); null for one made in Invoicing. */
+    val source: InvoiceSource? = null,
+    /** The instalments the invoice is paid in, by date (PRD IP2); empty for one paid at once. Credit notes do not change them. */
+    val instalments: List<InvoiceInstalmentInfo> = emptyList(),
 )
 
 /** What other modules may ask Invoicing about confirmed invoices, in the current tenant (PRD K1). */

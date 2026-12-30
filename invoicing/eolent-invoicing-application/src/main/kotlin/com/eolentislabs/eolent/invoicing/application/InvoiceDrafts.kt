@@ -1,0 +1,260 @@
+package com.eolentislabs.eolent.invoicing.application
+
+import com.eolentislabs.eolent.invoicing.domain.Invoice
+import com.eolentislabs.eolent.invoicing.domain.InvoiceCalculator
+import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
+import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
+import com.eolentislabs.eolent.invoicing.domain.ResolvedPrice
+import com.eolentislabs.eolent.invoicing.domain.Seller
+import com.eolentislabs.eolent.invoicing.domain.TaxRate
+import com.eolentislabs.eolent.kernel.ids.IdGenerator
+import com.eolentislabs.eolent.parties.contracts.CompanyInfo
+import com.eolentislabs.eolent.parties.contracts.CompanyLookup
+import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
+import java.util.UUID
+
+/**
+ * The rules of a draft and its lines (PRD I1, I2, I8, P4), for a draft made over HTTP and one another module asks for
+ * (O1). It reads and builds; the use cases save.
+ */
+internal class InvoiceDrafts(
+    private val sellers: SellerStore,
+    private val rates: TaxRateStore,
+    private val companies: CompanyLookup,
+    private val catalog: CatalogService,
+    private val ids: IdGenerator,
+    private val clock: Clock,
+) {
+    /** A new draft by the rules of a creation, not yet given to the store. */
+    fun build(request: CreateInvoice): Invoice {
+        request.validate()
+        val seller = requireSeller(request.sellerId!!)
+        val customer = request.customerCompanyId!!
+        requireCustomer(customer)
+        val issue = request.issueDate!!
+        // The customer's own term comes before the seller's (PRD CL1).
+        val term =
+            request.paymentTermDays ?: catalog.getSettings(customer)?.paymentTermDays ?: seller.defaultPaymentTermDays
+        val invoice = Invoice(ids.next(), clock.instant())
+        invoice.sellerId = seller.id
+        invoice.customerCompanyId = customer
+        invoice.currency = request.currency ?: seller.defaultCurrency
+        invoice.issueDate = issue
+        invoice.taxPointDate = request.taxPointDate ?: InvoicingRules.lastDayOfPreviousMonth(issue)
+        invoice.dueDate = request.dueDate ?: issue.plusDays(term.toLong())
+        invoice.paymentTermDays = term
+        invoice.printLanguage = request.printLanguage ?: seller.defaultPrintLanguage
+        invoice.isReverseCharge = request.isReverseCharge
+        invoice.note = request.note?.trim()?.takeIf { it.isNotEmpty() }
+        invoice.discountPercent = request.discountPercent ?: BigDecimal.ZERO
+        invoice.paymentMethod = request.paymentMethod ?: seller.defaultPaymentMethod
+        invoice.paidAtConfirmation = request.paidAtConfirmation
+        requirePayableAtConfirmation(invoice.paymentMethod, invoice.paidAtConfirmation)
+        invoice.conversionRate = rate(invoice.currency, seller, request.conversionRate)
+        invoice.accountingCurrency = seller.accountingCurrency
+        invoice.bankAccountId = checkBankAccount(seller, request.bankAccountId)
+        invoice.version = newVersion()
+        return invoice
+    }
+
+    /**
+     * A new line of [invoice] by the rules of an added line, not yet added to it. With [agreed] the unit price is the
+     * caller's and no price list is asked for it (PRD O4).
+     */
+    fun line(
+        invoice: Invoice,
+        request: CreateLine,
+        agreed: Boolean = false,
+    ): InvoiceLine {
+        request.validate()
+        val rate = requireRate(request.taxRateId!!, invoice.taxPointDate)
+        val listed = price(invoice, request.productId, true)
+        val price = if (agreed) null else listed
+        if (price == null && request.unitPrice == null && (agreed || request.lineTotal == null)) {
+            Refusals.refuse("Invoicing.Line.PriceRequired", "unitPrice")
+        }
+        val line = InvoiceLine(ids.next(), invoice.id, clock.instant())
+        line.position = (invoice.lines.maxOfOrNull { it.position } ?: 0) + 1
+        line.productId = request.productId
+        line.narration = request.narration!!.trim()
+        line.quantity = request.quantity ?: BigDecimal.ONE
+        line.unitPrice = price?.unitPrice ?: request.unitPrice
+        line.taxRateId = rate.id
+        line.taxRatePercent = rate.ratePercent
+        line.agreedPrice = agreed
+        line.discountPercent = request.discountPercent ?: BigDecimal.ZERO
+        val unitPrice = line.unitPrice
+        requireDiscountable(unitPrice, line.discountPercent)
+        line.lineTotal =
+            if (unitPrice != null) {
+                InvoiceCalculator.lineTotal(line.quantity, unitPrice, line.discountPercent)
+            } else {
+                request.lineTotal!!
+            }
+        return line
+    }
+
+    /** A line whose total is typed has no discount (PRD DC1). */
+    fun requireDiscountable(
+        unitPrice: BigDecimal?,
+        discountPercent: BigDecimal,
+    ) {
+        if (unitPrice == null && discountPercent.signum() != 0) Refusals.invalid("discountPercent")
+    }
+
+    // The price list price of an active product for the invoice's customer on its tax point date (PRD P4); null when the
+    // line has no product or no price applies. A product that is deactivated or missing cannot be chosen for a line
+    // ([chosen]); a line that already has one keeps working: it is re-priced only while the product is active.
+    fun price(
+        invoice: Invoice,
+        productId: UUID?,
+        chosen: Boolean,
+    ): ResolvedPrice? {
+        if (productId == null) return null
+        val product = catalog.findProduct(productId)
+        if (product != null && product.isActive) return priceOf(invoice, productId)
+        if (chosen) {
+            Refusals.refuse(if (product == null) "Invoicing.Line.ProductNotFound" else "Invoicing.Line.ProductNotActive", "productId")
+        }
+        return null
+    }
+
+    fun priceOf(
+        invoice: Invoice,
+        productId: UUID,
+    ): ResolvedPrice? = catalog.resolve(invoice.customerCompanyId, productId, invoice.taxPointDate, invoice.currency)
+
+    private fun hasActiveProduct(line: InvoiceLine): Boolean = line.productId?.let { catalog.findProduct(it)?.isActive } == true
+
+    // The lines of the draft with an active product and the price list price each gets under a new header (PRD P4). A line
+    // without one keeps its price as a typed one, except that a new currency would change the meaning of a price that came
+    // from a list (a price applies under the old header and is the line's), or of an agreed one: that change is refused,
+    // before anything is changed. An agreed price is never taken from a list again (O4).
+    fun pricesUnder(
+        invoice: Invoice,
+        customer: UUID,
+        taxPoint: LocalDate,
+        currency: String,
+    ): List<Pair<InvoiceLine, BigDecimal>> {
+        if (currency != invoice.currency && invoice.lines.any { it.agreedPrice }) {
+            Refusals.refuse("Invoicing.Line.PriceRequired", "currency")
+        }
+        return invoice.lines.filter { !it.agreedPrice && hasActiveProduct(it) }.mapNotNull { line ->
+            val product = line.productId!!
+            val resolved = catalog.resolve(customer, product, taxPoint, currency)
+            if (resolved == null && currency != invoice.currency && samePrice(line.unitPrice, priceOf(invoice, product)?.unitPrice)) {
+                Refusals.refuse("Invoicing.Line.PriceRequired", "currency")
+            }
+            resolved?.let { line to it.unitPrice }
+        }
+    }
+
+    private fun samePrice(
+        a: BigDecimal?,
+        b: BigDecimal?,
+    ): Boolean = a != null && b != null && a.compareTo(b) == 0
+
+    fun reprice(
+        line: InvoiceLine,
+        unitPrice: BigDecimal,
+    ) {
+        line.unitPrice = unitPrice
+        line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice, line.discountPercent)
+    }
+
+    // Every rate must exist and be valid on the tax point date (PRD I3); one that was only deactivated since does not block.
+    fun requireRatesValid(invoice: Invoice) {
+        for (id in invoice.lines.map { it.taxRateId }.distinct()) {
+            val rate = rates.find(id)
+            if (rate == null || !validOn(rate, invoice.taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "lines")
+        }
+    }
+
+    // Nobody issues an amount they have not seen (PRD P4).
+    fun requirePricesUnchanged(invoice: Invoice) {
+        for (line in invoice.lines.filter { !it.agreedPrice && hasActiveProduct(it) }) {
+            val now = priceOf(invoice, line.productId!!) ?: continue
+            if (!samePrice(line.unitPrice, now.unitPrice)) Refusals.refuse("Invoicing.Line.PriceChanged", "lines")
+        }
+    }
+
+    private fun validOn(
+        rate: TaxRate,
+        day: LocalDate,
+    ): Boolean = rate.validFrom?.let { !day.isBefore(it) } != false && rate.validTo?.let { !day.isAfter(it) } != false
+
+    fun requireSeller(id: UUID): Seller {
+        val seller = sellers.find(id)
+        if (seller == null) Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
+        // The seller's company in Parties counts too: a deactivated or erased one issues nothing (PRD S1).
+        val company = companies.get(seller.companyId)
+        if (!seller.isActive || company == null || company.status != "active" || company.isErased) {
+            Refusals.refuse("Invoicing.Invoice.SellerNotActive", "sellerId")
+        }
+        if (seller.activeInvoiceSeries == null) Refusals.refuse("Invoicing.Invoice.SellerHasNoSeries", "sellerId")
+        return seller
+    }
+
+    fun requireCustomer(id: UUID): CompanyInfo {
+        val customer = companies.get(id)
+        if (customer == null) Refusals.refuse("Invoicing.Invoice.CustomerNotFound", "customerCompanyId")
+        if (customer.status != "active") Refusals.refuse("Invoicing.Invoice.CustomerNotActive", "customerCompanyId")
+        return customer
+    }
+
+    fun requireRate(
+        id: UUID,
+        taxPointDate: LocalDate,
+    ): TaxRate {
+        val rate = rates.find(id)
+        if (rate == null) Refusals.refuse("Invoicing.Line.TaxRateNotFound", "taxRateId")
+        if (!rate.isActive) Refusals.refuse("Invoicing.Line.TaxRateNotActive", "taxRateId")
+        if (!validOn(rate, taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "taxRateId")
+        return rate
+    }
+
+    // A change of the tax point date must keep every line's rate valid on the new day.
+    fun checkRatesValidOn(
+        invoice: Invoice,
+        day: LocalDate,
+    ) {
+        for (id in invoice.lines.map { it.taxRateId }.distinct()) requireRate(id, day)
+    }
+
+    fun rate(
+        currency: String,
+        seller: Seller,
+        given: BigDecimal?,
+    ): BigDecimal {
+        if (currency == seller.accountingCurrency) return BigDecimal.ONE
+        if (given == null || given.signum() <= 0 || !InvoicingRules.decimals(given, CONVERSION_DECIMALS)) {
+            Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
+        }
+        return given
+    }
+
+    fun checkBankAccount(
+        seller: Seller,
+        id: UUID?,
+    ): UUID? {
+        if (id != null && seller.bankAccounts.none { it.id == id }) {
+            Refusals.refuse("Invoicing.Invoice.BankAccountNotOfSeller", "bankAccountId")
+        }
+        return id
+    }
+
+    fun requirePayableAtConfirmation(
+        method: String,
+        paidAtConfirmation: Boolean,
+    ) {
+        if (paidAtConfirmation && !PaymentMethods.canBePaidAtConfirmation(method)) {
+            Refusals.refuse("Invoicing.Invoice.NotPayableAtConfirmation", "paidAtConfirmation")
+        }
+    }
+
+    private companion object {
+        const val CONVERSION_DECIMALS = 6
+    }
+}

@@ -95,6 +95,7 @@ public class CreditNoteService(
             note.accountingCurrency = accountingCurrency(invoice)
             note.isReverseCharge = invoice.isReverseCharge
             note.printLanguage = invoice.printLanguage
+            note.discountPercent = invoice.discountPercent
             note.paymentMethod = invoice.paymentMethod
             note.issueDate = issue
             note.dueDate = issue
@@ -116,8 +117,8 @@ public class CreditNoteService(
             addLines(note, lines)
             store.add(note)
             publish(outbox, CREATED, note)
-            audit.change(outbox, "Invoice", AuditKind.CREATE, note.id, null, InvoiceService.snapshot(note), SENSITIVE)
-            note.lines.forEach { audit.change(outbox, "InvoiceLine", AuditKind.CREATE, it.id, null, InvoiceService.snapshot(it)) }
+            audit.change(outbox, "Invoice", AuditKind.CREATE, note.id, null, InvoiceAuditNodes.invoice(note), SENSITIVE)
+            note.lines.forEach { audit.change(outbox, "InvoiceLine", AuditKind.CREATE, it.id, null, InvoiceAuditNodes.line(it)) }
             note
         }
 
@@ -164,23 +165,23 @@ public class CreditNoteService(
                         writeTotals(built, calculated(invoice, confirmed, built))
                     }
                 }
-            val before = InvoiceService.snapshot(note)
+            val before = InvoiceAuditNodes.invoice(note)
             note.issueDate = issue
             note.dueDate = issue
             note.taxPointDate = taxPoint
             note.reason = text(reason)
             note.note = text(remark)
             if (lines != null) {
-                note.lines.forEach { audit.change(outbox, "InvoiceLine", AuditKind.DELETE, it.id, InvoiceService.snapshot(it), null) }
+                note.lines.forEach { audit.change(outbox, "InvoiceLine", AuditKind.DELETE, it.id, InvoiceAuditNodes.line(it), null) }
                 note.lines.clear()
                 addLines(note, lines)
-                lines.forEach { audit.change(outbox, "InvoiceLine", AuditKind.CREATE, it.id, null, InvoiceService.snapshot(it)) }
+                lines.forEach { audit.change(outbox, "InvoiceLine", AuditKind.CREATE, it.id, null, InvoiceAuditNodes.line(it)) }
             }
             note.updatedAt = clock.instant()
             note.version = newVersion()
             store.save(note)
             publish(outbox, UPDATED, note)
-            audit.change(outbox, "Invoice", AuditKind.UPDATE, note.id, before, InvoiceService.snapshot(note), SENSITIVE)
+            audit.change(outbox, "Invoice", AuditKind.UPDATE, note.id, before, InvoiceAuditNodes.invoice(note), SENSITIVE)
             note
         }
 
@@ -194,7 +195,7 @@ public class CreditNoteService(
             requireDraft(note)
             store.remove(note)
             publish(outbox, DELETED, note)
-            audit.change(outbox, "Invoice", AuditKind.DELETE, note.id, InvoiceService.snapshot(note), null, SENSITIVE)
+            audit.change(outbox, "Invoice", AuditKind.DELETE, note.id, InvoiceAuditNodes.invoice(note), null, SENSITIVE)
         }
     }
 
@@ -224,12 +225,13 @@ public class CreditNoteService(
             val series =
                 seller.activeCreditNoteSeries
                     ?: Refusals.refuse("Invoicing.CreditNote.SellerHasNoCreditNoteSeries", "sellerId")
-            val before = InvoiceService.snapshot(note)
-            val invoiceBefore = InvoiceService.snapshot(invoice)
+            val before = InvoiceAuditNodes.invoice(note)
+            val invoiceBefore = InvoiceAuditNodes.invoice(invoice)
             writeTotals(lines, calculation)
             for (row in totals.rows) {
                 val vat = InvoiceVatRow(ids.next(), note.id)
                 vat.ratePercent = row.ratePercent
+                vat.discount = row.discount
                 vat.base = row.base
                 vat.vat = row.vat
                 vat.total = row.total
@@ -279,8 +281,8 @@ public class CreditNoteService(
                     note.grandTotalAccounting!!,
                 )
             }
-            audit.change(outbox, "Invoice", AuditKind.UPDATE, note.id, before, InvoiceService.snapshot(note), SENSITIVE)
-            audit.change(outbox, "Invoice", AuditKind.UPDATE, invoice.id, invoiceBefore, InvoiceService.snapshot(invoice), SENSITIVE)
+            audit.change(outbox, "Invoice", AuditKind.UPDATE, note.id, before, InvoiceAuditNodes.invoice(note), SENSITIVE)
+            audit.change(outbox, "Invoice", AuditKind.UPDATE, invoice.id, invoiceBefore, InvoiceAuditNodes.invoice(invoice), SENSITIVE)
             note
         }
 
@@ -496,7 +498,7 @@ public class CreditNoteService(
         public const val DELETED: String = "invoicing.credit-note.deleted"
 
         private const val RATE_NOT_ON_INVOICE = "RateNotOnInvoice"
-        private val SENSITIVE = listOf("snapshot", "reason")
+        private val SENSITIVE = InvoiceAuditNodes.SENSITIVE
 
         /** The header properties a PATCH of a credit note may name. */
         public val PATCH_NAMES: List<String> = listOf("issueDate", "taxPointDate", "reason", "note")

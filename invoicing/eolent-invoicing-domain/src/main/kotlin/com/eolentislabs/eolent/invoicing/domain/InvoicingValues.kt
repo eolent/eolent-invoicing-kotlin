@@ -4,6 +4,16 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.UUID
 
+/** The payment states (PRD I15); the values of the contracts, which the domain does not reference. */
+public object PaymentStates {
+    public const val UNPAID: String = "unpaid"
+    public const val PARTLY_PAID: String = "partlyPaid"
+    public const val PAID: String = "paid"
+
+    /** Not a stored value: the list filter for a confirmed invoice without a state (PRD L1). */
+    public const val UNKNOWN: String = "unknown"
+}
+
 public object InvoiceStatuses {
     public const val DRAFT: String = "draft"
     public const val CONFIRMED: String = "confirmed"
@@ -107,6 +117,8 @@ public data class VatSummaryRow(
     val baseAccounting: BigDecimal,
     val vatAccounting: BigDecimal,
     val totalAccounting: BigDecimal,
+    /** The document discount of the rate (PRD DC2): the base plus this is the sum of the line totals. */
+    val discount: BigDecimal = Rounding.money(BigDecimal.ZERO),
 )
 
 public data class InvoiceTotals(

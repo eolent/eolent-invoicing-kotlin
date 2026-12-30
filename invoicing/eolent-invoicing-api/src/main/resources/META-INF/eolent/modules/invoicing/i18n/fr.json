@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "Le montant crédité dépasserait le total de la facture.",
   "Invoicing.CreditNote.NotConfirmed.Detail": "Un brouillon d'avoir ne s'imprime pas.",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "La facture corrigée n'a pas été chargée.",
-  "Invoicing.Legacy.IdUsed.Detail": "L'ancien identifiant appartient à un document d'un autre type."
+  "Invoicing.Legacy.IdUsed.Detail": "L'ancien identifiant appartient à un document d'un autre type.",
+  "Invoicing.Request.Conflict.Detail": "Une autre requête a modifié les mêmes données au même moment. Rien n'a été enregistré : rechargez-les et recommencez.",
+  "Invoicing.Line.PriceDiffers.Detail": "Le prix diffère de celui de la liste de prix. Utilisez le prix de la liste ou indiquez que le prix est convenu.",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "L'échéance d'une facture payable en plusieurs fois est la date de la dernière échéance : modifiez l'échéancier.",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Une échéance tomberait avant la date d'émission : modifiez d'abord l'échéancier.",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La somme des échéances ne correspond pas au total de la facture.",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Une facture payée à la confirmation ou contre remboursement ne peut pas avoir d'échéancier."
 }

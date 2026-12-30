@@ -143,6 +143,9 @@ internal open class SettingsRow(
     @field:Column(name = "customer_company_id", nullable = false) open var customerCompanyId: UUID = UUID(0, 0),
     @field:Column(name = "customer_group_id") open var customerGroupId: UUID? = null,
     @field:Column(name = "invoicing_email", length = 320) open var invoicingEmail: String? = null,
+    @field:Column(name = "payment_term_days") open var paymentTermDays: Int? = null,
+    @field:Column(name = "credit_limit") open var creditLimit: BigDecimal? = null,
+    @field:Column(name = "credit_currency", length = 3) open var creditCurrency: String? = null,
     @field:Column(nullable = false, length = 64) open var etag: String = "",
     @field:Column(name = "created_at", nullable = false) open var createdAt: Instant = Instant.EPOCH,
     @field:Column(name = "updated_at", nullable = false) open var updatedAt: Instant = Instant.EPOCH,
@@ -203,6 +206,8 @@ internal open class LineRow(
     @field:Column(name = "unit_price") open var unitPrice: BigDecimal? = null,
     @field:Column(name = "tax_rate_id", nullable = false) open var taxRateId: UUID = UUID(0, 0),
     @field:Column(name = "tax_rate_percent", nullable = false) open var taxRatePercent: BigDecimal = BigDecimal.ZERO,
+    @field:Column(name = "discount_percent", nullable = false) open var discountPercent: BigDecimal = BigDecimal.ZERO,
+    @field:Column(name = "agreed_price", nullable = false) open var agreedPrice: Boolean = false,
     @field:Column(name = "line_total", nullable = false) open var lineTotal: BigDecimal = BigDecimal.ZERO,
     @field:Column(name = "created_at", nullable = false) open var createdAt: Instant = Instant.EPOCH,
 ) : TenantScopedEntity()
@@ -213,12 +218,22 @@ internal open class VatRowRow(
     @field:Id open var id: UUID = UUID(0, 0),
     @field:Column(name = "invoice_id", nullable = false) open var invoiceId: UUID = UUID(0, 0),
     @field:Column(name = "rate_percent", nullable = false) open var ratePercent: BigDecimal = BigDecimal.ZERO,
+    @field:Column(nullable = false) open var discount: BigDecimal = BigDecimal.ZERO,
     @field:Column(nullable = false) open var base: BigDecimal = BigDecimal.ZERO,
     @field:Column(nullable = false) open var vat: BigDecimal = BigDecimal.ZERO,
     @field:Column(nullable = false) open var total: BigDecimal = BigDecimal.ZERO,
     @field:Column(name = "base_accounting", nullable = false) open var baseAccounting: BigDecimal = BigDecimal.ZERO,
     @field:Column(name = "vat_accounting", nullable = false) open var vatAccounting: BigDecimal = BigDecimal.ZERO,
     @field:Column(name = "total_accounting", nullable = false) open var totalAccounting: BigDecimal = BigDecimal.ZERO,
+) : TenantScopedEntity()
+
+@Entity
+@Table(name = "invoicing_invoice_instalment")
+internal open class InstalmentRow(
+    @field:Id open var id: UUID = UUID(0, 0),
+    @field:Column(name = "invoice_id", nullable = false) open var invoiceId: UUID = UUID(0, 0),
+    @field:Column(name = "due_date", nullable = false) open var dueDate: LocalDate = LocalDate.EPOCH,
+    @field:Column(nullable = false) open var amount: BigDecimal = BigDecimal.ZERO,
 ) : TenantScopedEntity()
 
 @Entity
@@ -248,6 +263,12 @@ internal open class InvoiceRow(
     @field:Column(name = "payment_state_version") open var paymentStateVersion: Long? = null,
     @field:Column(name = "payment_state_as_of") open var paymentStateAsOf: Instant? = null,
     @field:Column(length = 2000) open var note: String? = null,
+    @field:Column(name = "discount_percent", nullable = false) open var discountPercent: BigDecimal = BigDecimal.ZERO,
+    @field:Column(name = "source_module", length = 100) open var sourceModule: String? = null,
+    @field:Column(name = "source_type", length = 100) open var sourceType: String? = null,
+    @field:Column(name = "source_id", length = 100) open var sourceId: String? = null,
+    @field:Column(name = "source_label", length = 255) open var sourceLabel: String? = null,
+    @field:Column(name = "source_key", length = 64) open var sourceKey: String? = null,
     @field:Column(name = "conversion_rate", nullable = false) open var conversionRate: BigDecimal = BigDecimal.ZERO,
     @field:Column(name = "accounting_currency", length = 3) open var accountingCurrency: String? = null,
     @field:Column(nullable = false, length = 20) open var status: String = "",

@@ -1,11 +1,14 @@
 package com.eolentislabs.eolent.invoicing.application
 
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceInfo
+import com.eolentislabs.eolent.invoicing.contracts.InvoiceInstalmentInfo
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
+import com.eolentislabs.eolent.invoicing.contracts.InvoiceSource
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceVatInfo
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceCalculator
+import com.eolentislabs.eolent.invoicing.domain.InvoiceInstalment
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
 import com.eolentislabs.eolent.invoicing.domain.InvoiceTotals
@@ -15,7 +18,6 @@ import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
 import com.eolentislabs.eolent.invoicing.domain.ResolvedPrice
 import com.eolentislabs.eolent.invoicing.domain.Seller
 import com.eolentislabs.eolent.invoicing.domain.SnapshotSources
-import com.eolentislabs.eolent.invoicing.domain.TaxRate
 import com.eolentislabs.eolent.kernel.audit.AuditKind
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
@@ -32,6 +34,7 @@ import tools.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /** The data of `invoicing.invoice.confirmed` (PRD K2); the names are the ones of the hub's data schema. */
@@ -56,6 +59,28 @@ public data class InvoiceEventData(
     val sellerId: UUID,
 )
 
+/** One instalment as a client gives it (PRD IP1). */
+public data class InstalmentRequest(
+    val dueDate: LocalDate?,
+    val amount: BigDecimal?,
+)
+
+/** A customer's credit position (PRD CL3); without a limit everything but the customer is null. */
+public data class CreditPosition(
+    val customerCompanyId: UUID,
+    val creditLimit: BigDecimal?,
+    /** The currency of the limit and of the amounts. */
+    val currency: String?,
+    /** What is outstanding on unpaid and partly paid invoices of all sellers. */
+    val openAmount: BigDecimal?,
+    /** The confirmed invoices with no payment state, grand total plus credited total. */
+    val unknownAmount: BigDecimal?,
+    /** Whether there are confirmed invoices in other currencies, which are not counted. */
+    val otherCurrencies: Boolean,
+    /** Whether the open amount, plus the draft asked about, is above the limit. */
+    val exceeded: Boolean,
+)
+
 /** The use cases of invoices and their lines (PRD I1 to I10, K1, X1, X2), and the invoice lookup other modules use. */
 @Suppress("TooManyFunctions")
 public class InvoiceService(
@@ -72,41 +97,34 @@ public class InvoiceService(
 ) : InvoiceLookup {
     private val audit = InvoicingAudit(audit)
 
+    internal val drafts = InvoiceDrafts(sellers, rates, companies, catalog, ids, clock)
+
     private fun <T> tx(work: (Outbox) -> T): T = InvoicingTransactions.run(unit, work)
 
     private val today: LocalDate get() = LocalDate.now(clock)
 
     public fun create(request: CreateInvoice): Invoice =
         tx { outbox ->
-            request.validate()
-            val seller = requireSeller(request.sellerId!!)
-            requireCustomer(request.customerCompanyId!!)
-            val issue = request.issueDate!!
-            val term = request.paymentTermDays ?: seller.defaultPaymentTermDays
-            val now = clock.instant()
-            val invoice = Invoice(ids.next(), now)
-            invoice.sellerId = seller.id
-            invoice.customerCompanyId = request.customerCompanyId
-            invoice.currency = request.currency ?: seller.defaultCurrency
-            invoice.issueDate = issue
-            invoice.taxPointDate = request.taxPointDate ?: InvoicingRules.lastDayOfPreviousMonth(issue)
-            invoice.dueDate = request.dueDate ?: issue.plusDays(term.toLong())
-            invoice.paymentTermDays = term
-            invoice.printLanguage = request.printLanguage ?: seller.defaultPrintLanguage
-            invoice.isReverseCharge = request.isReverseCharge
-            invoice.note = request.note?.trim()?.takeIf { it.isNotEmpty() }
-            invoice.paymentMethod = request.paymentMethod ?: seller.defaultPaymentMethod
-            invoice.paidAtConfirmation = request.paidAtConfirmation
-            requirePayableAtConfirmation(invoice.paymentMethod, invoice.paidAtConfirmation)
-            invoice.conversionRate = rate(invoice.currency, seller, request.conversionRate)
-            invoice.accountingCurrency = seller.accountingCurrency
-            invoice.bankAccountId = checkBankAccount(seller, request.bankAccountId)
-            invoice.version = newVersion()
+            val invoice = drafts.build(request)
             store.add(invoice)
-            publish(outbox, CREATED, invoice)
-            audit.change(outbox, "Invoice", AuditKind.CREATE, invoice.id, null, snapshot(invoice), SENSITIVE)
+            created(outbox, invoice)
             invoice
         }
+
+    // The event and the audit entries of a new draft.
+    internal fun created(
+        outbox: Outbox,
+        invoice: Invoice,
+    ) {
+        publish(outbox, CREATED, invoice)
+        audit.change(outbox, "Invoice", AuditKind.CREATE, invoice.id, null, InvoiceAuditNodes.invoice(invoice), SENSITIVE)
+        invoice.lines.forEach {
+            audit.change(outbox, "InvoiceLine", AuditKind.CREATE, it.id, null, InvoiceAuditNodes.line(it))
+        }
+        invoice.instalments.forEach {
+            audit.change(outbox, "InvoiceInstalment", AuditKind.CREATE, it.id, null, InvoiceAuditNodes.instalment(it))
+        }
+    }
 
     public fun getRequired(id: UUID): Invoice = store.find(id) ?: notFound()
 
@@ -132,12 +150,19 @@ public class InvoiceService(
                 } else {
                     invoice.customerCompanyId
                 }
-            if (customer != invoice.customerCompanyId) requireCustomer(customer)
+            if (customer != invoice.customerCompanyId) drafts.requireCustomer(customer)
             val currency = patch.apply("currency", invoice.currency)!!
             if (!InvoicingRules.isCurrency(currency)) Refusals.invalid("currency")
             val issue = date(patch, "issueDate", invoice.issueDate)
             val taxPoint = date(patch, "taxPointDate", invoice.taxPointDate)
             val due = date(patch, "dueDate", invoice.dueDate)
+            if (invoice.instalments.isNotEmpty()) {
+                // The due date of an invoice in instalments is that of the last of them (PRD IP1).
+                if (due != invoice.dueDate) Refusals.refuse("Invoicing.Invoice.DueDateFromInstalments", "dueDate")
+                if (invoice.instalments.any { it.dueDate.isBefore(issue) }) {
+                    Refusals.refuse("Invoicing.Invoice.InstalmentBeforeIssueDate", "issueDate")
+                }
+            }
             val term = if (patch.has("paymentTermDays")) patch.wholeNumber("paymentTermDays") else invoice.paymentTermDays
             if (term == null || term !in 0..MAX_TERM_DAYS) Refusals.invalid("paymentTermDays")
             val language = patch.apply("printLanguage", invoice.printLanguage)
@@ -147,23 +172,27 @@ public class InvoiceService(
             val method = patch.apply("paymentMethod", invoice.paymentMethod)
             if (!PaymentMethods.isValid(method)) Refusals.invalid("paymentMethod")
             val paidAtConfirmation = patch.flag("paidAtConfirmation", invoice.paidAtConfirmation)
-            requirePayableAtConfirmation(method!!, paidAtConfirmation)
-            val bank = if (patch.has("bankAccountId")) checkBankAccount(seller, patch.id("bankAccountId")) else invoice.bankAccountId
+            drafts.requirePayableAtConfirmation(method!!, paidAtConfirmation)
+            val bank =
+                if (patch.has("bankAccountId")) drafts.checkBankAccount(seller, patch.id("bankAccountId")) else invoice.bankAccountId
+            val discount =
+                if (patch.has("discountPercent")) patch.number("discountPercent") ?: BigDecimal.ZERO else invoice.discountPercent
+            if (!InvoicingRules.isDiscount(discount)) Refusals.invalid("discountPercent")
             val setsRate = patch.has("conversionRate") || currency != invoice.currency
             val rate =
                 if (setsRate) {
-                    rate(currency, seller, if (patch.has("conversionRate")) patch.number("conversionRate") else null)
+                    drafts.rate(currency, seller, if (patch.has("conversionRate")) patch.number("conversionRate") else null)
                 } else {
                     invoice.conversionRate
                 }
-            if (patch.has("taxPointDate") || patch.has("issueDate")) checkRatesValidOn(invoice, taxPoint)
+            if (patch.has("taxPointDate") || patch.has("issueDate")) drafts.checkRatesValidOn(invoice, taxPoint)
             val headerChanged = customer != invoice.customerCompanyId || currency != invoice.currency || taxPoint != invoice.taxPointDate
-            val prices = if (headerChanged) pricesUnder(invoice, customer, taxPoint, currency) else emptyList()
-            val before = snapshot(invoice)
+            val prices = if (headerChanged) drafts.pricesUnder(invoice, customer, taxPoint, currency) else emptyList()
+            val before = InvoiceAuditNodes.invoice(invoice)
             for ((line, unitPrice) in prices) {
-                val lineBefore = snapshot(line)
-                reprice(line, unitPrice)
-                audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, lineBefore, snapshot(line))
+                val lineBefore = InvoiceAuditNodes.line(line)
+                drafts.reprice(line, unitPrice)
+                audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, lineBefore, InvoiceAuditNodes.line(line))
             }
             invoice.customerCompanyId = customer
             invoice.currency = currency
@@ -177,11 +206,96 @@ public class InvoiceService(
             invoice.paymentMethod = method
             invoice.paidAtConfirmation = paidAtConfirmation
             invoice.note = note?.trim()?.takeIf { it.isNotEmpty() }
+            invoice.discountPercent = discount
             invoice.conversionRate = rate
             if (setsRate) invoice.accountingCurrency = seller.accountingCurrency
             touch(outbox, invoice, before)
             invoice
         }
+
+    /**
+     * Sets the instalments of a draft as a whole (PRD IP1); an empty list removes them. While it has them its due date is
+     * the date of the last of them. Their sum is checked at confirmation (IP2), not here.
+     */
+    public fun setInstalments(
+        id: UUID,
+        instalments: List<InstalmentRequest?>,
+        precondition: (Invoice) -> Unit,
+    ): Invoice =
+        tx { outbox ->
+            val invoice = getRequired(id).also(precondition)
+            requireDraft(invoice)
+            val wanted = checkInstalments(invoice.issueDate, instalments)
+            val before = InvoiceAuditNodes.invoice(invoice)
+            // A row of a day that stays is kept and takes the new amount.
+            val kept = invoice.instalments.associateBy { it.dueDate }
+            for (gone in invoice.instalments.filter { it.dueDate !in wanted }) {
+                invoice.instalments.remove(gone)
+                audit.change(
+                    outbox,
+                    "InvoiceInstalment",
+                    AuditKind.DELETE,
+                    gone.id,
+                    InvoiceAuditNodes.instalment(gone),
+                    null,
+                )
+            }
+            for ((day, amount) in wanted) {
+                val row = kept[day]
+                if (row == null) {
+                    val added = InvoiceInstalment(ids.next(), invoice.id)
+                    added.dueDate = day
+                    added.amount = amount
+                    invoice.instalments.add(added)
+                    audit.change(
+                        outbox,
+                        "InvoiceInstalment",
+                        AuditKind.CREATE,
+                        added.id,
+                        null,
+                        InvoiceAuditNodes.instalment(added),
+                    )
+                } else if (row.amount.compareTo(amount) != 0) {
+                    val old = InvoiceAuditNodes.instalment(row)
+                    row.amount = amount
+                    audit.change(
+                        outbox,
+                        "InvoiceInstalment",
+                        AuditKind.UPDATE,
+                        row.id,
+                        old,
+                        InvoiceAuditNodes.instalment(row),
+                    )
+                }
+            }
+            invoice.dueDate =
+                if (wanted.isEmpty()) invoice.issueDate.plusDays(invoice.paymentTermDays.toLong()) else wanted.keys.last()
+            touch(outbox, invoice, before)
+            invoice
+        }
+
+    // Two to sixty, or none; positive amounts; rising days, none before the issue date. In the order given.
+    private fun checkInstalments(
+        issue: LocalDate,
+        instalments: List<InstalmentRequest?>,
+    ): Map<LocalDate, BigDecimal> {
+        val result = LinkedHashMap<LocalDate, BigDecimal>()
+        if (instalments.isEmpty()) return result
+        if (instalments.size !in MIN_INSTALMENTS..MAX_INSTALMENTS) Refusals.invalid("instalments")
+        var previous: LocalDate? = null
+        instalments.forEachIndexed { index, instalment ->
+            val field = "instalments/$index"
+            val day = instalment?.dueDate ?: Refusals.required("$field/dueDate")
+            val amount = instalment.amount ?: Refusals.required("$field/amount")
+            if (amount.signum() <= 0 || amount > MAX_AMOUNT || !InvoicingRules.decimals(amount, 2)) {
+                Refusals.invalid("$field/amount")
+            }
+            if (day.isBefore(issue) || previous?.let { !day.isAfter(it) } == true) Refusals.invalid("$field/dueDate")
+            previous = day
+            result[day] = amount
+        }
+        return result
+    }
 
     /** Deletes a draft with its lines (a draft has no number). */
     public fun deleteDraft(
@@ -193,7 +307,7 @@ public class InvoiceService(
             requireDraft(invoice)
             store.remove(invoice)
             publish(outbox, DELETED, invoice)
-            audit.change(outbox, "Invoice", AuditKind.DELETE, invoice.id, snapshot(invoice), null, SENSITIVE)
+            audit.change(outbox, "Invoice", AuditKind.DELETE, invoice.id, InvoiceAuditNodes.invoice(invoice), null, SENSITIVE)
         }
     }
 
@@ -205,25 +319,10 @@ public class InvoiceService(
         tx { outbox ->
             val invoice = getRequired(id).also(precondition)
             requireDraft(invoice)
-            request.validate()
-            val rate = requireRate(request.taxRateId!!, invoice.taxPointDate)
-            val price = price(invoice, request.productId, true)
-            if (price == null && request.unitPrice == null && request.lineTotal == null) {
-                Refusals.refuse("Invoicing.Line.PriceRequired", "unitPrice")
-            }
-            val line = InvoiceLine(ids.next(), invoice.id, clock.instant())
-            line.position = (invoice.lines.maxOfOrNull { it.position } ?: 0) + 1
-            line.productId = request.productId
-            line.narration = request.narration!!.trim()
-            line.quantity = request.quantity ?: BigDecimal.ONE
-            line.unitPrice = price?.unitPrice ?: request.unitPrice
-            line.taxRateId = rate.id
-            line.taxRatePercent = rate.ratePercent
-            val unitPrice = line.unitPrice
-            line.lineTotal = if (unitPrice != null) InvoiceCalculator.lineTotal(line.quantity, unitPrice) else request.lineTotal!!
-            val before = snapshot(invoice)
+            val line = drafts.line(invoice, request)
+            val before = InvoiceAuditNodes.invoice(invoice)
             invoice.lines.add(line)
-            audit.change(outbox, "InvoiceLine", AuditKind.CREATE, line.id, null, snapshot(line))
+            audit.change(outbox, "InvoiceLine", AuditKind.CREATE, line.id, null, InvoiceAuditNodes.line(line))
             touch(outbox, invoice, before)
             invoice
         }
@@ -251,14 +350,31 @@ public class InvoiceService(
             if (quantity == null || quantity.signum() == 0 || !InvoicingRules.decimals(quantity, 4)) Refusals.invalid("quantity")
             if (unitPrice != null && !InvoicingRules.decimals(unitPrice, 2)) Refusals.invalid("unitPrice")
             if (typedTotal != null && !InvoicingRules.decimals(typedTotal, 2)) Refusals.invalid("lineTotal")
+            var discount =
+                if (patch.has("discountPercent")) patch.number("discountPercent") ?: BigDecimal.ZERO else line.discountPercent
+            if (!InvoicingRules.isDiscount(discount)) Refusals.invalid("discountPercent")
+            // A typed total replaces the price when the patch gives no price or clears it. Such a line has no discount: a
+            // typed total takes an earlier one away, and a discount asked for with it is refused (PRD DC1).
+            val replacedByTotal = typedTotal != null && (!patch.has("unitPrice") || unitPrice == null)
+            val totalOnly = if (typedTotal != null) replacedByTotal else unitPrice == null
+            if (totalOnly) {
+                if (patch.has("discountPercent")) drafts.requireDiscountable(null, discount)
+                discount = BigDecimal.ZERO
+            }
             // Clearing the price needs a total to take its place (checked before anything is changed).
             if (patch.has("unitPrice") && unitPrice == null && typedTotal == null && line.unitPrice != null) {
                 Refusals.refuse("Invoicing.Line.TotalRequired", "lineTotal")
             }
-            val rate = if (rateId == line.taxRateId && !patch.has("taxRateId")) null else requireRate(rateId, invoice.taxPointDate)
-            val before = snapshot(line)
-            val invoiceBefore = snapshot(invoice)
+            val rate = if (rateId == line.taxRateId && !patch.has("taxRateId")) null else drafts.requireRate(rateId, invoice.taxPointDate)
+            val before = InvoiceAuditNodes.line(line)
+            val invoiceBefore = InvoiceAuditNodes.invoice(invoice)
             val previousProduct = line.productId
+            // A user who changes the price of a line with an agreed price gives up the agreement (PRD O4); another
+            // quantity keeps it.
+            val agreed =
+                line.agreedPrice && !replacedByTotal && sameAmount(unitPrice, line.unitPrice) && product == previousProduct
+            line.agreedPrice = agreed
+            line.discountPercent = discount
             line.narration = narration.trim()
             line.quantity = quantity
             line.productId = product
@@ -266,20 +382,21 @@ public class InvoiceService(
                 line.taxRateId = rate.id
                 line.taxRatePercent = rate.ratePercent
             }
-            if (typedTotal != null && (!patch.has("unitPrice") || unitPrice == null)) {
-                // A typed total replaces the price when the patch gives no price or clears it: the line has no unit price any more.
+            if (replacedByTotal) {
+                // The line has no unit price any more.
                 line.unitPrice = null
                 line.lineTotal = typedTotal
             } else {
                 line.unitPrice = unitPrice
-                if (unitPrice != null) line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice)
+                if (unitPrice != null) line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice, discount)
             }
             // A price of a price list wins over what the client sent (PRD P4): the client cannot override it.
-            price(invoice, line.productId, patch.has("productId") && product != previousProduct)?.let { resolved ->
-                line.unitPrice = resolved.unitPrice
-                line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, resolved.unitPrice)
+            if (!agreed) {
+                drafts.price(invoice, line.productId, patch.has("productId") && product != previousProduct)?.let {
+                    drafts.reprice(line, it.unitPrice)
+                }
             }
-            audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, before, snapshot(line))
+            audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, before, InvoiceAuditNodes.line(line))
             touch(outbox, invoice, invoiceBefore)
             invoice
         }
@@ -293,9 +410,9 @@ public class InvoiceService(
             val invoice = getRequired(id).also(precondition)
             requireDraft(invoice)
             val line = invoice.lines.singleOrNull { it.id == lineId } ?: notFound()
-            val before = snapshot(invoice)
+            val before = InvoiceAuditNodes.invoice(invoice)
             invoice.lines.remove(line)
-            audit.change(outbox, "InvoiceLine", AuditKind.DELETE, line.id, snapshot(line), null)
+            audit.change(outbox, "InvoiceLine", AuditKind.DELETE, line.id, InvoiceAuditNodes.line(line), null)
             touch(outbox, invoice, before)
             invoice
         }
@@ -312,32 +429,37 @@ public class InvoiceService(
             val invoice = getRequired(id).also(precondition)
             requireDraft(invoice)
             if (invoice.lines.isEmpty()) Refusals.refuse("Invoicing.Invoice.NoLines", "lines")
-            requirePayableAtConfirmation(invoice.paymentMethod, invoice.paidAtConfirmation)
-            val seller = requireSeller(invoice.sellerId)
+            drafts.requirePayableAtConfirmation(invoice.paymentMethod, invoice.paidAtConfirmation)
+            val seller = drafts.requireSeller(invoice.sellerId)
             val series = seller.activeInvoiceSeries!!
-            val customer = requireCustomer(invoice.customerCompanyId)
+            val customer = drafts.requireCustomer(invoice.customerCompanyId)
             val sellerParty = companies.get(seller.companyId) ?: Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
             val bank = invoice.bankAccountId?.let { bankId -> seller.bankAccounts.singleOrNull { it.id == bankId } }
-            requireRatesValid(invoice)
-            requirePricesUnchanged(invoice)
+            drafts.requireRatesValid(invoice)
+            drafts.requirePricesUnchanged(invoice)
             // The rate was set for another accounting currency: only an invoice in the seller's own needs no new one (PRD I1).
             val rateIsStale = invoice.accountingCurrency != seller.accountingCurrency
             if (rateIsStale && invoice.currency != seller.accountingCurrency) {
                 Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
             }
-            val before = snapshot(invoice)
+            val before = InvoiceAuditNodes.invoice(invoice)
             if (rateIsStale) {
                 invoice.conversionRate = BigDecimal.ONE
                 invoice.accountingCurrency = seller.accountingCurrency
             }
             val totals = invoice.calculate()
             // No invoice charges less than nothing (PRD I3b): no rate may sum below zero, so the grand total cannot either.
-            // Something already invoiced is given back with a credit note.
-            if (totals.rows.any { it.base.signum() < 0 }) Refusals.refuse("Invoicing.Invoice.NegativeRate", "lines")
+            // Something already invoiced is given back with a credit note. The sum of the lines of a rate counts as well as
+            // its base: a discount of 100 percent would hide a negative one (DC3).
+            if (totals.rows.any { it.base.signum() < 0 || it.base.add(it.discount).signum() < 0 }) {
+                Refusals.refuse("Invoicing.Invoice.NegativeRate", "lines")
+            }
+            requireInstalmentsFit(invoice, totals.grandTotal)
             invoice.vatRows.clear()
             for (row in totals.rows) {
                 val vat = InvoiceVatRow(ids.next(), invoice.id)
                 vat.ratePercent = row.ratePercent
+                vat.discount = row.discount
                 vat.base = row.base
                 vat.vat = row.vat
                 vat.total = row.total
@@ -387,16 +509,30 @@ public class InvoiceService(
                     invoice.paidAtConfirmation,
                 )
             }
-            audit.change(outbox, "Invoice", AuditKind.UPDATE, invoice.id, before, snapshot(invoice), SENSITIVE)
+            audit.change(outbox, "Invoice", AuditKind.UPDATE, invoice.id, before, InvoiceAuditNodes.invoice(invoice), SENSITIVE)
             invoice
         }
+
+    // An invoice in instalments asks for all of its total, on the days of the schedule and not on delivery (PRD IP2).
+    private fun requireInstalmentsFit(
+        invoice: Invoice,
+        grandTotal: BigDecimal,
+    ) {
+        if (invoice.instalments.isEmpty()) return
+        if (invoice.paidAtConfirmation || invoice.paymentMethod == PaymentMethods.CASH_ON_DELIVERY) {
+            Refusals.refuse("Invoicing.Invoice.InstalmentsNotAllowed", "instalments")
+        }
+        if (invoice.instalments.fold(BigDecimal.ZERO) { a, i -> a.add(i.amount) }.compareTo(grandTotal) != 0) {
+            Refusals.refuse("Invoicing.Invoice.InstalmentsDoNotAddUp", "instalments")
+        }
+    }
 
     /** A new draft with the header (today's dates, no number) and the lines of [sourceId] (PRD I6). */
     public fun duplicate(sourceId: UUID): Invoice =
         tx { outbox ->
             val source = getRequired(sourceId)
-            val seller = requireSeller(source.sellerId)
-            requireCustomer(source.customerCompanyId)
+            val seller = drafts.requireSeller(source.sellerId)
+            drafts.requireCustomer(source.customerCompanyId)
             val now = clock.instant()
             val today = today
             val copy = Invoice(ids.next(), now)
@@ -411,6 +547,7 @@ public class InvoiceService(
             copy.isReverseCharge = source.isReverseCharge
             copy.bankAccountId = source.bankAccountId?.takeIf { bank -> seller.bankAccounts.any { it.id == bank } }
             copy.note = source.note
+            copy.discountPercent = source.discountPercent
             copy.paymentMethod = source.paymentMethod
             copy.paidAtConfirmation = source.paidAtConfirmation
             if (copy.currency == seller.accountingCurrency) {
@@ -429,18 +566,60 @@ public class InvoiceService(
                 added.narration = line.narration
                 added.quantity = line.quantity
                 added.unitPrice = line.unitPrice
+                added.discountPercent = line.discountPercent
                 added.taxRateId = line.taxRateId
                 added.taxRatePercent = line.taxRatePercent
                 added.lineTotal = line.lineTotal
                 copy.lines.add(added)
             }
             // The copy is a new invoice: the prices that apply to it now (PRD P4). The currency is the same, so none is refused.
-            for ((line, unitPrice) in pricesUnder(copy, copy.customerCompanyId, copy.taxPointDate, copy.currency)) reprice(line, unitPrice)
+            for ((line, unitPrice) in drafts.pricesUnder(copy, copy.customerCompanyId, copy.taxPointDate, copy.currency)) {
+                drafts.reprice(line, unitPrice)
+            }
+            // The amounts as they are, the days moved as far as the issue date moved (PRD IP2).
+            val moved = ChronoUnit.DAYS.between(source.issueDate, copy.issueDate)
+            for (instalment in source.instalments.sortedBy { it.dueDate }) {
+                val added = InvoiceInstalment(ids.next(), copy.id)
+                added.dueDate = instalment.dueDate.plusDays(moved)
+                added.amount = instalment.amount
+                copy.instalments.add(added)
+                copy.dueDate = added.dueDate
+            }
             store.add(copy)
-            publish(outbox, CREATED, copy)
-            audit.change(outbox, "Invoice", AuditKind.CREATE, copy.id, null, snapshot(copy), SENSITIVE)
+            created(outbox, copy)
             copy
         }
+
+    /**
+     * A customer's credit position (PRD CL3): a warning, never a refusal (CL2). [draftId] names a draft of the customer
+     * whose total is added when it is in the currency of the limit. An unknown company, and an invoice that is not the
+     * customer's, are not found.
+     */
+    public fun creditPosition(
+        customerCompanyId: UUID,
+        draftId: UUID?,
+    ): CreditPosition {
+        companies.get(customerCompanyId) ?: notFound()
+        val draft = draftId?.let { id -> getRequired(id).also { if (it.customerCompanyId != customerCompanyId) notFound() } }
+        val settings = catalog.getSettings(customerCompanyId)
+        val limit = settings?.creditLimit
+        val currency = settings?.creditCurrency
+        if (limit == null || currency == null) {
+            return CreditPosition(customerCompanyId, null, null, null, null, false, false)
+        }
+        val figures = store.creditFigures(customerCompanyId, currency)
+        val adds =
+            draft?.takeIf { it.isDraft && it.currency == currency }?.calculate()?.grandTotal ?: BigDecimal.ZERO
+        return CreditPosition(
+            customerCompanyId,
+            limit,
+            currency,
+            figures.open,
+            figures.unknown,
+            figures.otherCurrencies,
+            figures.open.add(adds) > limit,
+        )
+    }
 
     public fun list(
         limit: Int,
@@ -454,7 +633,7 @@ public class InvoiceService(
     public fun priceOf(
         invoice: Invoice,
         productId: UUID,
-    ): ResolvedPrice? = catalog.resolve(invoice.customerCompanyId, productId, invoice.taxPointDate, invoice.currency)
+    ): ResolvedPrice? = drafts.priceOf(invoice, productId)
 
     // --- the lookup other modules use (PRD K1) -------------------------------------------------------------------------
 
@@ -511,82 +690,13 @@ public class InvoiceService(
                 i.paidAtConfirmation,
                 i.creditedTotal,
                 i.creditedTotalAccounting,
+                i.sourceModule?.let { InvoiceSource(it, i.sourceType!!, i.sourceId!!, i.sourceLabel) },
+                i.instalments.sortedBy { it.dueDate }.map { InvoiceInstalmentInfo(it.dueDate, it.amount) },
             )
         }
     }
 
     // --- helpers -------------------------------------------------------------------------------------------------------
-
-    // The price list price of an active product for the invoice's customer on its tax point date (PRD P4); null when the line has no
-    // product or no price applies. A product that is deactivated or missing cannot be chosen for a line ([chosen]); a line that already
-    // has one keeps working: it is re-priced only while the product is active.
-    private fun price(
-        invoice: Invoice,
-        productId: UUID?,
-        chosen: Boolean,
-    ): ResolvedPrice? {
-        if (productId == null) return null
-        val product = catalog.findProduct(productId)
-        if (product != null && product.isActive) return priceOf(invoice, productId)
-        if (chosen) {
-            Refusals.refuse(if (product == null) "Invoicing.Line.ProductNotFound" else "Invoicing.Line.ProductNotActive", "productId")
-        }
-        return null
-    }
-
-    private fun hasActiveProduct(line: InvoiceLine): Boolean = line.productId?.let { catalog.findProduct(it)?.isActive } == true
-
-    // The lines of the draft with an active product and the price list price each gets under a new header (PRD P4). A line without
-    // one keeps its price as a typed one, except that a new currency would change the meaning of a price that came from a list (a
-    // price applies under the old header and is the line's): that change is refused, before anything is changed.
-    private fun pricesUnder(
-        invoice: Invoice,
-        customer: UUID,
-        taxPoint: LocalDate,
-        currency: String,
-    ): List<Pair<InvoiceLine, BigDecimal>> =
-        invoice.lines.filter(::hasActiveProduct).mapNotNull { line ->
-            val product = line.productId!!
-            val resolved = catalog.resolve(customer, product, taxPoint, currency)
-            if (resolved == null && currency != invoice.currency && samePrice(line.unitPrice, priceOf(invoice, product)?.unitPrice)) {
-                Refusals.refuse("Invoicing.Line.PriceRequired", "currency")
-            }
-            resolved?.let { line to it.unitPrice }
-        }
-
-    private fun samePrice(
-        a: BigDecimal?,
-        b: BigDecimal?,
-    ): Boolean = a != null && b != null && a.compareTo(b) == 0
-
-    private fun reprice(
-        line: InvoiceLine,
-        unitPrice: BigDecimal,
-    ) {
-        line.unitPrice = unitPrice
-        line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice)
-    }
-
-    // Every rate must exist and be valid on the tax point date (PRD I3); one that was only deactivated since does not block.
-    private fun requireRatesValid(invoice: Invoice) {
-        for (id in invoice.lines.map { it.taxRateId }.distinct()) {
-            val rate = rates.find(id)
-            if (rate == null || !validOn(rate, invoice.taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "lines")
-        }
-    }
-
-    // Nobody issues an amount they have not seen (PRD P4).
-    private fun requirePricesUnchanged(invoice: Invoice) {
-        for (line in invoice.lines.filter(::hasActiveProduct)) {
-            val now = priceOf(invoice, line.productId!!) ?: continue
-            if (!samePrice(line.unitPrice, now.unitPrice)) Refusals.refuse("Invoicing.Line.PriceChanged", "lines")
-        }
-    }
-
-    private fun validOn(
-        rate: TaxRate,
-        day: LocalDate,
-    ): Boolean = rate.validFrom?.let { !day.isBefore(it) } != false && rate.validTo?.let { !day.isAfter(it) } != false
 
     private fun date(
         patch: Patch,
@@ -594,76 +704,10 @@ public class InvoiceService(
         current: LocalDate,
     ): LocalDate = if (patch.has(name)) patch.date(name) ?: Refusals.required(name) else current
 
-    private fun requireSeller(id: UUID): Seller {
-        val seller = sellers.find(id)
-        if (seller == null) Refusals.refuse("Invoicing.Invoice.SellerNotFound", "sellerId")
-        // The seller's company in Parties counts too: a deactivated or erased one issues nothing (PRD S1).
-        val company = companies.get(seller.companyId)
-        if (!seller.isActive || company == null || company.status != "active" || company.isErased) {
-            Refusals.refuse("Invoicing.Invoice.SellerNotActive", "sellerId")
-        }
-        if (seller.activeInvoiceSeries == null) Refusals.refuse("Invoicing.Invoice.SellerHasNoSeries", "sellerId")
-        return seller
-    }
-
-    private fun requireCustomer(id: UUID): CompanyInfo {
-        val customer = companies.get(id)
-        if (customer == null) Refusals.refuse("Invoicing.Invoice.CustomerNotFound", "customerCompanyId")
-        if (customer.status != "active") Refusals.refuse("Invoicing.Invoice.CustomerNotActive", "customerCompanyId")
-        return customer
-    }
-
-    private fun requireRate(
-        id: UUID,
-        taxPointDate: LocalDate,
-    ): TaxRate {
-        val rate = rates.find(id)
-        if (rate == null) Refusals.refuse("Invoicing.Line.TaxRateNotFound", "taxRateId")
-        if (!rate.isActive) Refusals.refuse("Invoicing.Line.TaxRateNotActive", "taxRateId")
-        if (!validOn(rate, taxPointDate)) Refusals.refuse("Invoicing.Line.TaxRateNotValid", "taxRateId")
-        return rate
-    }
-
-    // A change of the tax point date must keep every line's rate valid on the new day.
-    private fun checkRatesValidOn(
-        invoice: Invoice,
-        day: LocalDate,
-    ) {
-        for (id in invoice.lines.map { it.taxRateId }.distinct()) requireRate(id, day)
-    }
-
-    private fun rate(
-        currency: String,
-        seller: Seller,
-        given: BigDecimal?,
-    ): BigDecimal {
-        if (currency == seller.accountingCurrency) return BigDecimal.ONE
-        if (given == null || given.signum() <= 0 || !InvoicingRules.decimals(given, CONVERSION_DECIMALS)) {
-            Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
-        }
-        return given
-    }
-
-    private fun checkBankAccount(
-        seller: Seller,
-        id: UUID?,
-    ): UUID? {
-        if (id != null &&
-            seller.bankAccounts.none { it.id == id }
-        ) {
-            Refusals.refuse("Invoicing.Invoice.BankAccountNotOfSeller", "bankAccountId")
-        }
-        return id
-    }
-
-    private fun requirePayableAtConfirmation(
-        method: String,
-        paidAtConfirmation: Boolean,
-    ) {
-        if (paidAtConfirmation && !PaymentMethods.canBePaidAtConfirmation(method)) {
-            Refusals.refuse("Invoicing.Invoice.NotPayableAtConfirmation", "paidAtConfirmation")
-        }
-    }
+    private fun sameAmount(
+        a: BigDecimal?,
+        b: BigDecimal?,
+    ): Boolean = if (a == null || b == null) a == null && b == null else a.compareTo(b) == 0
 
     private fun requireDraft(invoice: Invoice) {
         if (!invoice.isDraft) conflict("Invoicing.Invoice.NotDraft")
@@ -678,7 +722,7 @@ public class InvoiceService(
         invoice.version = newVersion()
         store.save(invoice)
         publish(outbox, UPDATED, invoice)
-        audit.change(outbox, "Invoice", AuditKind.UPDATE, invoice.id, before, snapshot(invoice), SENSITIVE)
+        audit.change(outbox, "Invoice", AuditKind.UPDATE, invoice.id, before, InvoiceAuditNodes.invoice(invoice), SENSITIVE)
     }
 
     private fun publish(
@@ -699,8 +743,10 @@ public class InvoiceService(
         private const val MAX_LANGUAGE = 10
         private const val MAX_NOTE = 2000
         private const val MAX_NARRATION = 1000
-        private const val CONVERSION_DECIMALS = 6
-        private val SENSITIVE = listOf("snapshot", "reason")
+        private const val MIN_INSTALMENTS = 2
+        private const val MAX_INSTALMENTS = 60
+        private val MAX_AMOUNT = BigDecimal("999999999999.99")
+        private val SENSITIVE = InvoiceAuditNodes.SENSITIVE
 
         /** The properties a PATCH of an invoice may name, which of them are booleans and which are numbers. */
         public val PATCH_NAMES: List<String> =
@@ -718,62 +764,13 @@ public class InvoiceService(
                 "conversionRate",
                 "paymentMethod",
                 "paidAtConfirmation",
+                "discountPercent",
             )
         public val PATCH_BOOLEANS: List<String> = listOf("isReverseCharge", "paidAtConfirmation")
-        public val PATCH_NUMBERS: List<String> = listOf("paymentTermDays", "conversionRate")
-        public val LINE_PATCH_NAMES: List<String> = listOf("narration", "quantity", "unitPrice", "lineTotal", "taxRateId", "productId")
-        public val LINE_PATCH_NUMBERS: List<String> = listOf("quantity", "unitPrice", "lineTotal")
-
-        internal fun snapshot(i: Invoice): ObjectNode =
-            InvoicingAudit.node(
-                "id" to i.id,
-                "documentType" to i.documentType,
-                "correctsInvoiceId" to i.correctsInvoiceId,
-                "reason" to i.reason,
-                "creditedTotal" to i.creditedTotal.toPlainString(),
-                "creditedTotalAccounting" to i.creditedTotalAccounting.toPlainString(),
-                "sellerId" to i.sellerId,
-                "customerCompanyId" to i.customerCompanyId,
-                "currency" to i.currency,
-                "issueDate" to i.issueDate,
-                "taxPointDate" to i.taxPointDate,
-                "dueDate" to i.dueDate,
-                "paymentTermDays" to i.paymentTermDays,
-                "printLanguage" to i.printLanguage,
-                "isReverseCharge" to i.isReverseCharge,
-                "bankAccountId" to i.bankAccountId,
-                "paymentMethod" to i.paymentMethod,
-                "paidAtConfirmation" to i.paidAtConfirmation,
-                "note" to i.note,
-                "conversionRate" to i.conversionRate.toPlainString(),
-                "accountingCurrency" to i.accountingCurrency,
-                "status" to i.status,
-                "documentNumber" to i.documentNumber,
-                "confirmedAt" to i.confirmedAt,
-                "totalLines" to i.totalLines?.toPlainString(),
-                "grandTotal" to i.grandTotal?.toPlainString(),
-                "totalLinesAccounting" to i.totalLinesAccounting?.toPlainString(),
-                "grandTotalAccounting" to i.grandTotalAccounting?.toPlainString(),
-                "snapshot" to i.snapshot,
-                "snapshotSource" to i.snapshotSource,
-                "createdAt" to i.createdAt,
-            )
-
-        internal fun snapshot(l: InvoiceLine): ObjectNode =
-            InvoicingAudit.node(
-                "id" to l.id,
-                "invoiceId" to l.invoiceId,
-                "position" to l.position,
-                "correctsLineId" to l.correctsLineId,
-                "productId" to l.productId,
-                "narration" to l.narration,
-                "quantity" to l.quantity.toPlainString(),
-                "unitPrice" to l.unitPrice?.toPlainString(),
-                "taxRateId" to l.taxRateId,
-                "taxRatePercent" to l.taxRatePercent.toPlainString(),
-                "lineTotal" to l.lineTotal.toPlainString(),
-                "createdAt" to l.createdAt,
-            )
+        public val PATCH_NUMBERS: List<String> = listOf("paymentTermDays", "conversionRate", "discountPercent")
+        public val LINE_PATCH_NAMES: List<String> =
+            listOf("narration", "quantity", "unitPrice", "lineTotal", "taxRateId", "productId", "discountPercent")
+        public val LINE_PATCH_NUMBERS: List<String> = listOf("quantity", "unitPrice", "lineTotal", "discountPercent")
     }
 }
 

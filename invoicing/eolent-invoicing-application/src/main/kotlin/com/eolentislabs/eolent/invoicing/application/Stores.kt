@@ -19,6 +19,18 @@ import java.util.UUID
 public data class ListPosition(
     val createdAt: Instant,
     val id: UUID,
+    /** The due date of that item, for the orders by the due date. */
+    val dueDate: LocalDate? = null,
+)
+
+/** The orders of the invoice list (PRD L4); ties are broken by the id, in the direction of the order. */
+public enum class InvoiceOrder { NEWEST, DUE_DATE, DUE_DATE_DESCENDING }
+
+/** What a customer owes in one currency (PRD CL3). */
+public data class CreditFigures(
+    val open: java.math.BigDecimal,
+    val unknown: java.math.BigDecimal,
+    val otherCurrencies: Boolean,
 )
 
 /** A page of a list: [items], and whether more follow. */
@@ -41,6 +53,19 @@ public data class InvoiceFilter(
     val correctsInvoiceId: UUID? = null,
     val taxPointFrom: LocalDate? = null,
     val taxPointTo: LocalDate? = null,
+    /**
+     * Any of these payment states, with `unknown` for none (PRD L1). This filter and the four after it find confirmed
+     * documents only.
+     */
+    val paymentStates: List<String> = emptyList(),
+    /** The due date, inclusive on both ends. */
+    val dueFrom: LocalDate? = null,
+    val dueTo: LocalDate? = null,
+    /** Unpaid or partly paid with something outstanding (PRD L3). */
+    val unpaid: Boolean = false,
+    /** Overdue on this day (PRD L3, IP4). */
+    val overdueOn: LocalDate? = null,
+    val order: InvoiceOrder = InvoiceOrder.NEWEST,
 )
 
 /**
@@ -52,8 +77,25 @@ public interface UnitStore {
     public fun flush()
 }
 
-public interface InvoiceStore : UnitStore {
-    /** The document of [documentType] with its lines and VAT rows. A credit note is not found as an invoice. */
+/** What the use cases of other modules' sources and of the credit limit read (PRD O2, CL3); a part of [InvoiceStore]. */
+public interface InvoiceFigures {
+    /**
+     * The invoice with this source key, a draft included, also one added in this unit of work; null when there is none
+     * or it was deleted in it.
+     */
+    public fun findBySource(sourceKey: String): Invoice?
+
+    /** The sums of the confirmed invoices of a customer for the credit limit in [currency] (PRD CL3). */
+    public fun creditFigures(
+        customerCompanyId: UUID,
+        currency: String,
+    ): CreditFigures
+}
+
+public interface InvoiceStore :
+    UnitStore,
+    InvoiceFigures {
+    /** The document of [documentType] with its lines, VAT rows and instalments. A credit note is not found as an invoice. */
     public fun find(
         id: UUID,
         documentType: String = DocumentTypes.INVOICE,
@@ -92,7 +134,7 @@ public interface InvoiceStore : UnitStore {
         documentType: String,
     ): List<Invoice>
 
-    /** A page of the list, newest first; the invoices carry no lines. */
+    /** A page of the list in the order of the filter; the invoices carry their instalments and no lines. */
     public fun list(
         limit: Int,
         after: ListPosition?,
@@ -123,7 +165,7 @@ public interface InvoiceStore : UnitStore {
     /** Inserts the invoice with its lines and VAT rows. */
     public fun add(invoice: Invoice)
 
-    /** Writes the invoice, and inserts, updates and deletes its lines and VAT rows to match the loaded lists. */
+    /** Writes the invoice, and inserts, updates and deletes its lines, VAT rows and instalments to match its lists. */
     public fun save(invoice: Invoice)
 
     /** Deletes a draft with its lines. */

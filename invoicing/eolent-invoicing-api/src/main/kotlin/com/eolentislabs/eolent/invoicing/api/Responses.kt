@@ -4,12 +4,14 @@ import com.eolentislabs.eolent.invoicing.domain.CreditCalculation
 import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.Invoice
+import com.eolentislabs.eolent.invoicing.domain.InvoiceCalculator
 import com.eolentislabs.eolent.invoicing.domain.InvoiceTotals
 import com.eolentislabs.eolent.invoicing.domain.InvoiceVatRow
 import com.eolentislabs.eolent.invoicing.domain.MeasurementUnit
 import com.eolentislabs.eolent.invoicing.domain.PriceList
 import com.eolentislabs.eolent.invoicing.domain.Product
 import com.eolentislabs.eolent.invoicing.domain.ProductPrice
+import com.eolentislabs.eolent.invoicing.domain.Rounding
 import com.eolentislabs.eolent.invoicing.domain.Seller
 import com.eolentislabs.eolent.invoicing.domain.TaxRate
 import com.fasterxml.jackson.annotation.JsonProperty
@@ -77,6 +79,9 @@ public data class CustomerSettingsResponse(
     val invoicingEmail: String?,
     val version: String,
     val updatedAt: Instant,
+    val paymentTermDays: Int?,
+    val creditLimit: BigDecimal?,
+    val creditCurrency: String?,
 )
 
 /** What `invoicingInvoicePrice` answers. */
@@ -98,6 +103,11 @@ public data class InvoiceLineResponse(
     val taxRateId: UUID,
     val taxRatePercent: BigDecimal,
     val lineTotal: BigDecimal,
+    /** True when the price came from the module the invoice was made for, not from a price list (PRD O4). */
+    val agreedPrice: Boolean,
+    val discountPercent: BigDecimal,
+    /** What the discount took off the quantity times the unit price; zero for a line with a typed total. */
+    val discountAmount: BigDecimal,
 )
 
 /** A VAT row, as the API shows it. */
@@ -109,6 +119,22 @@ public data class VatRowResponse(
     val baseAccounting: BigDecimal,
     val vatAccounting: BigDecimal,
     val totalAccounting: BigDecimal,
+    /** The document discount of the rate: the base plus this is the sum of the line totals of the rate. */
+    val discount: BigDecimal,
+)
+
+/** One instalment (PRD IP1). */
+public data class InstalmentResponse(
+    val dueDate: LocalDate,
+    val amount: BigDecimal,
+)
+
+/** Where an invoice came from (PRD O5). */
+public data class InvoiceSourceResponse(
+    val module: String,
+    val type: String,
+    val id: String,
+    val label: String?,
 )
 
 /**
@@ -151,6 +177,16 @@ public data class InvoiceResponse(
     val paymentStateAsOf: Instant?,
     val creditedTotal: BigDecimal?,
     val creditedTotalAccounting: BigDecimal?,
+    /** What is left to pay: the grand total with the credit notes less the paid amount; null when not known. */
+    val outstanding: BigDecimal?,
+    val source: InvoiceSourceResponse?,
+    val discountPercent: BigDecimal,
+    /** The sum of the line totals before the document discount; null for a draft. */
+    val subtotal: BigDecimal?,
+    val instalments: List<InstalmentResponse>,
+    /** Of an invoice in instalments: what is due on the day `asOf` or earlier and not paid. */
+    val amountDue: BigDecimal?,
+    val nextDueDate: LocalDate?,
 )
 
 /** A line of a credit note: quantity and total are signed differences; `invoiceLineId` is set when it was credited by line. */
@@ -165,6 +201,7 @@ public data class CreditNoteLineResponse(
     val taxRateId: UUID,
     val taxRatePercent: BigDecimal,
     val lineTotal: BigDecimal,
+    val discountPercent: BigDecimal,
 )
 
 /**
@@ -201,6 +238,7 @@ public data class CreditNoteResponse(
     val createdAt: Instant,
     val updatedAt: Instant,
     val confirmedAt: Instant?,
+    val discountPercent: BigDecimal,
 )
 
 /** What a preview answers: the totals and the VAT rows, saved nowhere. */
@@ -210,6 +248,7 @@ public data class InvoicePreviewResponse(
     val totalLinesAccounting: BigDecimal,
     val grandTotalAccounting: BigDecimal,
     val vatRows: List<VatRowResponse>,
+    val subtotal: BigDecimal,
 )
 
 /** A print link: the URL to open and when it stops being valid. */
@@ -285,10 +324,19 @@ internal fun show(p: ProductPrice) =
     PriceResponse(p.id, p.priceListId, p.productId, p.currency, p.unitPrice, p.version, p.createdAt, p.updatedAt)
 
 internal fun show(s: CustomerSetting) =
-    CustomerSettingsResponse(s.customerCompanyId, s.customerGroupId, s.invoicingEmail, s.version, s.updatedAt)
+    CustomerSettingsResponse(
+        s.customerCompanyId,
+        s.customerGroupId,
+        s.invoicingEmail,
+        s.version,
+        s.updatedAt,
+        s.paymentTermDays,
+        s.creditLimit,
+        s.creditCurrency,
+    )
 
 internal fun show(r: InvoiceVatRow) =
-    VatRowResponse(r.ratePercent, r.base, r.vat, r.total, r.baseAccounting, r.vatAccounting, r.totalAccounting)
+    VatRowResponse(r.ratePercent, r.base, r.vat, r.total, r.baseAccounting, r.vatAccounting, r.totalAccounting, r.discount)
 
 internal fun show(r: TaxRate) =
     TaxRateResponse(r.id, r.name, r.ratePercent, r.validFrom, r.validTo, r.isStandard, r.status, r.version, r.createdAt, r.updatedAt)
@@ -316,6 +364,7 @@ internal fun show(s: Seller) =
 
 internal fun show(
     i: Invoice,
+    asOf: LocalDate,
     withLines: Boolean = true,
 ) = InvoiceResponse(
     i.id,
@@ -349,6 +398,10 @@ internal fun show(
                 it.taxRateId,
                 it.taxRatePercent,
                 it.lineTotal,
+                it.agreedPrice,
+                it.discountPercent,
+                it.unitPrice?.let { unit -> InvoiceCalculator.lineTotal(it.quantity, unit) - it.lineTotal }
+                    ?: Rounding.money(BigDecimal.ZERO),
             )
         }
     } else {
@@ -367,6 +420,13 @@ internal fun show(
     i.paymentStateAsOf,
     i.creditedTotal.takeUnless { i.isDraft },
     i.creditedTotalAccounting.takeUnless { i.isDraft },
+    i.outstanding,
+    i.sourceModule?.let { InvoiceSourceResponse(it, i.sourceType!!, i.sourceId!!, i.sourceLabel) },
+    i.discountPercent,
+    i.totalLines?.let { sum -> sum + i.vatRows.sumOf { it.discount } },
+    i.instalments.sortedBy { it.dueDate }.map { InstalmentResponse(it.dueDate, it.amount) },
+    i.amountDue(asOf),
+    i.nextDueDate(asOf),
 )
 
 internal fun show(t: InvoiceTotals) =
@@ -375,7 +435,19 @@ internal fun show(t: InvoiceTotals) =
         t.grandTotal,
         t.totalLinesAccounting,
         t.grandTotalAccounting,
-        t.rows.map { VatRowResponse(it.ratePercent, it.base, it.vat, it.total, it.baseAccounting, it.vatAccounting, it.totalAccounting) },
+        t.rows.map {
+            VatRowResponse(
+                it.ratePercent,
+                it.base,
+                it.vat,
+                it.total,
+                it.baseAccounting,
+                it.vatAccounting,
+                it.totalAccounting,
+                it.discount,
+            )
+        },
+        t.totalLines + t.rows.sumOf { it.discount },
     )
 
 internal fun show(
@@ -423,6 +495,7 @@ internal fun show(
                 line.taxRateId,
                 line.taxRatePercent,
                 draft?.lineTotals?.get(index) ?: line.lineTotal,
+                line.discountPercent,
             )
         },
         rows,
@@ -430,5 +503,6 @@ internal fun show(
         n.createdAt,
         n.updatedAt,
         n.confirmedAt,
+        n.discountPercent,
     )
 }

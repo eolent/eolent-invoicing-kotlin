@@ -230,11 +230,16 @@ public class CatalogService(
 
     public fun getSettings(customerCompanyId: UUID): CustomerSetting? = store.findSettings(customerCompanyId)
 
-    /** Sets the group and the invoicing e-mail of a customer; the first call creates the settings (PRD C1). */
+    /**
+     * Sets the group and the invoicing e-mail of a customer; the first call creates the settings (PRD C1). With [terms]
+     * the payment term and the credit limit are set too (CL1, CL2), otherwise they stay as they are; [terms] gets the
+     * stored settings, so that a caller can keep the ones it does not change.
+     */
     public fun setSettings(
         customerCompanyId: UUID,
         groupId: UUID?,
         email: String?,
+        terms: ((CustomerSetting?) -> CustomerTerms)? = null,
         precondition: (CustomerSetting?) -> Unit = {},
     ): CustomerSetting =
         tx { outbox ->
@@ -248,11 +253,17 @@ public class CatalogService(
             }
             val existing = store.findSettings(customerCompanyId)
             precondition(existing)
+            val changed = terms?.invoke(existing)?.also { it.validate() }
             val now = clock.instant()
             val settings = existing ?: CustomerSetting(ids.next(), customerCompanyId, now)
             val before = existing?.let { snap(it) }
             settings.customerGroupId = groupId
             settings.invoicingEmail = address
+            if (changed != null) {
+                settings.paymentTermDays = changed.paymentTermDays
+                settings.creditLimit = changed.creditLimit
+                settings.creditCurrency = changed.creditCurrency
+            }
             settings.updatedAt = now
             settings.version = newVersion()
             if (existing == null) store.add(settings) else store.save(settings)
@@ -535,6 +546,9 @@ public class CatalogService(
                 "customerCompanyId" to s.customerCompanyId,
                 "customerGroupId" to s.customerGroupId,
                 "invoicingEmail" to s.invoicingEmail,
+                "paymentTermDays" to s.paymentTermDays,
+                "creditLimit" to s.creditLimit?.toPlainString(),
+                "creditCurrency" to s.creditCurrency,
                 "createdAt" to s.createdAt,
             )
 

@@ -54,6 +54,15 @@ public class CustomerSetting(
 ) {
     public var customerGroupId: UUID? = null
     public var invoicingEmail: String? = null
+
+    /** The customer's own payment term in days, 0 to 3650 (PRD CL1); null for the seller's. */
+    public var paymentTermDays: Int? = null
+
+    /** The credit limit (PRD CL2), not negative; set together with its currency. A warning only. */
+    public var creditLimit: BigDecimal? = null
+
+    /** The currency of the credit limit, ISO 4217. */
+    public var creditCurrency: String? = null
     public var version: String = ""
     public var updatedAt: Instant = createdAt
 }

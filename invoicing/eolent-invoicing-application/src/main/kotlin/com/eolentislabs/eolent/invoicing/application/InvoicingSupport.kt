@@ -51,7 +51,7 @@ internal object InvoicingTransactions {
     }
 
     // The unique indexes of the migrations that have a message of their own; any other index is the general
-    // "someone else changed the same data".
+    // "someone else changed the same data", `409 Invoicing.Request.Conflict` (PRD X4).
     private val races =
         mapOf(
             "uq_invoicing_seller_company" to ("Invoicing.Seller.AlreadyRegistered" to "companyId"),
@@ -65,7 +65,7 @@ internal object InvoicingTransactions {
 
     fun map(violation: UniqueViolationException): Nothing {
         val name = violation.constraintName.orEmpty().substringAfterLast('.')
-        val (code, field) = races[name] ?: ("Invoicing.Request.Conflict" to null)
+        val (code, field) = races[name] ?: conflict("Invoicing.Request.Conflict")
         Refusals.refuse(code, field)
     }
 }

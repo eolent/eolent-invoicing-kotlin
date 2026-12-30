@@ -74,6 +74,7 @@ class InvoicingDataContractTest
                 "invoicing_print_link",
                 "invoicing_invoice_vat_row",
                 "invoicing_invoice_line",
+                "invoicing_invoice_instalment",
                 "invoicing_invoice",
                 "invoicing_product_price",
                 "invoicing_price_list",

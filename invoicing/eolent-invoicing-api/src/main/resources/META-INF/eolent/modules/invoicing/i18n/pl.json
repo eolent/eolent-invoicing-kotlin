@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "Skorygowano by więcej, niż wynosi łączna kwota faktury.",
   "Invoicing.CreditNote.NotConfirmed.Detail": "Wersji roboczej faktury korygującej nie drukuje się.",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "Korygowana faktura nie została wczytana.",
-  "Invoicing.Legacy.IdUsed.Detail": "Dawny identyfikator należy do dokumentu innego rodzaju."
+  "Invoicing.Legacy.IdUsed.Detail": "Dawny identyfikator należy do dokumentu innego rodzaju.",
+  "Invoicing.Request.Conflict.Detail": "Inne żądanie zmieniło w tej samej chwili te same dane. Nic nie zapisano: wczytaj je ponownie i powtórz.",
+  "Invoicing.Line.PriceDiffers.Detail": "Cena różni się od ceny z cennika. Użyj ceny z cennika albo oznacz cenę jako uzgodnioną.",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "Termin płatności faktury na raty to data ostatniej raty: zmień raty.",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Jedna z rat byłaby wymagalna przed datą wystawienia: najpierw zmień raty.",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Suma rat nie zgadza się z kwotą faktury.",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktura opłacona przy zatwierdzeniu lub za pobraniem nie może mieć rat."
 }

@@ -55,6 +55,8 @@ public data class CreateInvoice(
     val conversionRate: BigDecimal? = null,
     val paymentMethod: String? = null,
     val paidAtConfirmation: Boolean = false,
+    /** The document discount, 0 to 100 percent with at most two decimals (PRD DC2). */
+    val discountPercent: BigDecimal? = null,
 )
 
 public data class CreateLine(
@@ -64,6 +66,16 @@ public data class CreateLine(
     val unitPrice: BigDecimal? = null,
     val lineTotal: BigDecimal? = null,
     val productId: UUID? = null,
+    /** The line discount, 0 to 100 percent with at most two decimals; only on a line with a unit price (PRD DC1). */
+    val discountPercent: BigDecimal? = null,
+)
+
+/** What invoicing keeps about the paying of a customer (PRD CL1, CL2); null for none. */
+public data class CustomerTerms(
+    val paymentTermDays: Int? = null,
+    val creditLimit: BigDecimal? = null,
+    /** The currency of the limit; set together with it. */
+    val creditCurrency: String? = null,
 )
 
 /** A new draft credit note for an invoice (PRD CN1). The totals and the number are not the client's. */
@@ -106,10 +118,14 @@ public object InvoicingRules {
         value: BigDecimal,
         places: Int,
     ): Boolean = value.stripTrailingZeros().scale() <= places
+
+    /** Whether a discount is 0 to 100 percent with at most two decimals (PRD DC1, DC2). */
+    public fun isDiscount(percent: BigDecimal): Boolean = percent.signum() >= 0 && percent <= BigDecimal(100) && decimals(percent, 2)
 }
 
 private const val MAX_TERM_DAYS = 3650
 private const val MAX_CONVERSION_DECIMALS = 6
+private val MAX_CREDIT_LIMIT = BigDecimal("999999999999.99")
 
 internal fun CreateSeller.validate() {
     val v = Violations()
@@ -150,6 +166,7 @@ internal fun CreateInvoice.validate() {
     v.check("paymentTermDays", paymentTermDays == null || paymentTermDays in 0..MAX_TERM_DAYS)
     v.tooLong("printLanguage", printLanguage, 10)
     v.tooLong("note", note, 2000)
+    v.check("discountPercent", discountPercent == null || InvoicingRules.isDiscount(discountPercent))
     v.check("paymentMethod", paymentMethod == null || PaymentMethods.isValid(paymentMethod))
     v.check(
         "conversionRate",
@@ -158,12 +175,29 @@ internal fun CreateInvoice.validate() {
     v.throwIfAny()
 }
 
+internal fun CustomerTerms.validate() {
+    val v = Violations()
+    v.check("paymentTermDays", paymentTermDays == null || paymentTermDays in 0..MAX_TERM_DAYS)
+    v.check(
+        "creditLimit",
+        creditLimit == null ||
+            (creditLimit.signum() >= 0 && creditLimit <= MAX_CREDIT_LIMIT && InvoicingRules.decimals(creditLimit, 2)),
+    )
+    v.check("creditCurrency", creditCurrency == null || InvoicingRules.isCurrency(creditCurrency))
+    v.throwIfAny()
+    // A limit is an amount in a currency: both or neither.
+    if ((creditLimit == null) != (creditCurrency == null)) {
+        Refusals.required(if (creditLimit == null) "creditLimit" else "creditCurrency")
+    }
+}
+
 internal fun CreateLine.validate() {
     val v = Violations()
     v.required("taxRateId", taxRateId)
     if (v.required("narration", narration)) v.tooLong("narration", narration, 1000)
     v.check("quantity", quantity == null || (quantity.signum() != 0 && InvoicingRules.decimals(quantity, 4)))
     v.check("unitPrice", unitPrice == null || InvoicingRules.decimals(unitPrice, 2))
+    v.check("discountPercent", discountPercent == null || InvoicingRules.isDiscount(discountPercent))
     v.check("lineTotal", lineTotal == null || InvoicingRules.decimals(lineTotal, 2))
     v.throwIfAny()
 }
