@@ -35,6 +35,16 @@
       "parent": "Invoicing.Invoices"
     },
     {
+      "name": "Invoicing.Invoices.Send",
+      "displayName": "Send invoices by e-mail",
+      "parent": "Invoicing.Invoices"
+    },
+    {
+      "name": "Invoicing.Invoices.ForgetRecipients",
+      "displayName": "Find and remove the addresses of sent documents",
+      "parent": "Invoicing.Invoices"
+    },
+    {
       "name": "Invoicing.CreditNotes",
       "displayName": "Credit notes"
     },
@@ -61,6 +71,11 @@
     {
       "name": "Invoicing.CreditNotes.Confirm",
       "displayName": "Confirm credit notes (takes a number, final)",
+      "parent": "Invoicing.CreditNotes"
+    },
+    {
+      "name": "Invoicing.CreditNotes.Send",
+      "displayName": "Send credit notes by e-mail",
       "parent": "Invoicing.CreditNotes"
     },
     {
@@ -99,6 +114,16 @@
     }
   ],
   "entities": [
+    {
+      "name": "InvoiceSend",
+      "description": "The trace of one sending of an invoice or credit note by e-mail.",
+      "tenancy": "tenantScoped",
+      "auditing": true,
+      "sensitiveProperties": [
+        "recipients",
+        "replyTo"
+      ]
+    },
     {
       "name": "Invoice",
       "description": "A sales invoice: a draft, or confirmed and final.",
@@ -230,6 +255,15 @@
       "entity": "Invoice"
     },
     {
+      "operationId": "invoicingCreditNotesSend",
+      "method": "POST",
+      "path": "/api/v1/credit-notes/{creditNoteId}/actions/send",
+      "description": "E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply.",
+      "permission": "Invoicing.CreditNotes.Send",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
       "operationId": "invoicingCreditNotesConfirm",
       "method": "POST",
       "path": "/api/v1/credit-notes/{creditNoteId}/confirm",
@@ -261,6 +295,15 @@
       "method": "POST",
       "path": "/api/v1/credit-notes/{creditNoteId}/print-link",
       "description": "A print link of a confirmed credit note: a URL on this API that opens the printable page once, within one minute, without any other credential. A draft is not printed: 409.",
+      "permission": "Invoicing.CreditNotes.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingCreditNotesSendsList",
+      "method": "GET",
+      "path": "/api/v1/credit-notes/{creditNoteId}/sends",
+      "description": "When, by whom and to whom the credit note was sent, as for an invoice.",
       "permission": "Invoicing.CreditNotes.Read",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
@@ -347,6 +390,24 @@
       "entity": "CustomerSetting"
     },
     {
+      "operationId": "invoicingInvoiceSendsList",
+      "method": "GET",
+      "path": "/api/v1/invoice-sends",
+      "description": "The sends of invoices and credit notes to one address: filter[recipient] is required and matches a whole address without regard to case.",
+      "permission": "Invoicing.Invoices.ForgetRecipients",
+      "tenancy": "tenantScoped",
+      "entity": "InvoiceSend"
+    },
+    {
+      "operationId": "invoicingInvoiceSendsForgetRecipients",
+      "method": "POST",
+      "path": "/api/v1/invoice-sends/{sendId}/actions/forget-recipients",
+      "description": "Remove the addresses from the trace of a send; the date, the status and the hash stay. A repeat changes nothing.",
+      "permission": "Invoicing.Invoices.ForgetRecipients",
+      "tenancy": "tenantScoped",
+      "entity": "InvoiceSend"
+    },
+    {
       "operationId": "invoicingInvoicesList",
       "method": "GET",
       "path": "/api/v1/invoices",
@@ -388,6 +449,15 @@
       "path": "/api/v1/invoices/{invoiceId}",
       "description": "Change a draft (JSON Merge Patch). A confirmed invoice is final: 409.",
       "permission": "Invoicing.Invoices.Update",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingInvoicesSend",
+      "method": "POST",
+      "path": "/api/v1/invoices/{invoiceId}/actions/send",
+      "description": "E-mail the confirmed document with its PDF, from the platform's sender, to one to ten recipients (the customer's invoicing e-mail when none are given), with an optional message of at most 2000 characters. The Idempotency-Key header is required. A draft is refused (409); without the mail module the answer is Invoicing.Send.NotAvailable (409), and the refusals of the PDF apply.",
+      "permission": "Invoicing.Invoices.Send",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
     },
@@ -495,6 +565,15 @@
       "method": "POST",
       "path": "/api/v1/invoices/{invoiceId}/print-link",
       "description": "A print link: a URL on this API that opens the printable page of a confirmed invoice once, within one minute, without any other credential. A draft is not printed: 409.",
+      "permission": "Invoicing.Invoices.Read",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingInvoicesSendsList",
+      "method": "GET",
+      "path": "/api/v1/invoices/{invoiceId}/sends",
+      "description": "When, by whom and to whom the invoice was sent, newest first, with the SHA-256 of the file and the status queued, sent or failed.",
       "permission": "Invoicing.Invoices.Read",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
@@ -851,6 +930,16 @@
   ],
   "events": [
     {
+      "name": "mail.message.sent",
+      "direction": "subscribes",
+      "description": "Consumed by this module, which marks a send as sent. The mail module is optional."
+    },
+    {
+      "name": "mail.message.failed",
+      "direction": "subscribes",
+      "description": "Consumed by this module, which marks a send as failed with its reason."
+    },
+    {
       "name": "invoicing.invoice.created",
       "direction": "publishes",
       "entity": "Invoice",
@@ -926,6 +1015,11 @@
     {
       "name": "parties",
       "versionRange": ">=0.2.0-alpha.1 <0.3.0"
+    },
+    {
+      "name": "mail",
+      "versionRange": ">=0.2.0-alpha.13 <0.3.0",
+      "optional": true
     }
   ],
   "localization": {

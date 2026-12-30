@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Die Raten ergeben zusammen nicht den Gesamtbetrag der Rechnung.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Eine bei der Bestätigung bezahlte oder per Nachnahme zahlbare Rechnung kann keine Raten haben.",
   "Invoicing.Pdf.NotAvailable.Detail": "Diese Anwendung kann kein PDF erstellen: Das PDF-Paket ist nicht installiert.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Keine konfigurierte Schriftart enthält ein Zeichen des Belegs ({character}). Der Installation kann eine Schriftdatei hinzugefügt werden, die es enthält."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Keine konfigurierte Schriftart enthält ein Zeichen des Belegs ({character}). Der Installation kann eine Schriftdatei hinzugefügt werden, die es enthält.",
+  "Invoicing.Send.NotAvailable.Detail": "Der E-Mail-Versand ist nicht verfügbar: Das Mail-Modul ist nicht installiert.",
+  "Invoicing.Send.NoRecipient.Detail": "Geben Sie einen Empfänger an: Der Kunde hat keine E-Mail-Adresse für Rechnungen.",
+  "Invoicing.Send.FileTooLarge.Detail": "Die Datei ist für den Versand per E-Mail zu groß."
 }

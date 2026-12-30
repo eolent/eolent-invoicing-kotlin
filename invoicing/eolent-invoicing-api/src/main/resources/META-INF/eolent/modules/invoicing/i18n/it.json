@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La somma delle rate non corrisponde al totale della fattura.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Una fattura pagata alla conferma o in contrassegno non può avere rate.",
   "Invoicing.Pdf.NotAvailable.Detail": "Questa applicazione non può creare un PDF: il pacchetto PDF non è installato.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Nessun carattere tipografico configurato contiene un carattere del documento ({character}). All'installazione si può aggiungere un file di font che lo contiene."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Nessun carattere tipografico configurato contiene un carattere del documento ({character}). All'installazione si può aggiungere un file di font che lo contiene.",
+  "Invoicing.Send.NotAvailable.Detail": "L’invio per e-mail non è disponibile: il modulo di posta non è installato.",
+  "Invoicing.Send.NoRecipient.Detail": "Indica un destinatario: il cliente non ha un’e-mail di fatturazione.",
+  "Invoicing.Send.FileTooLarge.Detail": "Il file è troppo grande per essere inviato per e-mail."
 }

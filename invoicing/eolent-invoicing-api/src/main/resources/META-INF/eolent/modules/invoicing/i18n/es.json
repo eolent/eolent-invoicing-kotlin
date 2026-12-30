@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La suma de los plazos no coincide con el total de la factura.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Una factura pagada al confirmarse o contra reembolso no puede tener plazos.",
   "Invoicing.Pdf.NotAvailable.Detail": "Esta aplicación no puede crear un PDF: el paquete PDF no está instalado.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Ninguna fuente configurada tiene un carácter del documento ({character}). Se puede añadir a la instalación un archivo de fuente que lo tenga."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Ninguna fuente configurada tiene un carácter del documento ({character}). Se puede añadir a la instalación un archivo de fuente que lo tenga.",
+  "Invoicing.Send.NotAvailable.Detail": "El envío por correo no está disponible: el módulo de correo no está instalado.",
+  "Invoicing.Send.NoRecipient.Detail": "Indique un destinatario: el cliente no tiene correo de facturación.",
+  "Invoicing.Send.FileTooLarge.Detail": "El archivo es demasiado grande para enviarlo por correo."
 }

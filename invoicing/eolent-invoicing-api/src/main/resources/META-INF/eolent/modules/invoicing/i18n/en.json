@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "The instalments do not add up to the total of the invoice.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "An invoice paid at confirmation or cash on delivery cannot have instalments.",
   "Invoicing.Pdf.NotAvailable.Detail": "This application cannot make a PDF: the PDF package is not installed.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "No configured font has a character of the document ({character}). A font file that has it can be added to the deployment."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "No configured font has a character of the document ({character}). A font file that has it can be added to the deployment.",
+  "Invoicing.Send.NotAvailable.Detail": "Sending e-mail is not available: the mail module is not installed.",
+  "Invoicing.Send.NoRecipient.Detail": "Give a recipient: the customer has no invoicing e-mail.",
+  "Invoicing.Send.FileTooLarge.Detail": "The file is too large to send by e-mail."
 }

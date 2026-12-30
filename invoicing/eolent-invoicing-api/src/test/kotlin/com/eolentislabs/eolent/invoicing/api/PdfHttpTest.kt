@@ -35,17 +35,22 @@ internal class PdfShop(
         status: Int = 201,
     ): Answer = answer.also { assertEquals(status, it.status, "${it.body}") }
 
-    private fun company(name: String) =
-        ok(admin.post("/api/v1/companies", mapOf("name" to name, "kind" to "legalEntity", "country" to "CZ"))).id()
+    private fun company(
+        name: String,
+        email: String? = null,
+    ) = ok(admin.post("/api/v1/companies", mapOf("name" to name, "kind" to "legalEntity", "country" to "CZ", "email" to email))).id()
 
     // Numbers of their own: the tests share one database, and another test searches its invoices by number.
-    fun seller(format: String = "PDF{yyyy}{counter:0000}"): String {
+    fun seller(
+        format: String = "PDF{yyyy}{counter:0000}",
+        email: String? = null,
+    ): String {
         val seller =
             ok(
                 admin.post(
                     "/api/v1/sellers",
                     mapOf(
-                        "companyId" to company("Dodavatel Žluťoučký s.r.o. ${UUID.randomUUID()}"),
+                        "companyId" to company("Dodavatel Žluťoučký s.r.o. ${UUID.randomUUID()}", email),
                         "defaultCurrency" to "CZK",
                         "defaultPrintLanguage" to "cs",
                     ),

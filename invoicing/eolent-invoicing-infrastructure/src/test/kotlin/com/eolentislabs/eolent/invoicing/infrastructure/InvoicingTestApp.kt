@@ -121,7 +121,7 @@ class InvoicingServices(
     val clock: Clock = Clock.systemUTC(),
 ) {
     val rates = TaxRateService(stores.taxRates, unit, ids, clock)
-    val catalog = CatalogService(stores.catalog, companies, unit, ids, clock)
+    val catalog = CatalogService(stores.catalog, companies, unit, ids, clock, stores.sends)
     val sellers = SellerService(stores.sellers, stores.invoices, companies, unit, ids, clock)
     val invoices = InvoiceService(stores.invoices, stores.sellers, stores.taxRates, companies, sequences, catalog, unit, ids, clock)
     val creditNotes = CreditNoteService(stores.invoices, stores.sellers, sequences, unit, ids, clock)

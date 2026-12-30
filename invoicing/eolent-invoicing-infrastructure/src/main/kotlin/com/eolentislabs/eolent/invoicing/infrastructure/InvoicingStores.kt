@@ -1,6 +1,7 @@
 package com.eolentislabs.eolent.invoicing.infrastructure
 
 import com.eolentislabs.eolent.invoicing.application.CatalogStore
+import com.eolentislabs.eolent.invoicing.application.InvoiceSendStore
 import com.eolentislabs.eolent.invoicing.application.InvoiceStore
 import com.eolentislabs.eolent.invoicing.application.PrintLinkStore
 import com.eolentislabs.eolent.invoicing.application.SellerStore
@@ -19,4 +20,5 @@ public class InvoicingStores(
     public val catalog: CatalogStore = JpaCatalogStore(em)
     public val invoices: InvoiceStore = JpaInvoiceStore(em)
     public val printLinks: PrintLinkStore = JpaPrintLinkStore(em)
+    public val sends: InvoiceSendStore = JpaInvoiceSendStore(em)
 }

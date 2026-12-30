@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Suma rat nie zgadza się z kwotą faktury.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktura opłacona przy zatwierdzeniu lub za pobraniem nie może mieć rat.",
   "Invoicing.Pdf.NotAvailable.Detail": "Ta aplikacja nie może utworzyć pliku PDF: pakiet PDF nie jest zainstalowany.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Żadna skonfigurowana czcionka nie ma znaku występującego w dokumencie ({character}). Do wdrożenia można dodać plik czcionki, która go ma."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Żadna skonfigurowana czcionka nie ma znaku występującego w dokumencie ({character}). Do wdrożenia można dodać plik czcionki, która go ma.",
+  "Invoicing.Send.NotAvailable.Detail": "Wysyłanie e-mailem nie jest dostępne: moduł poczty nie jest zainstalowany.",
+  "Invoicing.Send.NoRecipient.Detail": "Podaj odbiorcę: klient nie ma adresu e-mail do faktur.",
+  "Invoicing.Send.FileTooLarge.Detail": "Plik jest zbyt duży, aby wysłać go e-mailem."
 }

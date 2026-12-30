@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "分割払いの合計が請求書の合計金額と一致しません。",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "確定時に支払済み、または代金引換の請求書は分割払いにできません。",
   "Invoicing.Pdf.NotAvailable.Detail": "このアプリケーションでは PDF を作成できません。PDF パッケージがインストールされていません。",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "設定されたフォントに、文書内の文字（{character}）がありません。その文字を含むフォントファイルを環境に追加できます。"
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "設定されたフォントに、文書内の文字（{character}）がありません。その文字を含むフォントファイルを環境に追加できます。",
+  "Invoicing.Send.NotAvailable.Detail": "メール送信は利用できません。メールモジュールがインストールされていません。",
+  "Invoicing.Send.NoRecipient.Detail": "宛先を指定してください。顧客に請求用メールアドレスがありません。",
+  "Invoicing.Send.FileTooLarge.Detail": "ファイルが大きすぎるため、メールで送信できません。"
 }

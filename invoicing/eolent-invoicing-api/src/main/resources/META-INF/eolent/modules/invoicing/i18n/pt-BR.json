@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "A soma das parcelas não corresponde ao total da fatura.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Uma fatura paga na confirmação ou contra entrega não pode ter parcelas.",
   "Invoicing.Pdf.NotAvailable.Detail": "Este aplicativo não pode gerar um PDF: o pacote de PDF não está instalado.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Nenhuma fonte configurada tem um caractere do documento ({character}). É possível adicionar à implantação um arquivo de fonte que o tenha."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Nenhuma fonte configurada tem um caractere do documento ({character}). É possível adicionar à implantação um arquivo de fonte que o tenha.",
+  "Invoicing.Send.NotAvailable.Detail": "O envio por e-mail não está disponível: o módulo de e-mail não está instalado.",
+  "Invoicing.Send.NoRecipient.Detail": "Informe um destinatário: o cliente não tem e-mail de faturamento.",
+  "Invoicing.Send.FileTooLarge.Detail": "O arquivo é grande demais para ser enviado por e-mail."
 }

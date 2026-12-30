@@ -34,6 +34,7 @@ public class CatalogService(
     private val unit: UnitOfWork,
     private val ids: IdGenerator,
     private val clock: Clock,
+    private val sends: InvoiceSendStore,
     audit: AuditTrail? = null,
 ) {
     private val audit = InvoicingAudit(audit)
@@ -280,9 +281,13 @@ public class CatalogService(
             settings
         }
 
-    /** Removes the invoicing e-mail of an erased company and keeps its group (PRD C1); nothing to do is not an error. */
+    /**
+     * Removes the invoicing e-mail of an erased company and the addresses its documents were sent to, and keeps its group
+     * (PRD C1, PD5); nothing to do is not an error.
+     */
     public fun eraseCustomer(customerCompanyId: UUID) {
         tx { outbox ->
+            sends.forgetRecipientsOfCustomer(customerCompanyId)
             val settings = store.findSettings(customerCompanyId)
             if (settings?.invoicingEmail != null) {
                 val before = snap(settings)

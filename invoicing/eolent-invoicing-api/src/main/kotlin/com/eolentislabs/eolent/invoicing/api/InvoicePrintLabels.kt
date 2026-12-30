@@ -11,6 +11,7 @@ package com.eolentislabs.eolent.invoicing.api
  * and changes the column "Invoice print" of `docs/languages.md` of the hub from *held* to *reviewed*; the CI of this
  * repository compares the list with that column.
  */
+@Suppress("LargeClass") // Tables of words, one per language, and nothing else to split.
 internal object InvoicePrintLabels {
     /**
      * The languages whose table has been read and that print in their own words; every other language prints in
@@ -55,6 +56,10 @@ internal object InvoicePrintLabels {
         mapOf(
             "en" to
                 mapOf(
+                    "mail.subject" to "Invoice {number} from {seller}",
+                    "mail.text" to "Please find attached invoice {number} from {seller}.",
+                    "mail.creditNote.subject" to "Credit note {number} from {seller}",
+                    "mail.creditNote.text" to "Please find attached credit note {number} from {seller}.",
                     "title" to "Invoice",
                     "seller" to "Seller",
                     "customer" to "Customer",
@@ -101,6 +106,10 @@ internal object InvoicePrintLabels {
                 ),
             "cs" to
                 mapOf(
+                    "mail.subject" to "Faktura {number} od {seller}",
+                    "mail.text" to "V příloze posíláme fakturu {number} od {seller}.",
+                    "mail.creditNote.subject" to "Opravný daňový doklad {number} od {seller}",
+                    "mail.creditNote.text" to "V příloze posíláme opravný daňový doklad {number} od {seller}.",
                     "title" to "Faktura",
                     "seller" to "Dodavatel",
                     "customer" to "Odběratel",
@@ -147,6 +156,10 @@ internal object InvoicePrintLabels {
                 ),
             "de" to
                 mapOf(
+                    "mail.subject" to "Rechnung {number} von {seller}",
+                    "mail.text" to "Im Anhang finden Sie die Rechnung {number} von {seller}.",
+                    "mail.creditNote.subject" to "Gutschrift {number} von {seller}",
+                    "mail.creditNote.text" to "Im Anhang finden Sie die Gutschrift {number} von {seller}.",
                     "title" to "Rechnung",
                     "seller" to "Verkäufer",
                     "customer" to "Kunde",
@@ -193,6 +206,10 @@ internal object InvoicePrintLabels {
                 ),
             "es" to
                 mapOf(
+                    "mail.subject" to "Factura {number} de {seller}",
+                    "mail.text" to "Adjuntamos la factura {number} de {seller}.",
+                    "mail.creditNote.subject" to "Factura rectificativa {number} de {seller}",
+                    "mail.creditNote.text" to "Adjuntamos la factura rectificativa {number} de {seller}.",
                     "title" to "Factura",
                     "seller" to "Vendedor",
                     "customer" to "Cliente",
@@ -239,6 +256,10 @@ internal object InvoicePrintLabels {
                 ),
             "fr" to
                 mapOf(
+                    "mail.subject" to "Facture {number} de {seller}",
+                    "mail.text" to "Veuillez trouver ci-joint la facture {number} de {seller}.",
+                    "mail.creditNote.subject" to "Avoir {number} de {seller}",
+                    "mail.creditNote.text" to "Veuillez trouver ci-joint l’avoir {number} de {seller}.",
                     "title" to "Facture",
                     "seller" to "Vendeur",
                     "customer" to "Client",
@@ -285,6 +306,10 @@ internal object InvoicePrintLabels {
                 ),
             "it" to
                 mapOf(
+                    "mail.subject" to "Fattura {number} da {seller}",
+                    "mail.text" to "In allegato trovate la fattura {number} di {seller}.",
+                    "mail.creditNote.subject" to "Nota di credito {number} da {seller}",
+                    "mail.creditNote.text" to "In allegato trovate la nota di credito {number} di {seller}.",
                     "title" to "Fattura",
                     "seller" to "Venditore",
                     "customer" to "Cliente",
@@ -331,6 +356,10 @@ internal object InvoicePrintLabels {
                 ),
             "pt-BR" to
                 mapOf(
+                    "mail.subject" to "Fatura {number} de {seller}",
+                    "mail.text" to "Segue em anexo a fatura {number} de {seller}.",
+                    "mail.creditNote.subject" to "Nota de crédito {number} de {seller}",
+                    "mail.creditNote.text" to "Segue em anexo a nota de crédito {number} de {seller}.",
                     "title" to "Fatura",
                     "seller" to "Vendedor",
                     "customer" to "Cliente",
@@ -377,6 +406,10 @@ internal object InvoicePrintLabels {
                 ),
             "pl" to
                 mapOf(
+                    "mail.subject" to "Faktura {number} od {seller}",
+                    "mail.text" to "W załączniku przesyłamy fakturę {number} od {seller}.",
+                    "mail.creditNote.subject" to "Faktura korygująca {number} od {seller}",
+                    "mail.creditNote.text" to "W załączniku przesyłamy fakturę korygującą {number} od {seller}.",
                     "title" to "Faktura",
                     "seller" to "Sprzedawca",
                     "customer" to "Nabywca",
@@ -423,6 +456,10 @@ internal object InvoicePrintLabels {
                 ),
             "nl" to
                 mapOf(
+                    "mail.subject" to "Factuur {number} van {seller}",
+                    "mail.text" to "In de bijlage vindt u factuur {number} van {seller}.",
+                    "mail.creditNote.subject" to "Creditnota {number} van {seller}",
+                    "mail.creditNote.text" to "In de bijlage vindt u creditnota {number} van {seller}.",
                     "title" to "Factuur",
                     "seller" to "Verkoper",
                     "customer" to "Klant",
@@ -469,6 +506,10 @@ internal object InvoicePrintLabels {
                 ),
             "sk" to
                 mapOf(
+                    "mail.subject" to "Faktúra {number} od {seller}",
+                    "mail.text" to "V prílohe posielame faktúru {number} od {seller}.",
+                    "mail.creditNote.subject" to "Opravný daňový doklad {number} od {seller}",
+                    "mail.creditNote.text" to "V prílohe posielame opravný daňový doklad {number} od {seller}.",
                     "title" to "Faktúra",
                     "seller" to "Predávajúci",
                     "customer" to "Odberateľ",
@@ -515,6 +556,10 @@ internal object InvoicePrintLabels {
                 ),
             "ja" to
                 mapOf(
+                    "mail.subject" to "{seller} 請求書 {number}",
+                    "mail.text" to "{seller} の請求書 {number} を添付いたします。",
+                    "mail.creditNote.subject" to "{seller} 訂正請求書 {number}",
+                    "mail.creditNote.text" to "{seller} の訂正請求書 {number} を添付いたします。",
                     "title" to "請求書",
                     "seller" to "販売者",
                     "customer" to "顧客",
@@ -561,6 +606,10 @@ internal object InvoicePrintLabels {
                 ),
             "zh-Hans" to
                 mapOf(
+                    "mail.subject" to "{seller} 的发票 {number}",
+                    "mail.text" to "随信附上 {seller} 的发票 {number}。",
+                    "mail.creditNote.subject" to "{seller} 的贷项通知单 {number}",
+                    "mail.creditNote.text" to "随信附上 {seller} 的贷项通知单 {number}。",
                     "title" to "发票",
                     "seller" to "卖方",
                     "customer" to "客户",

@@ -4,6 +4,7 @@ import com.eolentislabs.eolent.invoicing.application.CatalogStore
 import com.eolentislabs.eolent.invoicing.application.CreditFigures
 import com.eolentislabs.eolent.invoicing.application.InvoiceFilter
 import com.eolentislabs.eolent.invoicing.application.InvoiceOrder
+import com.eolentislabs.eolent.invoicing.application.InvoiceSendStore
 import com.eolentislabs.eolent.invoicing.application.InvoiceStore
 import com.eolentislabs.eolent.invoicing.application.ListPosition
 import com.eolentislabs.eolent.invoicing.application.Page
@@ -17,6 +18,7 @@ import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceInstalment
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
+import com.eolentislabs.eolent.invoicing.domain.InvoiceSend
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
 import com.eolentislabs.eolent.invoicing.domain.InvoiceVatRow
 import com.eolentislabs.eolent.invoicing.domain.MasterStatuses
@@ -1225,6 +1227,109 @@ internal class JpaInvoiceStore(
             i.instalments += instalment
         }
         return i
+    }
+}
+
+internal class JpaInvoiceSendStore(
+    private val em: EntityManager,
+) : InvoiceSendStore {
+    override fun add(send: InvoiceSend) {
+        em.persist(
+            InvoiceSendRow(
+                send.id,
+                send.invoiceId,
+                send.recipients?.joinToString("\n", "\n", "\n"),
+                send.replyTo,
+                send.pdfSha256,
+                send.status,
+                send.failureReason,
+                send.sentBy,
+                send.createdAt,
+            ),
+        )
+    }
+
+    override fun find(id: UUID): InvoiceSend? =
+        em.one("select r from InvoiceSendRow r where r.id = :id", InvoiceSendRow::class.java, "id" to id)?.let(::toDomain)
+
+    override fun setOutcome(
+        id: UUID,
+        status: String,
+        failureReason: String?,
+    ) {
+        em
+            .createQuery("update InvoiceSendRow r set r.status = :status, r.failureReason = :reason where r.id = :id")
+            .setParameter("status", status)
+            .setParameter("reason", failureReason)
+            .setParameter("id", id)
+            .executeUpdate()
+    }
+
+    override fun forgetRecipients(id: UUID) {
+        em.createQuery("update InvoiceSendRow r set r.recipients = null where r.id = :id").setParameter("id", id).executeUpdate()
+    }
+
+    override fun forgetRecipientsOfCustomer(customerCompanyId: UUID) {
+        em
+            .createQuery(
+                "update InvoiceSendRow r set r.recipients = null where r.recipients is not null and r.invoiceId in " +
+                    "(select i.id from InvoiceRow i where i.customerCompanyId = :customer)",
+            ).setParameter("customer", customerCompanyId)
+            .executeUpdate()
+    }
+
+    override fun listOfInvoice(
+        invoiceId: UUID,
+        limit: Int,
+        after: ListPosition?,
+    ): Page<InvoiceSend> = page("r.invoiceId = :invoice", "invoice" to invoiceId, limit, after)
+
+    override fun listByRecipient(
+        address: String,
+        limit: Int,
+        after: ListPosition?,
+    ): Page<InvoiceSend> = page(HOLDS, "address" to whole(address), limit, after)
+
+    private fun whole(address: String) = "\n${address.lowercase()}\n"
+
+    private fun page(
+        condition: String,
+        parameter: Pair<String, Any>,
+        limit: Int,
+        after: ListPosition?,
+    ): Page<InvoiceSend> {
+        val values = mutableListOf<Pair<String, Any?>>(parameter)
+        var where = condition
+        if (after != null) {
+            where += " and (r.createdAt < :afterKey or (r.createdAt = :afterKey and r.id < :afterId))"
+            values += "afterKey" to after.createdAt
+            values += "afterId" to after.id
+        }
+        val rows =
+            em.query(
+                "select r from InvoiceSendRow r where $where order by r.createdAt desc, r.id desc",
+                InvoiceSendRow::class.java,
+                *values.toTypedArray(),
+                limit = limit + 1,
+            )
+        return Page(rows.take(limit).map(::toDomain), rows.size > limit)
+    }
+
+    private fun toDomain(row: InvoiceSendRow) =
+        InvoiceSend(
+            id = row.id,
+            invoiceId = row.invoiceId,
+            pdfSha256 = row.pdfSha256,
+            sentBy = row.sentBy,
+            createdAt = row.createdAt,
+            recipients = row.recipients?.split('\n')?.filter { it.isNotEmpty() },
+            replyTo = row.replyTo,
+            status = row.status,
+            failureReason = row.failureReason,
+        )
+
+    private companion object {
+        const val HOLDS = "locate(:address, lower(r.recipients)) > 0"
     }
 }
 

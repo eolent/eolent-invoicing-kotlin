@@ -134,13 +134,14 @@ class PdfParityTest {
             }
             // The two documents together show every word the print pages have, so no part of either page is left out of
             // the comparison. Not here: the other payment methods (a document has one) and "number", a label that neither
-            // the page nor the PDF uses.
+            // the page nor the PDF uses, and the words of the e-mail ("mail.").
             val shown = documents.flatMap { documentWords(InvoicePdfContent.of(it)) }.joinToString(" ")
             val unused =
                 InvoicePrintLabels.tables
                     .getValue(language)
                     .filter { (key, value) ->
-                        key != "number" && !key.startsWith("method.") && words(value).joinToString(" ") !in shown
+                        key != "number" && !key.startsWith("method.") && !key.startsWith("mail.") &&
+                            words(value).joinToString(" ") !in shown
                     }.keys
             assertEquals(emptySet(), unused, language)
         }
