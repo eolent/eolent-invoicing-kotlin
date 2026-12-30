@@ -33,6 +33,12 @@ object InvoicingDatabase {
         db.also { it.start() }
     }
 
+    val isMySql: Boolean get() = image.startsWith("mysql:")
+
+    val username: String get() = container.username
+
+    val password: String get() = container.password
+
     fun register(registry: DynamicPropertyRegistry) {
         registry.add("spring.datasource.url") { container.jdbcUrl }
         registry.add("spring.datasource.username") { container.username }

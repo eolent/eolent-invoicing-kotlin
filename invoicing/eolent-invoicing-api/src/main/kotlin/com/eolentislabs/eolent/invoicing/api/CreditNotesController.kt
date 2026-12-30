@@ -33,6 +33,7 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody as SwaggerRequestBod
 public class CreditNotesController(
     private val creditNotes: CreditNoteService,
     private val cursors: ListCursors,
+    private val pdfs: DocumentPdfs,
 ) {
     @PostMapping("/api/v1/invoices/{invoiceId}/credit-notes")
     @EolentOperation("invoicingCreditNotesCreate", idempotent = true)
@@ -127,7 +128,12 @@ public class CreditNotesController(
         @PathVariable creditNoteId: String,
         request: HttpServletRequest,
         response: HttpServletResponse,
-    ): CreditNoteResponse = shown(creditNotes.confirm(id(creditNoteId)) { request.requireIfMatch(it.version) }, response)
+    ): CreditNoteResponse {
+        val note = creditNotes.confirm(id(creditNoteId)) { request.requireIfMatch(it.version) }
+        // After the confirmation committed: a file that cannot be stored does not undo it (PRD IS3).
+        pdfs.storeIssued(note)
+        return shown(note, response)
+    }
 
     // A draft is shown with what a confirmation now would store (CN10).
     private fun shown(

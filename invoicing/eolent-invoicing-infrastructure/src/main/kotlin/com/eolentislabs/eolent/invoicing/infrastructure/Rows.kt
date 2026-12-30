@@ -320,6 +320,19 @@ internal open class InvoiceSendRow(
     @field:Column(name = "created_at", nullable = false) open var createdAt: Instant = Instant.EPOCH,
 ) : TenantScopedEntity()
 
+/** The stored PDF of a document; the key in the database is the tenant and the document. */
+@Entity
+@Table(name = "invoicing_issued_file")
+internal open class IssuedFileRow(
+    @field:Id
+    @field:Column(name = "document_id")
+    open var documentId: UUID = UUID(0, 0),
+    @field:Column(name = "file_id", nullable = false) open var fileId: UUID = UUID(0, 0),
+    @field:Column(nullable = false, length = 32) open var sha256: ByteArray = ByteArray(0),
+    @field:Column(nullable = false, length = 20) open var origin: String = "",
+    @field:Column(name = "created_at", nullable = false) open var createdAt: Instant = Instant.EPOCH,
+) : TenantScopedEntity()
+
 /** The print link row: tenant column set by the store, no tenant filter, so the hash alone finds it (ERD section 5). */
 @Entity
 @Table(name = "invoicing_print_link")

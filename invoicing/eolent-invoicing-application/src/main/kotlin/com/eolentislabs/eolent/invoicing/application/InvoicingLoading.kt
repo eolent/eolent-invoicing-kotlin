@@ -192,6 +192,10 @@ public class InvoicingLoading(
                 request.paymentMethod?.takeIf { it.isNotBlank() } ?: owner.defaultPaymentMethod,
                 old.instalments,
                 request.discountPercent ?: BigDecimal.ZERO,
+                request.bankName,
+                request.bankIban,
+                request.bankSwift,
+                request.bankAccountNumber,
             ),
         )
     }

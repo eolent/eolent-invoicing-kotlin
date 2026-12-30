@@ -45,6 +45,7 @@ public class MigrationService(
     private val unit: UnitOfWork,
     private val ids: IdGenerator,
     private val clock: Clock,
+    private val copies: DocumentCopies,
 ) : InvoicingMigration {
     override fun resolveInvoice(legacyId: String): UUID? {
         guard.require()
@@ -150,6 +151,7 @@ public class MigrationService(
         note.snapshot = InvoiceSnapshots.printed(invoice.snapshot!!, old.printedSeller, old.printedCustomer)
         note.version = newVersion()
         addStored(note, old.lines, old.vatRows, now)
+        note.snapshot = copies.complete(note.snapshot!!, note, invoice)
         invoices.add(note)
 
         invoice.creditedTotal = invoice.creditedTotal.add(old.grandTotal)
@@ -295,17 +297,19 @@ public class MigrationService(
         loaded.legacyNumber = true
         loaded.legacyId = legacyId
         loaded.snapshotSource = SnapshotSources.MIGRATION
-        loaded.snapshot =
+        // The account the old system printed, never one of today (PRD IS5).
+        val parties =
             InvoiceSnapshots.write(
                 InvoiceSnapshots.party(sellerParty, invoice.printedSeller),
                 InvoiceSnapshots.party(customer, invoice.printedCustomer),
-                null,
+                InvoiceSnapshots.bank(invoice.bankName, invoice.bankIban, invoice.bankSwift, invoice.bankAccountNumber),
             )
         loaded.paymentMethod = invoice.paymentMethod ?: PaymentMethods.BANK_TRANSFER
         loaded.note = invoice.note
         loaded.discountPercent = invoice.discountPercent
         loaded.version = newVersion()
         addStored(loaded, invoice.lines, invoice.vatRows, now)
+        loaded.snapshot = copies.complete(parties, loaded)
         for (instalment in instalments) {
             val added = InvoiceInstalment(ids.next(), loaded.id)
             added.dueDate = instalment.dueDate

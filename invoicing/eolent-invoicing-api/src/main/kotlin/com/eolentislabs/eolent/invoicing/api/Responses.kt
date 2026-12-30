@@ -187,6 +187,8 @@ public data class InvoiceResponse(
     /** Of an invoice in instalments: what is due on the day `asOf` or earlier and not paid. */
     val amountDue: BigDecimal?,
     val nextDueDate: LocalDate?,
+    /** What a confirmed invoice keeps of its own (PRD IS2); null for a draft. */
+    val snapshot: SnapshotResponse?,
 )
 
 /** A line of a credit note: quantity and total are signed differences; `invoiceLineId` is set when it was credited by line. */
@@ -239,6 +241,8 @@ public data class CreditNoteResponse(
     val updatedAt: Instant,
     val confirmedAt: Instant?,
     val discountPercent: BigDecimal,
+    /** What a confirmed credit note keeps of its own (PRD IS2); null for a draft. */
+    val snapshot: SnapshotResponse?,
 )
 
 /** What a preview answers: the totals and the VAT rows, saved nowhere. */
@@ -427,6 +431,7 @@ internal fun show(
     i.instalments.sortedBy { it.dueDate }.map { InstalmentResponse(it.dueDate, it.amount) },
     i.amountDue(asOf),
     i.nextDueDate(asOf),
+    snapshotResponse(i.snapshot, withLines),
 )
 
 internal fun show(t: InvoiceTotals) =
@@ -504,5 +509,6 @@ internal fun show(
         n.updatedAt,
         n.confirmedAt,
         n.discountPercent,
+        snapshotResponse(n.snapshot, withLines),
     )
 }

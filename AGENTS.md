@@ -34,6 +34,10 @@ Layer rules (checked by `ArchitectureTest`): the domain and the contracts import
 
 `InvoicePdfContent` (api) says what a PDF holds, `InvoicePrint` what the page holds: a fact added to one is added to the other, and `PdfParityTest` fails otherwise. `eolent-invoicing-pdf` only lays out a `PrintedDocument` of the contracts; it is optional, and no other artifact depends on it (`ArchitectureTest`). It shapes nothing and uses no font but its own and the deployment's. A new version of PDFBox means reading the notices of its jars again (`invoicing/eolent-invoicing-pdf/THIRD-PARTY-NOTICES.md`, hub ADR 0005).
 
+## Issued documents (PRD IS1 to IS6, hub ADR 0057)
+
+The `snapshot` of a confirmed document holds everything it is printed with (`DocumentCopies`); print, PDF, e-mail and responses read it and never today's records. A new fact on the page goes into the snapshot first. `snapshot.layout` names the print layout: `LayoutGoldenTest` holds layout 1, and a change of what the page shows is a new layout version beside the old one, not an edit of the golden file. The stored PDF (`IssuedFiles`, owner `Invoicing.IssuedFile`, table `invoicing_issued_file`) is written after the confirmation has committed and never replaced; no endpoint may expose its owner. The upgrade (`IssuedDocumentService`) only adds what is missing.
+
 ## Credit notes (PRD CN1 to CN12, hub ADR 0042)
 
 A credit note is a row of the invoice table (`Invoice.documentType`), with `correctsInvoiceId`, a `reason` and lines that may name a line of the invoice (`correctsLineId`). It has its own service (`CreditNoteService`), controller, permissions, events, number series and lookup (`CreditNoteLookup`). The arithmetic (limits, the rounding remainder, signs) is all in `CreditNoteCalculator`, which is pure.

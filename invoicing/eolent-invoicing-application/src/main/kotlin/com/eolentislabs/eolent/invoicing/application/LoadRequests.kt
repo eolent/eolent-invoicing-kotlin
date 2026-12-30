@@ -63,6 +63,9 @@ public data class LoadProduct(
  * document is marked). [instalments], of an invoice only, is such an array too, each with `dueDate` and `amount`. A VAT
  * row has `ratePercent`, `base`, `vat` and may have `baseAccounting` and `vatAccounting`.
  *
+ * `bankName`, `bankIban`, `bankSwift` and `bankAccountNumber` are the account an invoice asked to be paid to; without
+ * them it has none, and no account of today is taken.
+ *
  * The `seller…` and `customer…` fields are the party as the old system printed it: with a name they are shown exactly,
  * without one the party of today is taken and an invoice is marked. [paymentsKnown] says whether the old system says
  * what was paid of this invoice; without it the mapping says so by having payments or not. An invoice that nothing is
@@ -112,4 +115,8 @@ public data class LoadInvoice(
     val customerPostalCode: String? = null,
     val instalments: String? = null,
     val discountPercent: BigDecimal? = null,
+    val bankName: String? = null,
+    val bankIban: String? = null,
+    val bankSwift: String? = null,
+    val bankAccountNumber: String? = null,
 )

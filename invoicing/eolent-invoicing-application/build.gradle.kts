@@ -8,4 +8,6 @@ dependencies {
     api(libs.eolent.kernel)
     // Parties is used only through its contracts (hub ADR 0009).
     api(libs.eolent.parties.contracts)
+    // The stored PDF of documents (PRD IS3): the files module is used only through its contracts; the application adds it.
+    api(libs.eolent.files.contracts)
 }

@@ -27,13 +27,13 @@ internal object InvoicePrint {
      */
     fun render(invoice: Invoice): String {
         val snapshot = json.readTree(checkNotNull(invoice.snapshot) { "Only a confirmed invoice is printed." })
-        val (code, t) = InvoicePrintLabels.forTag(invoice.printLanguage)
+        val (code, t) = InvoicePrintLabels.forTag(printLanguage(snapshot, invoice))
         return StringBuilder()
             .also { page ->
                 head(page, invoice, code, t, snapshot)
                 lines(page, invoice, t)
                 vatTable(page, invoice, t) { listOf(it.base, it.vat, it.total) }
-                totals(page, invoice, t)
+                totals(page, invoice, t, snapshot)
             }.append("</body></html>")
             .toString()
     }
@@ -72,7 +72,7 @@ internal object InvoicePrint {
             .append(l(if (invoice.isCreditNote) "creditNote.date" else "taxpoint"))
             .append(": ")
             .append(invoice.taxPointDate)
-        if (invoice.isCreditNote) correction(page, invoice, t) else payment(page, invoice, t, snapshot)
+        if (invoice.isCreditNote) correction(page, invoice, t, snapshot) else payment(page, invoice, t, snapshot)
         page.append("</p>")
     }
 
@@ -81,10 +81,10 @@ internal object InvoicePrint {
         page: StringBuilder,
         invoice: Invoice,
         t: Map<String, String>,
+        snapshot: JsonNode,
     ) {
         fun l(key: String) = encode(t.getValue(key))
-        val corrected =
-            encode(checkNotNull(invoice.correctedDocumentNumber) { "A credit note is printed with the number of its invoice." })
+        val corrected = encode(correctedNumber(snapshot, invoice))
         page
             .append("</p><p>")
             .append(l("creditNote.corrects"))
@@ -194,6 +194,7 @@ internal object InvoicePrint {
         page: StringBuilder,
         invoice: Invoice,
         t: Map<String, String>,
+        snapshot: JsonNode,
     ) {
         fun l(key: String) = encode(t.getValue(key))
         page
@@ -205,7 +206,8 @@ internal object InvoicePrint {
             .append(encode(invoice.currency))
             .append("</h2>")
         if (invoice.isCreditNote) {
-            if (invoice.accountingCurrency != invoice.currency) accounting(page, invoice, t)
+            val accountingCurrency = accountingCurrency(snapshot, invoice)
+            if (accountingCurrency != invoice.currency) accounting(page, invoice, t, accountingCurrency)
         } else if (invoice.conversionRate.compareTo(BigDecimal.ONE) != 0) {
             page
                 .append("<p>")
@@ -233,9 +235,10 @@ internal object InvoicePrint {
         page: StringBuilder,
         invoice: Invoice,
         t: Map<String, String>,
+        accountingCurrency: String?,
     ) {
         fun l(key: String) = encode(t.getValue(key))
-        val currency = encode(invoice.accountingCurrency)
+        val currency = encode(accountingCurrency)
         page
             .append("<p>")
             .append(l("creditNote.rate"))

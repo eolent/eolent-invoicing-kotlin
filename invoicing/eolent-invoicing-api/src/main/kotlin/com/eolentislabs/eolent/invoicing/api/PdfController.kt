@@ -2,17 +2,11 @@ package com.eolentislabs.eolent.invoicing.api
 
 import com.eolentislabs.eolent.invoicing.application.CreditNoteService
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
-import com.eolentislabs.eolent.invoicing.contracts.InvoicePdfRenderer
-import com.eolentislabs.eolent.invoicing.contracts.PdfCharacterNotSupportedException
 import com.eolentislabs.eolent.invoicing.domain.Invoice
-import com.eolentislabs.eolent.kernel.errors.ErrorCode
-import com.eolentislabs.eolent.kernel.errors.ErrorType
-import com.eolentislabs.eolent.kernel.errors.ModuleException
 import com.eolentislabs.eolent.web.security.EolentOperation
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
-import org.springframework.beans.factory.ObjectProvider
 import org.springframework.http.CacheControl
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
@@ -23,15 +17,15 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RestController
 
 /**
- * The PDF of a confirmed invoice or credit note (`invoicingInvoicesPdf`, `invoicingCreditNotesPdf`, PRD PD1): the file,
- * never cached and never guessed to be anything else. It is made on every request by the application's
- * [InvoicePdfRenderer]; without one the answer is `409 Invoicing.Pdf.NotAvailable`.
+ * The PDF of a confirmed invoice or credit note (`invoicingInvoicesPdf`, `invoicingCreditNotesPdf`, PRD PD1): the
+ * stored file (IS3), never cached and never guessed to be anything else. Without the PDF package the answer is
+ * `409 Invoicing.Pdf.NotAvailable`.
  */
 @RestController
 public class PdfController(
     private val invoices: InvoiceService,
     private val creditNotes: CreditNoteService,
-    private val renderer: ObjectProvider<InvoicePdfRenderer>,
+    private val pdfs: DocumentPdfs,
 ) {
     @GetMapping("/api/v1/invoices/{invoiceId}/pdf")
     @EolentOperation("invoicingInvoicesPdf")
@@ -44,7 +38,7 @@ public class PdfController(
         @PathVariable invoiceId: String,
     ): ResponseEntity<ByteArray> {
         val invoice = invoices.getRequired(id(invoiceId))
-        if (invoice.isDraft) throw conflict("Invoicing.Invoice.NotConfirmed")
+        if (invoice.isDraft) throw refusal("Invoicing.Invoice.NotConfirmed")
         return file(invoice)
     }
 
@@ -59,12 +53,12 @@ public class PdfController(
         @PathVariable creditNoteId: String,
     ): ResponseEntity<ByteArray> {
         val note = creditNotes.getRequired(id(creditNoteId))
-        if (note.isDraft) throw conflict("Invoicing.CreditNote.NotConfirmed")
+        if (note.isDraft) throw refusal("Invoicing.CreditNote.NotConfirmed")
         return file(note)
     }
 
     private fun file(document: Invoice): ResponseEntity<ByteArray> {
-        val pdf = render(renderer, document)
+        val pdf = pdfs.bytes(document)
         val name = fileName(checkNotNull(document.documentNumber))
         val disposition = ContentDisposition.attachment()
         // A name outside ASCII is sent in the form of RFC 8187.
@@ -79,27 +73,6 @@ public class PdfController(
     }
 
     internal companion object {
-        /** The PDF of [document], or `409`: no renderer is installed, or no font has a character of the document. */
-        fun render(
-            renderer: ObjectProvider<InvoicePdfRenderer>,
-            document: Invoice,
-        ): ByteArray {
-            val used = renderer.getIfAvailable() ?: throw conflict("Invoicing.Pdf.NotAvailable")
-            return try {
-                used.render(InvoicePdfContent.of(document))
-            } catch (refused: PdfCharacterNotSupportedException) {
-                throw notPrintable(refused)
-            }
-        }
-
-        private fun notPrintable(refused: PdfCharacterNotSupportedException) =
-            conflict("Invoicing.Pdf.CharacterNotSupported", mapOf("character" to "U+%04X".format(refused.codePoint)))
-
-        private fun conflict(
-            code: String,
-            arguments: Map<String, Any?> = emptyMap(),
-        ) = ModuleException(ErrorType(ErrorCode(code), 409), arguments = arguments)
-
         private const val ASCII_END = 128
 
         // Refused by a file system of Windows, macOS or Linux; control characters are refused too.

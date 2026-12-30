@@ -26,7 +26,7 @@ internal object InvoicePdfContent {
 
     fun of(invoice: Invoice): PrintedDocument {
         val snapshot = json.readTree(checkNotNull(invoice.snapshot) { "Only a confirmed invoice is printed." })
-        val (code, t) = InvoicePrintLabels.forTag(invoice.printLanguage)
+        val (code, t) = InvoicePrintLabels.forTag(printLanguage(snapshot, invoice))
         val credit = invoice.isCreditNote
         val title = "${t.getValue(if (credit) "creditNote.title" else "title")} ${invoice.documentNumber}"
         val blocks =
@@ -40,7 +40,7 @@ internal object InvoicePdfContent {
             )
         blocks += facts(invoice, snapshot, t)
         lines(blocks, invoice, t)
-        totals(blocks, invoice, t)
+        totals(blocks, invoice, snapshot, t)
         return PrintedDocument(code, title, blocks)
     }
 
@@ -60,8 +60,7 @@ internal object InvoicePdfContent {
         fact(if (credit) "creditNote.date" else "taxpoint", invoice.taxPointDate.toString())
         val variableSymbol =
             if (credit) {
-                val corrected =
-                    checkNotNull(invoice.correctedDocumentNumber) { "A credit note is printed with the number of its invoice." }
+                val corrected = correctedNumber(snapshot, invoice)
                 fact("creditNote.corrects", corrected)
                 fact("creditNote.reason", invoice.reason.orEmpty())
                 corrected
@@ -134,6 +133,7 @@ internal object InvoicePdfContent {
     private fun totals(
         blocks: MutableList<PrintedBlock>,
         invoice: Invoice,
+        snapshot: JsonNode,
         t: Map<String, String>,
     ) {
         val credit = invoice.isCreditNote
@@ -148,12 +148,13 @@ internal object InvoicePdfContent {
         val rate = number(invoice.conversionRate, "0.######")
         val accountingTotal = money(invoice.grandTotalAccounting ?: BigDecimal.ZERO)
         if (credit) {
-            if (invoice.accountingCurrency != invoice.currency) {
+            val accountingCurrency = accountingCurrency(snapshot, invoice)
+            if (accountingCurrency != invoice.currency) {
                 blocks += PrintedText("${l("creditNote.rate")}: $rate")
-                blocks += PrintedText("${l("accounting")}: ${invoice.accountingCurrency}", PrintedTextStyle.HEADING)
+                blocks += PrintedText("${l("accounting")}: $accountingCurrency", PrintedTextStyle.HEADING)
                 blocks += recapitulation(invoice, t) { listOf(it.baseAccounting, it.vatAccounting, it.totalAccounting) }
                 blocks +=
-                    PrintedText("${l("creditNote.total")}: $accountingTotal ${invoice.accountingCurrency}", PrintedTextStyle.STRONG)
+                    PrintedText("${l("creditNote.total")}: $accountingTotal $accountingCurrency", PrintedTextStyle.STRONG)
             }
         } else if (invoice.conversionRate.compareTo(BigDecimal.ONE) != 0) {
             blocks += PrintedText("${l("accounting")}: $accountingTotal (× $rate)")

@@ -2,10 +2,12 @@ package com.eolentislabs.eolent.invoicing.infrastructure
 
 import com.eolentislabs.eolent.invoicing.application.CatalogStore
 import com.eolentislabs.eolent.invoicing.application.CreditFigures
+import com.eolentislabs.eolent.invoicing.application.IncompleteDocument
 import com.eolentislabs.eolent.invoicing.application.InvoiceFilter
 import com.eolentislabs.eolent.invoicing.application.InvoiceOrder
 import com.eolentislabs.eolent.invoicing.application.InvoiceSendStore
 import com.eolentislabs.eolent.invoicing.application.InvoiceStore
+import com.eolentislabs.eolent.invoicing.application.IssuedFileStore
 import com.eolentislabs.eolent.invoicing.application.ListPosition
 import com.eolentislabs.eolent.invoicing.application.Page
 import com.eolentislabs.eolent.invoicing.application.PrintLinkStore
@@ -21,6 +23,7 @@ import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
 import com.eolentislabs.eolent.invoicing.domain.InvoiceSend
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
 import com.eolentislabs.eolent.invoicing.domain.InvoiceVatRow
+import com.eolentislabs.eolent.invoicing.domain.IssuedFile
 import com.eolentislabs.eolent.invoicing.domain.MasterStatuses
 import com.eolentislabs.eolent.invoicing.domain.MeasurementUnit
 import com.eolentislabs.eolent.invoicing.domain.NumberSeries
@@ -1245,6 +1248,79 @@ internal class JpaInvoiceStore(
             i.instalments += instalment
         }
         return i
+    }
+}
+
+internal class JpaIssuedFileStore(
+    private val em: EntityManager,
+) : IssuedFileStore {
+    override fun find(documentId: UUID): IssuedFile? =
+        em
+            .one("select r from IssuedFileRow r where r.documentId = :id", IssuedFileRow::class.java, "id" to documentId)
+            ?.let { IssuedFile(it.documentId, it.fileId, it.sha256, it.origin, it.createdAt) }
+
+    override fun add(file: IssuedFile) {
+        em.persist(IssuedFileRow(file.documentId, file.fileId, file.sha256, file.origin, file.createdAt))
+        em.flush()
+    }
+
+    override fun listIncomplete(
+        withFiles: Boolean,
+        limit: Int,
+    ): List<IncompleteDocument> {
+        val found = select(UNVERSIONED, limit)
+        if (!withFiles || found.size >= limit) return found
+        return found + select("$VERSIONED and $NO_FILE", limit - found.size)
+    }
+
+    override fun countIncomplete(withFiles: Boolean): Long =
+        em
+            .createQuery(
+                "select count(r) from InvoiceRow r where $CONFIRMED and " +
+                    if (withFiles) "($VERSIONLESS or $NO_FILE)" else VERSIONLESS,
+                Long::class.javaObjectType,
+            ).setParameter("version", VERSION_KEY)
+            .singleResult
+
+    private fun select(
+        condition: String,
+        limit: Int,
+    ): List<IncompleteDocument> =
+        em
+            .createQuery(
+                "select r from InvoiceRow r where $condition order by r.documentType desc, r.id",
+                InvoiceRow::class.java,
+            ).setParameter("version", VERSION_KEY)
+            .setMaxResults(limit)
+            .resultList
+            .map { IncompleteDocument(it.id, it.documentType) }
+
+    override fun completeSnapshot(
+        id: UUID,
+        snapshot: String,
+        accountingCurrency: String,
+    ) {
+        // A JPQL bulk statement, confined to the tenant like every other; only a snapshot without a version is written.
+        em
+            .createQuery(
+                "update InvoiceRow r set r.snapshot = :snapshot, " +
+                    "r.accountingCurrency = coalesce(r.accountingCurrency, :currency) where r.id = :id and $VERSIONLESS",
+            ).setParameter("snapshot", snapshot)
+            .setParameter("currency", accountingCurrency)
+            .setParameter("id", id)
+            .setParameter("version", VERSION_KEY)
+            .executeUpdate()
+    }
+
+    private companion object {
+        const val CONFIRMED = "r.status = '${InvoiceStatuses.CONFIRMED}'"
+
+        // The key of the version in the JSON text; inside a string value its quotes would be escaped.
+        const val VERSION_KEY = "%\"version\":%"
+        const val NO_FILE = "not exists (select 1 from IssuedFileRow f where f.documentId = r.id)"
+        const val VERSIONLESS = "cast(r.snapshot as String) not like :version"
+        val UNVERSIONED = "$CONFIRMED and $VERSIONLESS"
+        val VERSIONED = "$CONFIRMED and cast(r.snapshot as String) like :version"
     }
 }
 

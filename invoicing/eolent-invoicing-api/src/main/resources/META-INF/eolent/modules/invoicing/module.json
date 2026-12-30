@@ -102,6 +102,15 @@
       "parent": "Invoicing.Catalog"
     },
     {
+      "name": "Invoicing.IssuedDocuments",
+      "displayName": "Issued documents"
+    },
+    {
+      "name": "Invoicing.IssuedDocuments.Complete",
+      "displayName": "Complete documents issued before they kept their own copy",
+      "parent": "Invoicing.IssuedDocuments"
+    },
+    {
       "name": "Invoicing.Migration",
       "displayName": "Migration",
       "scope": "host"
@@ -215,6 +224,12 @@
       "name": "PrintLink",
       "description": "The print link of a confirmed invoice or credit note: a one-minute, single-use credential for the printable page. Only the hash of the secret is stored; the row has no tenant filter because the request that opens it has no tenant of its own.",
       "tenancy": "none"
+    },
+    {
+      "name": "IssuedFile",
+      "description": "The stored PDF of a confirmed invoice or credit note, written once.",
+      "tenancy": "tenantScoped",
+      "auditing": false
     }
   ],
   "operations": [
@@ -406,6 +421,15 @@
       "permission": "Invoicing.Invoices.ForgetRecipients",
       "tenancy": "tenantScoped",
       "entity": "InvoiceSend"
+    },
+    {
+      "operationId": "invoicingIssuedDocumentsComplete",
+      "method": "POST",
+      "path": "/api/v1/issued-documents/actions/complete",
+      "description": "Complete documents issued before they kept their own copy, at most 100 a call: add what a snapshot lacks and, with the PDF package, store the missing PDF. Repeat until nothing remains.",
+      "permission": "Invoicing.IssuedDocuments.Complete",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
     },
     {
       "operationId": "invoicingInvoicesList",
@@ -1019,6 +1043,11 @@
     {
       "name": "mail",
       "versionRange": ">=0.2.0-alpha.13 <0.3.0",
+      "optional": true
+    },
+    {
+      "name": "files",
+      "versionRange": ">=0.2.0-alpha.19 <0.3.0",
       "optional": true
     }
   ],

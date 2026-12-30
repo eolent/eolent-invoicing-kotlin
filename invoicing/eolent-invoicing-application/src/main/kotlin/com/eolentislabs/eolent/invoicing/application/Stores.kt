@@ -5,6 +5,7 @@ import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceSend
+import com.eolentislabs.eolent.invoicing.domain.IssuedFile
 import com.eolentislabs.eolent.invoicing.domain.MeasurementUnit
 import com.eolentislabs.eolent.invoicing.domain.PriceList
 import com.eolentislabs.eolent.invoicing.domain.PrintLink
@@ -214,6 +215,35 @@ public interface InvoiceStore :
 
     /** Deletes a draft with its lines. */
     public fun remove(invoice: Invoice)
+}
+
+/** The stored PDFs of documents (PRD IS3) and what still lacks one or a copy (IS4). */
+public interface IssuedFileStore {
+    public fun find(documentId: UUID): IssuedFile?
+
+    /** Adds the row and writes it at once, so that a second one for the document fails here. */
+    public fun add(file: IssuedFile)
+
+    /**
+     * Confirmed invoices and credit notes without a versioned snapshot, then, with [withFiles], those without a stored
+     * file; at most [limit], invoices before credit notes.
+     */
+    public fun listIncomplete(
+        withFiles: Boolean,
+        limit: Int,
+    ): List<IncompleteDocument>
+
+    public fun countIncomplete(withFiles: Boolean): Long
+
+    /**
+     * Writes the completed [snapshot] of a document whose snapshot has no version, and [accountingCurrency] where the
+     * document has none. The document's version stays: nothing it says has changed.
+     */
+    public fun completeSnapshot(
+        id: UUID,
+        snapshot: String,
+        accountingCurrency: String,
+    )
 }
 
 public interface SellerStore : UnitStore {

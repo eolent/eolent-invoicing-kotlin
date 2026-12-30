@@ -1,10 +1,8 @@
 package com.eolentislabs.eolent.invoicing.api
 
 import com.eolentislabs.eolent.invoicing.application.SendContent
-import com.eolentislabs.eolent.invoicing.contracts.InvoicePdfRenderer
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.kernel.mail.MailLimits
-import org.springframework.beans.factory.ObjectProvider
 import tools.jackson.databind.json.JsonMapper
 
 /**
@@ -16,17 +14,18 @@ internal object InvoiceMail {
 
     fun compose(
         document: Invoice,
-        renderer: ObjectProvider<InvoicePdfRenderer>,
+        pdfs: DocumentPdfs,
     ): SendContent {
-        val pdf = PdfController.render(renderer, document)
+        val pdf = pdfs.bytes(document)
         val number = checkNotNull(document.documentNumber) { "Only a confirmed document is sent." }
-        val seller = json.readTree(checkNotNull(document.snapshot)).get("seller")
+        val snapshot = json.readTree(checkNotNull(document.snapshot))
+        val seller = snapshot.get("seller")
         val name =
             printedText(seller, "name")
                 .orEmpty()
                 .map { if (it.isISOControl()) ' ' else it }
                 .joinToString("")
-        val words = InvoicePrintLabels.forTag(document.printLanguage).second
+        val words = InvoicePrintLabels.forTag(printLanguage(snapshot, document)).second
         val kind = if (document.isCreditNote) "mail.creditNote" else "mail"
 
         // The number first: a seller's name is data and may hold the text of a placeholder.
