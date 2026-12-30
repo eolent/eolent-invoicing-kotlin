@@ -6,15 +6,24 @@ import java.math.BigDecimal
 public object InvoiceCalculator {
     private val hundred = BigDecimal(100)
 
+    /** Quantity times the unit price less the line discount in percent, rounded once (PRD I2, DC1). */
     public fun lineTotal(
         quantity: BigDecimal,
         unitPrice: BigDecimal,
-    ): BigDecimal = Rounding.money(quantity.multiply(unitPrice))
+        discountPercent: BigDecimal = BigDecimal.ZERO,
+    ): BigDecimal = Rounding.money(quantity.multiply(unitPrice).multiply(hundred.subtract(discountPercent)).movePointLeft(2))
+
+    /** The document discount of one rate (PRD DC2): the sum of the line totals of the rate times the percent, rounded. */
+    public fun discount(
+        sum: BigDecimal,
+        discountPercent: BigDecimal,
+    ): BigDecimal = Rounding.money(sum.multiply(discountPercent).movePointLeft(2))
 
     /** [lines] are pairs of a line total and the rate percent of the line; [conversionRate] is greater than zero. */
     public fun calculate(
         lines: Iterable<Pair<BigDecimal, BigDecimal>>,
         conversionRate: BigDecimal,
+        discountPercent: BigDecimal = BigDecimal.ZERO,
     ): InvoiceTotals {
         require(conversionRate.signum() > 0) { "The conversion rate must be greater than zero." }
         val rows =
@@ -22,7 +31,9 @@ public object InvoiceCalculator {
                 .groupBy({ it.second.stripTrailingZeros() }, { it.first })
                 .toSortedMap()
                 .map { (rate, totals) ->
-                    val base = Rounding.money(totals.fold(BigDecimal.ZERO, BigDecimal::add))
+                    val sum = Rounding.money(totals.fold(BigDecimal.ZERO, BigDecimal::add))
+                    val discount = discount(sum, discountPercent)
+                    val base = sum.subtract(discount)
                     val vat = Rounding.money(base.multiply(rate).divide(hundred))
                     val baseAccounting = Rounding.money(base.multiply(conversionRate))
                     val vatAccounting = Rounding.money(vat.multiply(conversionRate))
@@ -34,6 +45,7 @@ public object InvoiceCalculator {
                         baseAccounting,
                         vatAccounting,
                         baseAccounting.add(vatAccounting),
+                        discount,
                     )
                 }
 

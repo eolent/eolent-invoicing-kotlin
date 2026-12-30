@@ -80,10 +80,28 @@ public object CreditNoteCalculator {
         val remaining = leftOfRates(invoice, confirmed)
         val rate = invoice.conversionRate
         val byRate = sortedMapOf<BigDecimal, BigDecimal>()
-        lines.forEachIndexed { index, line -> byRate.merge(line.taxRatePercent, computed.totals[index], BigDecimal::add) }
+        val byLine = sortedMapOf<BigDecimal, BigDecimal>()
+        lines.forEachIndexed { index, line ->
+            byRate.merge(line.taxRatePercent, computed.totals[index], BigDecimal::add)
+            if (line.correctsLineId != null) byLine.merge(line.taxRatePercent, computed.totals[index], BigDecimal::add)
+        }
+        val earlier = sortedMapOf<BigDecimal, BigDecimal>()
+        confirmed
+            .flatMap { it.lines }
+            .filter { it.correctsLineId != null }
+            .forEach { earlier.merge(it.taxRatePercent, it.lineTotal, BigDecimal::add) }
         val rows =
             byRate.map { (percent, sum) ->
-                val baseAmount = Rounding.money(sum)
+                // The document discount of the invoice is on what is credited by line, not on an amount credited by rate,
+                // which is a base already (PRD DC5). It is rounded on everything credited by line so far, less what the
+                // earlier credit notes took of it, so that parts add up to the discount of the invoice.
+                val before = earlier[percent] ?: BigDecimal.ZERO
+                val now = byLine[percent] ?: BigDecimal.ZERO
+                val discount =
+                    InvoiceCalculator
+                        .discount(before.add(now), invoice.discountPercent)
+                        .subtract(InvoiceCalculator.discount(before, invoice.discountPercent))
+                val baseAmount = Rounding.money(sum).subtract(discount)
                 val invoiced = invoice.vatRows.firstOrNull { it.ratePercent.compareTo(percent) == 0 }
                 val rest = remaining[percent]
                 val after = (rest?.base ?: BigDecimal.ZERO).add(baseAmount)
@@ -91,7 +109,7 @@ public object CreditNoteCalculator {
                 if (baseAmount.signum() != 0 && (after < bound.min(BigDecimal.ZERO) || after > bound.max(BigDecimal.ZERO))) {
                     problem = first(problem, CreditProblem.RateExceeded)
                 }
-                row(percent, baseAmount, after, rest, invoiced, rate)
+                row(percent, baseAmount, after, rest, invoiced, rate).copy(discount = discount)
             }
 
         val zero = Rounding.money(BigDecimal.ZERO)
@@ -148,7 +166,13 @@ public object CreditNoteCalculator {
                 }
                 // The last of a line takes exactly the rest of its total; a part takes quantity times price, never more than the rest.
                 val amount =
-                    if (whole || price == null) rest.total else within(InvoiceCalculator.lineTotal(quantity, price), rest.total)
+                    if (whole ||
+                        price == null
+                    ) {
+                        rest.total
+                    } else {
+                        within(InvoiceCalculator.lineTotal(quantity, price, source.discountPercent), rest.total)
+                    }
                 left[id] = LineRest(rest.quantity.subtract(quantity), rest.total.subtract(amount))
                 amount.negate()
             }
@@ -230,6 +254,7 @@ public object CreditNoteCalculator {
         target.narration = source.narration
         target.quantity = quantity.negate()
         target.unitPrice = source.unitPrice
+        target.discountPercent = source.discountPercent
         target.taxRateId = source.taxRateId
         target.taxRatePercent = source.taxRatePercent
         return target
@@ -300,7 +325,8 @@ public object CreditNoteCalculator {
         invoice.lines.forEach { sums.merge(it.taxRatePercent, it.lineTotal, BigDecimal::add) }
         return invoice.lines.isNotEmpty() &&
             sums.all { (percent, sum) ->
-                invoice.vatRows.any { it.ratePercent.compareTo(percent) == 0 && it.base.compareTo(sum) == 0 }
+                val base = sum.subtract(InvoiceCalculator.discount(sum, invoice.discountPercent))
+                invoice.vatRows.any { it.ratePercent.compareTo(percent) == 0 && it.base.compareTo(base) == 0 }
             } &&
             invoice.vatRows.all { it.ratePercent in sums || it.base.signum() == 0 }
     }
