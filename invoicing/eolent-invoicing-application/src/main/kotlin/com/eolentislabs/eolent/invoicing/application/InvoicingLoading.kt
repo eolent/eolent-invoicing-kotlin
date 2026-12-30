@@ -315,7 +315,8 @@ public class InvoicingLoading(
     }
 
     // What an invoice still owes is only known where the old system says what was paid. There Payments tells it at the
-    // end of the load; elsewhere the state stays unknown, and the load says so.
+    // end of the load that loads its payments; until then, and elsewhere, the state stays unknown, and the load says so.
+    // Such an invoice waits, so that a later load of the payments settles it; one the old system says nothing about never does.
     private fun paymentState(
         old: Old,
         document: Invoice,
@@ -323,12 +324,11 @@ public class InvoicingLoading(
         mark: LoadMarker,
     ) {
         if (!keepsPayments) return
-        if (old.request.paymentsKnown ?: loadsPayments) {
+        if (old.request.paymentsKnown != false) {
             document.paymentStateVersion = 0
             invoices.save(document)
-        } else {
-            mark("Invoicing.Legacy.PaymentUnknown", "paymentState")
         }
+        if (!(old.request.paymentsKnown ?: loadsPayments)) mark("Invoicing.Legacy.PaymentUnknown", "paymentState")
     }
 
     // Raises the series of one seller above the numbers of these documents. Each loaded document raises its own, so that

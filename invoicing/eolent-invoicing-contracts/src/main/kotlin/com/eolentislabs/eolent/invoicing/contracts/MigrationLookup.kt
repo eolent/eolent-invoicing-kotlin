@@ -146,8 +146,9 @@ public interface InvoicingMigration {
     public fun resolveCreditNote(legacyId: String): UUID?
 
     /**
-     * The loaded invoices that wait for their first payment state: the load found that the old system says what was paid
-     * of them, and nothing has said it yet. In the order of their ids, at most [limit], after [after].
+     * The loaded invoices that wait for their first payment state: nothing has said it yet, and the old system does not
+     * say it knows no payments of them. One loaded before the payments of its old system waits until they are loaded.
+     * In the order of their ids, at most [limit], after [after].
      */
     public fun listAwaitingPaymentState(
         limit: Int,
