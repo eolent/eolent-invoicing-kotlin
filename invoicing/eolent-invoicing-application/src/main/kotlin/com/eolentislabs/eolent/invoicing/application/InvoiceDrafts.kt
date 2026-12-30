@@ -149,7 +149,8 @@ internal class InvoiceDrafts(
                 Refusals.refuse("Invoicing.Line.PriceRequired", "currency")
             }
             resolved?.let {
-                lineAmount(line.quantity, it.unitPrice, line.discountPercent)
+                // The caller changed the header, not a line.
+                lineAmount(line.quantity, it.unitPrice, line.discountPercent, "lines")
                 line to it.unitPrice
             }
         }
@@ -173,9 +174,10 @@ internal class InvoiceDrafts(
         quantity: BigDecimal,
         unitPrice: BigDecimal,
         discountPercent: BigDecimal,
+        field: String = "lineTotal",
     ): BigDecimal {
         val total = InvoiceCalculator.lineTotal(quantity, unitPrice, discountPercent)
-        if (!AmountLimits.holds(total)) Refusals.invalid("lineTotal")
+        if (!AmountLimits.holds(total)) Refusals.invalid(field)
         return total
     }
 

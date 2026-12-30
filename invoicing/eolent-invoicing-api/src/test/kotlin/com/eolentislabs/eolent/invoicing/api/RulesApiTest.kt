@@ -205,6 +205,13 @@ class RulesApiTest
             val one = ok(add(freeUrl, free.etag, priced(BigDecimal.ONE, largest)))
             val two = ok(add(freeUrl, one.etag, priced(BigDecimal.ONE, largest)))
             refused("/lines", admin.post("$freeUrl/confirm", null, two.etag))
+
+            // A change of the header brings the price of the list, which makes a line too large: the caller sent no line total.
+            val other = draft(world)
+            val otherUrl = "/api/v1/invoices/${other.id()}"
+            val listed = ok(add(otherUrl, other.etag, priced(BigDecimal(2), BigDecimal.ONE) + ("productId" to product)))
+            ok(admin.call("PUT", "/api/v1/customers/${world.customer}/invoicing-settings", mapOf("customerGroupId" to group)), 200)
+            refused("/lines", patch(otherUrl, mapOf("taxPointDate" to "2026-11-25"), listed.etag))
         }
 
         @Test
