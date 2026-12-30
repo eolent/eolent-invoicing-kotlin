@@ -19,6 +19,13 @@ invoicing/eolent-invoicing-domain, -contracts, -application, -infrastructure, -a
 
 Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
 
+## Discounts, terms, instalments, sources and the list (PRD DC, CL, IP, O, L)
+
+- Every write goes through `InvoicingUnitOfWork`, so that a transient database failure is `503 Eolent.Unavailable` (PRD S3) and a lost uniqueness race without a rule of its own is `409 Invoicing.Request.Conflict` (X4). `SourcedInvoiceService` never commits: the caller's unit of work does.
+- What the list filters say (`JpaInvoiceStore`) is what `Invoice.isUnpaid`, `isOverdue` and `outstanding` say: change both together.
+- The document discount is per rate (`InvoiceCalculator`); on credit notes it is rounded on everything credited by line so far (`CreditNoteCalculator`), which is what makes parts add up.
+- The PDF and sending by e-mail (PD1 to PD5) are not built; CI allows exactly these requirements to have no test.
+
 ## Credit notes (PRD CN1 to CN12, hub ADR 0042)
 
 A credit note is a row of the invoice table (`Invoice.documentType`), with `correctsInvoiceId`, a `reason` and lines that may name a line of the invoice (`correctsLineId`). It has its own service (`CreditNoteService`), controller, permissions, events, number series and lookup (`CreditNoteLookup`). The arithmetic (limits, the rounding remainder, signs) is all in `CreditNoteCalculator`, which is pure.

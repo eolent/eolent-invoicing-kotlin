@@ -1,6 +1,6 @@
 # eolent-invoicing-kotlin
 
-The **Invoicing** add-on module of [Eolent](https://github.com/eolent/eolent) for Kotlin and Spring Boot, on PostgreSQL and MySQL: sales invoices with sellers, bank accounts and number series, tax rates and VAT per rate, gap-free document numbers from the platform's sequence, a frozen snapshot of the parties on a confirmed invoice, credit notes that never take back more than was invoiced, a catalog with price lists, a printable page, and a migration path for invoices from an older system.
+The **Invoicing** add-on module of [Eolent](https://github.com/eolent/eolent) for Kotlin and Spring Boot, on PostgreSQL and MySQL: sales invoices with sellers, bank accounts and number series, tax rates and VAT per rate, gap-free document numbers from the platform's sequence, a frozen snapshot of the parties on a confirmed invoice, credit notes that never take back more than was invoiced, discounts, payment in instalments, unpaid and overdue views, a customer's payment term and credit limit, draft invoices for records of other modules, a catalog with price lists, a printable page, and a migration path for invoices from an older system.
 
 It is the Kotlin implementation of the specification in the hub (PRD `docs/prd/invoicing.md`, ERD `docs/erd/invoicing.md`, [ADR 0013](https://github.com/eolent/eolent/blob/main/docs/adr/0013-add-on-modules.md)), next to [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet) and eolent-invoicing-react. It has the same manifest, operations and permissions as the .NET module and serves the same OpenAPI contract; [`docs/contract.md`](docs/contract.md) says how that is proved. It uses Parties only through `eolent-parties-contracts` (hub ADR 0009), from [eolent-parties-kotlin](https://github.com/eolent/eolent-parties-kotlin).
 
@@ -16,6 +16,7 @@ Settings, in Spring's names. The hub catalog lists the setting names once, in th
 |---|---|---|
 | `Invoicing:PublicBaseUrl` | `eolent.invoicing.public-base-url` | Origin of the print link behind a proxy; the request's own origin when empty. |
 | (none, off by default) | `eolent.invoicing.accepts-payment-state` | Lets the Payments module set the payment state of invoices (PRD K3). |
+| (none, off by default) | `eolent.invoicing.accepts-sourced-invoices` | Lets other modules of the host create draft invoices for their records (PRD O3). |
 
 ## Status
 
