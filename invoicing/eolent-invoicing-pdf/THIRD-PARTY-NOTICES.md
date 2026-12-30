@@ -10,7 +10,7 @@ The code of this artifact is Apache-2.0. What it carries or brings with it:
 - CMaps for PDF fonts, BSD-3-Clause: Copyright 1990-2009 Adobe Systems Incorporated.
 - Parts of [TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys), BSD-3-Clause: Copyright (c) 2008-2016 Harald Kuhr.
 - Data files of the Unicode Character Database (`BidiMirroring.txt`, `Scripts.txt`): Copyright Unicode, Inc., Unicode licence (https://www.unicode.org/terms_of_use.html).
-- Liberation Sans 2.1.5, SIL Open Font License 1.1. This artifact does not print with it.
+- Liberation Sans 2.1.5, SIL Open Font License 1.1. Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine. Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation. This artifact does not print with it.
 - The font metrics of the 14 core PDF fonts (AFM files), Adobe's terms: Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated. All Rights Reserved. They may be used, copied and distributed, also changed, when the copyright notices are kept and changes are noted.
 - The Adobe Glyph List and the Zapf Dingbats Glyph List: Copyright 1997, 1998, 2002, 2007, 2010 Adobe Systems Incorporated.
 - A CMYK ICC profile (`CGATS001Compat-v2-micro.icc`) of [Compact-ICC-Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles) by Clinton Ingram (saucecontrol), CC0 1.0.
