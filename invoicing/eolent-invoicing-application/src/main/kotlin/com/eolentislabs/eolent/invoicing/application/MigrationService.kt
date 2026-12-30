@@ -108,7 +108,8 @@ public class MigrationService(
         val badReason = old.reason.isBlank() || old.reason.length > MAX_REASON
         val badTotal = old.grandTotal.signum() >= 0 || old.grandTotalAccounting.signum() > 0
         val totals = listOf(old.totalLines, old.grandTotal, old.totalLinesAccounting, old.grandTotalAccounting)
-        if (badNumber || badReason || badTotal || !fits(totals, old.lines, old.vatRows)) Refusals.invalid("creditNote")
+        val unfit = !fits(totals, old.lines, old.vatRows) || !discounts(old.discountPercent, old.lines)
+        if (badNumber || badReason || badTotal || unfit) Refusals.invalid("creditNote")
         val invoice =
             invoices.findByLegacyId(check(old.invoiceLegacyId), DocumentTypes.INVOICE)?.let { invoices.find(it) }
                 ?: Refusals.refuse("Invoicing.Legacy.InvoiceNotLoaded", "invoiceLegacyId")
@@ -134,6 +135,7 @@ public class MigrationService(
         note.accountingCurrency =
             invoice.accountingCurrency ?: checkNotNull(sellers.find(invoice.sellerId)).accountingCurrency
         note.reason = old.reason.trim()
+        note.discountPercent = old.discountPercent
         note.note = old.note
         note.status = InvoiceStatuses.CONFIRMED
         note.documentNumber = old.documentNumber
@@ -198,6 +200,16 @@ public class MigrationService(
                     AmountLimits.holds(row.baseAccounting.add(row.vatAccounting))
             }
 
+    // The rules of the module for a discount (PRD DC1, DC2); a line with a typed total has none.
+    private fun discounts(
+        document: BigDecimal,
+        lines: List<LegacyLine>,
+    ): Boolean =
+        InvoicingRules.isDiscount(document) &&
+            lines.all {
+                InvoicingRules.isDiscount(it.discountPercent) && (it.discountPercent.signum() == 0 || it.unitPrice != null)
+            }
+
     // The lines and VAT rows exactly as the old system stored them (PRD G3).
     private fun addStored(
         document: Invoice,
@@ -215,10 +227,19 @@ public class MigrationService(
             added.lineTotal = line.lineTotal
             added.unitPrice = line.unitPrice?.let(Rounding::money)
             added.productId = line.productId
+            added.discountPercent = line.discountPercent
             document.lines.add(added)
         }
+        // The discount of a rate is what its lines are above its stored base, so that the subtotal less the discount is the
+        // base the old system kept.
+        val discounted = mutableSetOf<BigDecimal>()
         for (row in rows) {
             val added = InvoiceVatRow(ids.next(), document.id)
+            val rate = row.ratePercent.stripTrailingZeros()
+            if (document.discountPercent.signum() != 0 && discounted.add(rate)) {
+                val ofRate = lines.filter { it.taxRatePercent.compareTo(rate) == 0 }
+                added.discount = ofRate.sumOf { it.lineTotal }.subtract(row.base)
+            }
             added.ratePercent = row.ratePercent
             added.base = row.base
             added.vat = row.vat
@@ -241,7 +262,10 @@ public class MigrationService(
         val totals = listOf(invoice.totalLines, invoice.grandTotal, invoice.totalLinesAccounting, invoice.grandTotalAccounting)
         val tooLarge =
             !fits(totals, invoice.lines, invoice.vatRows) || !invoice.instalments.all { AmountLimits.holds(it.amount) }
-        if (badNumber || !InvoicingRules.isCurrency(invoice.currency) || badRate || tooLarge) Refusals.invalid("invoice")
+        val badDiscount = !discounts(invoice.discountPercent, invoice.lines)
+        if (badNumber || !InvoicingRules.isCurrency(invoice.currency) || badRate || tooLarge || badDiscount) {
+            Refusals.invalid("invoice")
+        }
         val seller = sellers.find(invoice.sellerId) ?: Refusals.refuse("Invoicing.Legacy.SellerNotLoaded", "sellerId")
         val customer =
             companies.get(invoice.customerCompanyId) ?: Refusals.refuse("Invoicing.Legacy.CustomerNotLoaded", "customerCompanyId")
@@ -279,6 +303,7 @@ public class MigrationService(
             )
         loaded.paymentMethod = invoice.paymentMethod ?: PaymentMethods.BANK_TRANSFER
         loaded.note = invoice.note
+        loaded.discountPercent = invoice.discountPercent
         loaded.version = newVersion()
         addStored(loaded, invoice.lines, invoice.vatRows, now)
         for (instalment in instalments) {

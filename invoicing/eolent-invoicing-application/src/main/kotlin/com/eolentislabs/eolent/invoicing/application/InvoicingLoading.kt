@@ -191,6 +191,7 @@ public class InvoicingLoading(
                 request.note,
                 request.paymentMethod?.takeIf { it.isNotBlank() } ?: owner.defaultPaymentMethod,
                 old.instalments,
+                request.discountPercent ?: BigDecimal.ZERO,
             ),
         )
     }
@@ -230,6 +231,7 @@ public class InvoicingLoading(
                 old.seller,
                 old.customer,
                 request.note,
+                request.discountPercent ?: BigDecimal.ZERO,
             ),
         )
     }
@@ -269,6 +271,7 @@ public class InvoicingLoading(
                 line.taxRatePercent ?: rate.ratePercent,
                 line.unitPrice,
                 product,
+                line.discountPercent ?: BigDecimal.ZERO,
             )
         }
     }
@@ -286,7 +289,7 @@ public class InvoicingLoading(
         val priceDiffers =
             document.lines.any { line ->
                 val price = line.unitPrice
-                price != null && InvoiceCalculator.lineTotal(line.quantity, price).compareTo(line.lineTotal) != 0
+                price != null && InvoiceCalculator.lineTotal(line.quantity, price, line.discountPercent).compareTo(line.lineTotal) != 0
             }
         if (priceDiffers) mark("Invoicing.Legacy.UnitPriceDiffers", "lines")
         if (old.instalments.isNotEmpty()) markInstalments(old, document, mark)

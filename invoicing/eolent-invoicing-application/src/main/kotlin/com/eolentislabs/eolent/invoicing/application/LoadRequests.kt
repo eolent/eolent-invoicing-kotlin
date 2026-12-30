@@ -54,9 +54,12 @@ public data class LoadProduct(
  * A confirmed invoice or credit note of the old system, with the figures it holds; nothing is recalculated. [lines] and
  * [vatRows] are JSON arrays in text, as one query of the old database gives them (`json_agg`, `JSON_ARRAYAGG`).
  *
+ * [discountPercent] is the discount of the whole document, and a line with a `unitPrice` may have its own
+ * `discountPercent`; the stored figures are checked against them by the rules of the module.
+ *
  * A line has `position`, `narration`, `quantity`, `lineTotal` and `taxRate` (the legacy identifier of a loaded tax rate,
  * `source:entry:key`), and may have `taxRatePercent`, `product` (the legacy identifier of a loaded product) and
- * `unitPrice` (kept to two decimals; where quantity times price does not give `lineTotal`, the total stays and the
+ * `unitPrice` (kept to two decimals; where quantity times price less the discount does not give `lineTotal`, the total stays and the
  * document is marked). [instalments], of an invoice only, is such an array too, each with `dueDate` and `amount`. A VAT
  * row has `ratePercent`, `base`, `vat` and may have `baseAccounting` and `vatAccounting`.
  *
@@ -108,4 +111,5 @@ public data class LoadInvoice(
     val customerCity: String? = null,
     val customerPostalCode: String? = null,
     val instalments: String? = null,
+    val discountPercent: BigDecimal? = null,
 )

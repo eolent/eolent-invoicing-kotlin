@@ -15,6 +15,8 @@ public data class LegacyLine(
     val unitPrice: BigDecimal? = null,
     /** The product of the line, which is loaded before the document. */
     val productId: UUID? = null,
+    /** The line discount in percent (PRD DC1): 0 to 100, two decimals, only with a unit price. The total stays. */
+    val discountPercent: BigDecimal = BigDecimal.ZERO,
 )
 
 /** One instalment of a loaded invoice: one per day, an amount above zero. */
@@ -76,6 +78,8 @@ public data class LegacyInvoice(
     /** Without one: bank transfer. */
     val paymentMethod: String? = null,
     val instalments: List<LegacyInstalment> = emptyList(),
+    /** The document discount in percent (PRD DC2). The discount of a rate is its lines less its stored base. */
+    val discountPercent: BigDecimal = BigDecimal.ZERO,
 )
 
 /**
@@ -104,6 +108,8 @@ public data class LegacyCreditNote(
     val printedSeller: LegacyParty? = null,
     val printedCustomer: LegacyParty? = null,
     val note: String? = null,
+    /** The document discount in percent (PRD DC2). The discount of a rate is its lines less its stored base. */
+    val discountPercent: BigDecimal = BigDecimal.ZERO,
 )
 
 /**

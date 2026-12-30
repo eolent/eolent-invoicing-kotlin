@@ -492,6 +492,64 @@ class InvoicingLoadTest {
         assertEquals(listOf(0), second.entries.map { it.created + it.updated }.distinct())
     }
 
+    @Trait("requirement", "DC1")
+    @Trait("requirement", "DC2")
+    @Trait("requirement", "G3")
+    @Test
+    fun `DC1 DC2 G3 line and document discounts are kept and checked by the rules of the module`() {
+        writeSample()
+
+        // 2 x 100 less 10 percent on the line is 180; less 5 percent on the document 171, plus 21 percent VAT.
+        fun discounted(
+            id: Int,
+            line: Int,
+            unitPrice: Int? = 100,
+            document: Int = 5,
+        ) = bill(id, "D$id", "2025-03-01", 171, "35.91", "206.91") +
+            mapOf(
+                "discount" to document,
+                "lines" to
+                    JSON.writeValueAsString(
+                        listOf(sold(2, unitPrice?.toString()) + mapOf("discountPercent" to line, "lineTotal" to 180)),
+                    ),
+            )
+        write(
+            "bills",
+            discounted(20, 10),
+            discounted(21, 9),
+            discounted(22, 10, document = 0),
+            discounted(23, 101),
+            discounted(24, 10, unitPrice = null),
+        )
+        write("credits")
+        val mapping =
+            MAPPING.replace("\"instalments\": { \"column\": \"parts\" }", "\"discountPercent\": { \"column\": \"discount\" }")
+
+        val result =
+            bean<LoadRunnerFactory>()
+                .runner()
+                .run(LoadRequest(LoadMapping.parse(mapping), FolderLoadSource(folder), TENANT, KEY))
+
+        assertEquals(
+            listOf("old:bills:23 Eolent.Validation.Invalid", "old:bills:24 Eolent.Validation.Invalid"),
+            rejected(result),
+        )
+        assertEquals(
+            listOf(
+                "old:bills:21 Invoicing.Legacy.UnitPriceDiffers lines",
+                "old:bills:22 Invoicing.Legacy.TotalsDiffer grandTotal",
+                "old:bills:22 Invoicing.Legacy.TotalsDiffer totalLines",
+                "old:bills:22 Invoicing.Legacy.TotalsDiffer vat:21",
+            ),
+            marked(result).filterNot { "SnapshotOfToday" in it },
+        )
+        val loaded = "invoicing_invoice i where i.legacy_id = 'old:bills:20'"
+        assertEquals(listOf("5"), money("select i.discount_percent from $loaded"))
+        val of = "i on i.id = x.invoice_id where i.legacy_id = 'old:bills:20'"
+        assertEquals(listOf("10"), money("select x.discount_percent from invoicing_invoice_line x join invoicing_invoice $of"))
+        assertEquals(listOf("9"), money("select x.discount from invoicing_invoice_vat_row x join invoicing_invoice $of"))
+    }
+
     @Trait("requirement", "G7")
     @Test
     fun `G7 a load that stops half way leaves the series above the numbers it wrote`() {

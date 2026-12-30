@@ -20,6 +20,7 @@ internal data class StoredLine(
     val taxRatePercent: BigDecimal?,
     val product: String?,
     val unitPrice: BigDecimal?,
+    val discountPercent: BigDecimal?,
 )
 
 /** Reads the JSON arrays of a [LoadInvoice]; a number may be written as text, and keeps every digit. */
@@ -38,6 +39,7 @@ internal object LegacyJson {
                 row.number("taxRatePercent", "lines"),
                 row.text("product", "lines"),
                 row.number("unitPrice", "lines"),
+                row.number("discountPercent", "lines"),
             )
         }
 
