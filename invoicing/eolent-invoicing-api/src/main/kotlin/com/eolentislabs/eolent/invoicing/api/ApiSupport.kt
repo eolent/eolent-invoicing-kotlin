@@ -94,8 +94,8 @@ internal fun cursorPosition(
     id: UUID,
 ): List<String> = listOf(createdAt.toString(), id.toString())
 
-/** One value of a `filter[name]`, or null when it is not given. */
-internal fun ListRequest.single(name: String): Any? = equal[name]?.singleOrNull()
+/** The one value of a `filter[name]`, or null when it is not given. Several are refused, never left out without a word. */
+internal fun ListRequest.single(name: String): Any? = equal[name]?.let { it.singleOrNull() ?: throw invalidParameter("filter[$name]") }
 
 internal fun ListRequest.uuidFilter(name: String): UUID? =
     single(

@@ -35,6 +35,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Fixed
 
+- **A filter that takes one value refuses several.** `filter[sellerId]`, `filter[customerCompanyId]`, `filter[status]` and the day filters of the lists of invoices and credit notes answered as if the filter was not there when they got a list of values, so the answer held more than was asked for. They are `400` now, naming the parameter.
 - **Writes happen whole** (PRD S3): a transient failure of the database during a write of the module (a lost connection, a server that is going down or has no room) answers `503 Eolent.Unavailable`, and nothing of the write is saved.
 - **Requests that race past a uniqueness check** (PRD X4) are answered with `409 Invoicing.Request.Conflict` instead of an unexpected error.
 - An invoice keeps the accounting currency its conversion rate was set for (PRD I1, K1): a later change of the seller's accounting currency changes no issued invoice, in the lookup other modules read or in the event. Confirming a draft whose rate was set for another accounting currency takes the rate 1 when the invoice is in the seller's currency and is refused with `Invoicing.Invoice.ConversionRateRequired` otherwise. A duplicate in a foreign currency keeps the rate only for display unless it has the tax point date of the original. A loaded invoice keeps the seller's accounting currency at the time of the load (`InvoicingMigration.importInvoice`): load invoices whose rates are to another one before the seller's is changed.
