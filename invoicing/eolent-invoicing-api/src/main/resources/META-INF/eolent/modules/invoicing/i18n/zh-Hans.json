@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "冲减金额超过了发票的总金额。",
   "Invoicing.CreditNote.NotConfirmed.Detail": "草稿状态的贷项通知单不能打印。",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "被更正的发票尚未导入。",
-  "Invoicing.Legacy.IdUsed.Detail": "旧系统标识属于另一类单据。"
+  "Invoicing.Legacy.IdUsed.Detail": "旧系统标识属于另一类单据。",
+  "Invoicing.Request.Conflict.Detail": "另一个请求在同一时刻更改了相同的数据。未保存任何内容：请重新加载后再试。",
+  "Invoicing.Line.PriceDiffers.Detail": "价格与价目表中的价格不同。请使用价目表价格，或将该价格标记为议定价格。",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "分期付款发票的到期日是最后一期的日期：请修改分期。",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "有一期会在开票日期之前到期：请先修改分期。",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "各期金额之和与发票总额不一致。",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "确认时已付款或货到付款的发票不能分期。"
 }

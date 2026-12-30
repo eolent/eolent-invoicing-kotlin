@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "Si stornerebbe più di quanto la fattura ha addebitato in totale.",
   "Invoicing.CreditNote.NotConfirmed.Detail": "Una bozza di nota di credito non viene stampata.",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "La fattura rettificata non è stata caricata.",
-  "Invoicing.Legacy.IdUsed.Detail": "L'identificativo precedente appartiene a un documento di un altro tipo."
+  "Invoicing.Legacy.IdUsed.Detail": "L'identificativo precedente appartiene a un documento di un altro tipo.",
+  "Invoicing.Request.Conflict.Detail": "Un'altra richiesta ha modificato gli stessi dati nello stesso momento. Non è stato salvato nulla: ricaricali e ripeti.",
+  "Invoicing.Line.PriceDiffers.Detail": "Il prezzo è diverso da quello del listino. Usa il prezzo di listino oppure indica il prezzo come concordato.",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "La scadenza di una fattura rateizzata è la data dell'ultima rata: modifica le rate.",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Una rata scadrebbe prima della data di emissione: modifica prima le rate.",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La somma delle rate non corrisponde al totale della fattura.",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Una fattura pagata alla conferma o in contrassegno non può avere rate."
 }

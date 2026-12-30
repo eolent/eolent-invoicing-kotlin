@@ -12,13 +12,17 @@ import com.eolentislabs.eolent.invoicing.application.MigrationService
 import com.eolentislabs.eolent.invoicing.application.PaymentStateGrant
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
 import com.eolentislabs.eolent.invoicing.application.SellerService
+import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceGrant
+import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceService
 import com.eolentislabs.eolent.invoicing.application.TaxRateService
 import com.eolentislabs.eolent.invoicing.contracts.CreditNoteLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoicePaymentState
 import com.eolentislabs.eolent.invoicing.contracts.InvoicingMigration
 import com.eolentislabs.eolent.invoicing.contracts.SellerLookup
+import com.eolentislabs.eolent.invoicing.contracts.SourcedInvoices
 import com.eolentislabs.eolent.invoicing.infrastructure.InvoicingStores
+import com.eolentislabs.eolent.invoicing.infrastructure.InvoicingUnitOfWork
 import com.eolentislabs.eolent.kernel.access.AccessEvaluator
 import com.eolentislabs.eolent.kernel.access.PermissionName
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
@@ -50,6 +54,8 @@ import java.time.Clock
 public data class InvoicingProperties(
     /** Whether another module may set the payment state of invoices (PRD K3). Off unless the host turns it on, for the payments module. */
     val acceptsPaymentState: Boolean = false,
+    /** Whether another module may create draft invoices for its own records (PRD O1). Off unless the host turns it on. */
+    val acceptsSourcedInvoices: Boolean = false,
 )
 
 /** Lets Hibernate find the module's rows next to the application's own entities. */
@@ -106,13 +112,36 @@ public class InvoicingAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public fun eolentSourcedInvoiceGrant(properties: InvoicingProperties): SourcedInvoiceGrant =
+        SourcedInvoiceGrant(properties.acceptsSourcedInvoices)
+
+    @Bean
+    @ConditionalOnMissingBean(SourcedInvoices::class)
+    public fun eolentSourcedInvoices(
+        invoices: InvoiceService,
+        stores: InvoicingStores,
+        clock: ObjectProvider<Clock>,
+        grant: SourcedInvoiceGrant,
+    ): SourcedInvoiceService = SourcedInvoiceService(invoices, stores.invoices, clock.getIfAvailable { Clock.systemUTC() }, grant)
+
+    @Bean
+    @ConditionalOnMissingBean
     public fun eolentTaxRateService(
         stores: InvoicingStores,
         unit: UnitOfWork,
         ids: IdGenerator,
         clock: ObjectProvider<Clock>,
         audit: ObjectProvider<AuditTrail>,
-    ): TaxRateService = TaxRateService(stores.taxRates, unit, ids, clock.getIfAvailable { Clock.systemUTC() }, audit.ifAvailable)
+    ): TaxRateService =
+        TaxRateService(
+            stores.taxRates,
+            InvoicingUnitOfWork(unit),
+            ids,
+            clock.getIfAvailable {
+                Clock.systemUTC()
+            },
+            audit.ifAvailable,
+        )
 
     @Bean
     @ConditionalOnMissingBean
@@ -123,7 +152,17 @@ public class InvoicingAutoConfiguration {
         ids: IdGenerator,
         clock: ObjectProvider<Clock>,
         audit: ObjectProvider<AuditTrail>,
-    ): CatalogService = CatalogService(stores.catalog, companies, unit, ids, clock.getIfAvailable { Clock.systemUTC() }, audit.ifAvailable)
+    ): CatalogService =
+        CatalogService(
+            stores.catalog,
+            companies,
+            InvoicingUnitOfWork(unit),
+            ids,
+            clock.getIfAvailable {
+                Clock.systemUTC()
+            },
+            audit.ifAvailable,
+        )
 
     @Bean
     @ConditionalOnMissingBean
@@ -135,7 +174,17 @@ public class InvoicingAutoConfiguration {
         clock: ObjectProvider<Clock>,
         audit: ObjectProvider<AuditTrail>,
     ): SellerService =
-        SellerService(stores.sellers, stores.invoices, companies, unit, ids, clock.getIfAvailable { Clock.systemUTC() }, audit.ifAvailable)
+        SellerService(
+            stores.sellers,
+            stores.invoices,
+            companies,
+            InvoicingUnitOfWork(unit),
+            ids,
+            clock.getIfAvailable {
+                Clock.systemUTC()
+            },
+            audit.ifAvailable,
+        )
 
     @Bean
     @ConditionalOnMissingBean
@@ -156,7 +205,7 @@ public class InvoicingAutoConfiguration {
             companies,
             sequences,
             catalog,
-            unit,
+            InvoicingUnitOfWork(unit),
             ids,
             clock.getIfAvailable { Clock.systemUTC() },
             audit.ifAvailable,
@@ -176,7 +225,7 @@ public class InvoicingAutoConfiguration {
             stores.invoices,
             stores.sellers,
             sequences,
-            unit,
+            InvoicingUnitOfWork(unit),
             ids,
             clock.getIfAvailable { Clock.systemUTC() },
             audit.ifAvailable,
@@ -191,7 +240,14 @@ public class InvoicingAutoConfiguration {
         clock: ObjectProvider<Clock>,
         tenants: TenantDirectory,
     ): PrintLinkService =
-        PrintLinkService(stores.printLinks, stores.invoices, unit, ids, clock.getIfAvailable { Clock.systemUTC() }, tenants)
+        PrintLinkService(
+            stores.printLinks,
+            stores.invoices,
+            InvoicingUnitOfWork(unit),
+            ids,
+            clock.getIfAvailable { Clock.systemUTC() },
+            tenants,
+        )
 
     @Bean
     @ConditionalOnMissingBean
@@ -209,7 +265,7 @@ public class InvoicingAutoConfiguration {
             stores.taxRates,
             companies,
             guard,
-            unit,
+            InvoicingUnitOfWork(unit),
             ids,
             clock.getIfAvailable { Clock.systemUTC() },
         )
@@ -221,7 +277,15 @@ public class InvoicingAutoConfiguration {
         unit: UnitOfWork,
         clock: ObjectProvider<Clock>,
         grant: PaymentStateGrant,
-    ): InvoicePaymentStateWriter = InvoicePaymentStateWriter(stores.invoices, unit, clock.getIfAvailable { Clock.systemUTC() }, grant)
+    ): InvoicePaymentStateWriter =
+        InvoicePaymentStateWriter(
+            stores.invoices,
+            InvoicingUnitOfWork(unit),
+            clock.getIfAvailable {
+                Clock.systemUTC()
+            },
+            grant,
+        )
 
     @Bean
     public fun eolentInvoicingCustomerErasedSubscriber(catalog: CatalogService): EventSubscriber = CustomerErasedSubscriber(catalog)

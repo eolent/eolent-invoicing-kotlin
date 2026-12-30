@@ -3,9 +3,13 @@ package com.eolentislabs.eolent.invoicing.infrastructure
 import com.eolentislabs.eolent.data.ModuleSchema
 import com.eolentislabs.eolent.invoicing.application.CatalogService
 import com.eolentislabs.eolent.invoicing.application.CreditNoteService
+import com.eolentislabs.eolent.invoicing.application.InvoicePaymentStateWriter
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
+import com.eolentislabs.eolent.invoicing.application.PaymentStateGrant
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
 import com.eolentislabs.eolent.invoicing.application.SellerService
+import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceGrant
+import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceService
 import com.eolentislabs.eolent.invoicing.application.TaxRateService
 import com.eolentislabs.eolent.kernel.events.EventEnvelopeFactory
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
@@ -122,6 +126,8 @@ class InvoicingServices(
     val invoices = InvoiceService(stores.invoices, stores.sellers, stores.taxRates, companies, sequences, catalog, unit, ids, clock)
     val creditNotes = CreditNoteService(stores.invoices, stores.sellers, sequences, unit, ids, clock)
     val printLinks = PrintLinkService(stores.printLinks, stores.invoices, unit, ids, clock, ActiveTenants())
+    val payments = InvoicePaymentStateWriter(stores.invoices, unit, clock, PaymentStateGrant(true))
+    val sourced = SourcedInvoiceService(invoices, stores.invoices, clock, SourcedInvoiceGrant(true))
 }
 
 /** The database of this run: -Peolent.db=postgres:18 (or mysql:9.7); one container for every test class. */

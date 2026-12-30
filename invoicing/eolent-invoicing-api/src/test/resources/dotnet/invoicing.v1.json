@@ -3423,6 +3423,9 @@
                                 },
                                 "lineTotal": {
                                   "type": "number"
+                                },
+                                "discountPercent": {
+                                  "type": "number"
                                 }
                               },
                               "required": [
@@ -3435,7 +3438,8 @@
                                 "unitPrice",
                                 "taxRateId",
                                 "taxRatePercent",
-                                "lineTotal"
+                                "lineTotal",
+                                "discountPercent"
                               ]
                             }
                           },
@@ -3464,6 +3468,9 @@
                                 },
                                 "totalAccounting": {
                                   "type": "number"
+                                },
+                                "discount": {
+                                  "type": "number"
                                 }
                               },
                               "required": [
@@ -3473,7 +3480,8 @@
                                 "total",
                                 "baseAccounting",
                                 "vatAccounting",
-                                "totalAccounting"
+                                "totalAccounting",
+                                "discount"
                               ]
                             }
                           },
@@ -3494,6 +3502,9 @@
                               "null"
                             ],
                             "format": "date-time"
+                          },
+                          "discountPercent": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -3522,7 +3533,8 @@
                           "version",
                           "createdAt",
                           "updatedAt",
-                          "confirmedAt"
+                          "confirmedAt",
+                          "discountPercent"
                         ]
                       }
                     },
@@ -3851,6 +3863,9 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "discountPercent": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -3863,7 +3878,8 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "discountPercent"
                         ]
                       }
                     },
@@ -3892,6 +3908,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -3901,7 +3920,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -3922,6 +3942,9 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "discountPercent": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -3950,7 +3973,8 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "confirmedAt"
+                    "confirmedAt",
+                    "discountPercent"
                   ]
                 }
               }
@@ -4351,6 +4375,9 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "discountPercent": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -4363,7 +4390,8 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "discountPercent"
                         ]
                       }
                     },
@@ -4392,6 +4420,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -4401,7 +4432,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -4422,6 +4454,9 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "discountPercent": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -4450,7 +4485,8 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "confirmedAt"
+                    "confirmedAt",
+                    "discountPercent"
                   ]
                 }
               }
@@ -4719,6 +4755,9 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "discountPercent": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -4731,7 +4770,8 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "discountPercent"
                         ]
                       }
                     },
@@ -4760,6 +4800,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -4769,7 +4812,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -4790,6 +4834,9 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "discountPercent": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -4818,7 +4865,8 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "confirmedAt"
+                    "confirmedAt",
+                    "discountPercent"
                   ]
                 }
               }
@@ -5920,13 +5968,145 @@
         }
       }
     },
+    "/api/v1/customers/{customerCompanyId}/credit-position": {
+      "get": {
+        "operationId": "invoicingCustomerCreditPosition",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "What a customer owes against the credit limit: the limit, the open amount of unpaid and partly paid invoices in its currency, the amount of invoices without a payment state, and whether the open amount plus the draft of draftId is above the limit. A warning only: nothing is refused because of it.",
+        "x-eolent-permission": "Invoicing.Invoices.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customerCompanyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "A draft of this customer whose total is counted too."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What a customer owes against the credit limit: the limit, the open amount of unpaid and partly paid invoices in its currency, the amount of invoices without a payment state, and whether the open amount plus the draft of draftId is above the limit. A warning only: nothing is refused because of it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "customerCompanyId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "creditLimit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "currency": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "openAmount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "unknownAmount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "otherCurrencies": {
+                      "type": "boolean"
+                    },
+                    "exceeded": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "customerCompanyId",
+                    "creditLimit",
+                    "currency",
+                    "openAmount",
+                    "unknownAmount",
+                    "otherCurrencies",
+                    "exceeded"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customers/{customerCompanyId}/invoicing-settings": {
       "get": {
         "operationId": "invoicingCustomerSettingsGet",
         "tags": [
           "invoicing"
         ],
-        "summary": "The invoicing settings of a customer: the group and the invoicing e-mail.",
+        "summary": "The invoicing settings of a customer: the group, the invoicing e-mail, the payment term and the credit limit.",
         "x-eolent-permission": "Invoicing.Catalog.Read",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -5946,7 +6126,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The invoicing settings of a customer: the group and the invoicing e-mail.",
+            "description": "The invoicing settings of a customer: the group, the invoicing e-mail, the payment term and the credit limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5975,6 +6155,24 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "paymentTermDays": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "creditLimit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditCurrency": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -5982,7 +6180,10 @@
                     "customerGroupId",
                     "invoicingEmail",
                     "version",
-                    "updatedAt"
+                    "updatedAt",
+                    "paymentTermDays",
+                    "creditLimit",
+                    "creditCurrency"
                   ]
                 }
               }
@@ -6043,7 +6244,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "Set the group and the invoicing e-mail of a customer; a customer without settings gets them. A change of existing settings needs If-Match.",
+        "summary": "Set the group, the invoicing e-mail, the payment term and the credit limit (with its currency) of a customer; a customer without settings gets them. The group and the e-mail are replaced; the term and the limit only when the body names them, null clearing them. A change of existing settings needs If-Match.",
         "x-eolent-permission": "Invoicing.Catalog.Manage",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -6080,11 +6281,32 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "paymentTermDays": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "creditLimit": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "creditCurrency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
                   "customerGroupId",
-                  "invoicingEmail"
+                  "invoicingEmail",
+                  "paymentTermDays",
+                  "creditLimit",
+                  "creditCurrency"
                 ]
               }
             }
@@ -6092,7 +6314,7 @@
         },
         "responses": {
           "200": {
-            "description": "Set the group and the invoicing e-mail of a customer; a customer without settings gets them. A change of existing settings needs If-Match.",
+            "description": "Set the group, the invoicing e-mail, the payment term and the credit limit (with its currency) of a customer; a customer without settings gets them. The group and the e-mail are replaced; the term and the limit only when the body names them, null clearing them. A change of existing settings needs If-Match.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6121,6 +6343,24 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "paymentTermDays": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "creditLimit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditCurrency": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -6128,7 +6368,10 @@
                     "customerGroupId",
                     "invoicingEmail",
                     "version",
-                    "updatedAt"
+                    "updatedAt",
+                    "paymentTermDays",
+                    "creditLimit",
+                    "creditCurrency"
                   ]
                 }
               }
@@ -6191,7 +6434,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number.",
+        "summary": "The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. Of confirmed invoices only: filter[paymentState] (any of unpaid, partlyPaid, paid, unknown), filter[dueDate] with [lt], [lte], [gt] or [gte], filter[unpaid]=true and filter[overdue]=true (due before asOf, today in UTC without it). sort=dueDate or -dueDate sorts by the due date.",
         "x-eolent-permission": "Invoicing.Invoices.Read",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -6200,14 +6443,19 @@
           }
         ],
         "x-eolent-sortable": [
-          "createdAt"
+          "createdAt",
+          "dueDate"
         ],
         "x-eolent-filterable": [
           "sellerId",
           "customerCompanyId",
           "status",
           "issuedFrom",
-          "issuedTo"
+          "issuedTo",
+          "paymentState",
+          "dueDate",
+          "unpaid",
+          "overdue"
         ],
         "x-eolent-searchable": true,
         "parameters": [
@@ -6249,11 +6497,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "The day filter[overdue] asks about (yyyy-MM-dd), usually the date of the user; today in UTC without it."
           }
         ],
         "responses": {
           "200": {
-            "description": "The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number.",
+            "description": "The invoices of the current tenant, newest first, without lines; filter[sellerId], filter[customerCompanyId], filter[status] (draft or confirmed), filter[issuedFrom] and filter[issuedTo] (yyyy-MM-dd); q finds a document number. Of confirmed invoices only: filter[paymentState] (any of unpaid, partlyPaid, paid, unknown), filter[dueDate] with [lt], [lte], [gt] or [gte], filter[unpaid]=true and filter[overdue]=true (due before asOf, today in UTC without it). sort=dueDate or -dueDate sorts by the due date.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6392,6 +6649,15 @@
                                 },
                                 "lineTotal": {
                                   "type": "number"
+                                },
+                                "agreedPrice": {
+                                  "type": "boolean"
+                                },
+                                "discountPercent": {
+                                  "type": "number"
+                                },
+                                "discountAmount": {
+                                  "type": "number"
                                 }
                               },
                               "required": [
@@ -6403,7 +6669,10 @@
                                 "unitPrice",
                                 "taxRateId",
                                 "taxRatePercent",
-                                "lineTotal"
+                                "lineTotal",
+                                "agreedPrice",
+                                "discountPercent",
+                                "discountAmount"
                               ]
                             }
                           },
@@ -6432,6 +6701,9 @@
                                 },
                                 "totalAccounting": {
                                   "type": "number"
+                                },
+                                "discount": {
+                                  "type": "number"
                                 }
                               },
                               "required": [
@@ -6441,7 +6713,8 @@
                                 "total",
                                 "baseAccounting",
                                 "vatAccounting",
-                                "totalAccounting"
+                                "totalAccounting",
+                                "discount"
                               ]
                             }
                           },
@@ -6505,6 +6778,82 @@
                               "number",
                               "null"
                             ]
+                          },
+                          "outstanding": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "source": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "module": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "module",
+                              "type",
+                              "id",
+                              "label"
+                            ]
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "subtotal": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "instalments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "dueDate": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "amount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "dueDate",
+                                "amount"
+                              ]
+                            }
+                          },
+                          "amountDue": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "nextDueDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -6540,7 +6889,14 @@
                           "paymentStateVersion",
                           "paymentStateAsOf",
                           "creditedTotal",
-                          "creditedTotalAccounting"
+                          "creditedTotalAccounting",
+                          "outstanding",
+                          "source",
+                          "discountPercent",
+                          "subtotal",
+                          "instalments",
+                          "amountDue",
+                          "nextDueDate"
                         ]
                       }
                     },
@@ -6725,6 +7081,13 @@
                   "paidAtConfirmation": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "discountPercent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "default": null
                   }
                 },
                 "required": [
@@ -6872,6 +7235,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -6883,7 +7255,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -6912,6 +7287,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -6921,7 +7299,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -6985,6 +7364,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -7020,7 +7475,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -7191,7 +7653,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "One invoice with its lines and, once confirmed, its VAT rows.",
+        "summary": "One invoice with its lines, its instalments and, once confirmed, its VAT rows. amountDue and nextDueDate of an invoice in instalments are of the day asOf.",
         "x-eolent-permission": "Invoicing.Invoices.Read",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -7207,11 +7669,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "The day amountDue and nextDueDate are of (yyyy-MM-dd), usually the date of the user; today in UTC without it."
           }
         ],
         "responses": {
           "200": {
-            "description": "One invoice with its lines and, once confirmed, its VAT rows.",
+            "description": "One invoice with its lines, its instalments and, once confirmed, its VAT rows. amountDue and nextDueDate of an invoice in instalments are of the day asOf.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7345,6 +7816,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -7356,7 +7836,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -7385,6 +7868,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -7394,7 +7880,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -7458,6 +7945,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -7493,7 +8056,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -7670,6 +8240,12 @@
                       "boolean",
                       "null"
                     ]
+                  },
+                  "discountPercent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 }
               }
@@ -7758,6 +8334,12 @@
                   "paidAtConfirmation": {
                     "type": [
                       "boolean",
+                      "null"
+                    ]
+                  },
+                  "discountPercent": {
+                    "type": [
+                      "number",
                       "null"
                     ]
                   }
@@ -7902,6 +8484,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -7913,7 +8504,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -7942,6 +8536,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -7951,7 +8548,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -8015,6 +8613,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -8050,7 +8724,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -8307,6 +8988,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -8318,7 +9008,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -8347,6 +9040,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -8356,7 +9052,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -8420,6 +9117,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -8455,7 +9228,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -8827,6 +9607,9 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "discountPercent": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -8839,7 +9622,8 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "discountPercent"
                         ]
                       }
                     },
@@ -8868,6 +9652,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -8877,7 +9664,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -8898,6 +9686,9 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "discountPercent": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -8926,7 +9717,8 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "confirmedAt"
+                    "confirmedAt",
+                    "discountPercent"
                   ]
                 }
               }
@@ -9174,6 +9966,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -9185,7 +9986,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -9214,6 +10018,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -9223,7 +10030,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -9287,6 +10095,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -9322,7 +10206,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -9358,6 +10249,542 @@
           },
           "503": {
             "description": "A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the caller.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{invoiceId}/instalments": {
+      "put": {
+        "operationId": "invoicingInvoiceInstalmentsSet",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "Set the instalments of a draft as a whole: two to sixty with rising dates from the issue date on, or an empty list to remove them. The due date is the last of them; confirming asks that they add up to the grand total.",
+        "x-eolent-permission": "Invoicing.Invoices.Update",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The version of the resource this change is based on, as a strong entity tag: the ETag of the resource.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "instalments": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "dueDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "amount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "dueDate",
+                        "amount"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "instalments"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set the instalments of a draft as a whole: two to sixty with rising dates from the issue date on, or an empty list to remove them. The due date is the last of them; confirming asks that they add up to the grand total.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sellerId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "customerCompanyId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "issueDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "taxPointDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "dueDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "paymentTermDays": {
+                      "type": "integer"
+                    },
+                    "printLanguage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "isReverseCharge": {
+                      "type": "boolean"
+                    },
+                    "bankAccountId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "conversionRate": {
+                      "type": "number"
+                    },
+                    "totalLines": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "totalLinesAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "narration": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "number"
+                          },
+                          "unitPrice": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "taxRateId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "taxRatePercent": {
+                            "type": "number"
+                          },
+                          "lineTotal": {
+                            "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "position",
+                          "productId",
+                          "narration",
+                          "quantity",
+                          "unitPrice",
+                          "taxRateId",
+                          "taxRatePercent",
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
+                        ]
+                      }
+                    },
+                    "vatRows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ratePercent": {
+                            "type": "number"
+                          },
+                          "base": {
+                            "type": "number"
+                          },
+                          "vat": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "baseAccounting": {
+                            "type": "number"
+                          },
+                          "vatAccounting": {
+                            "type": "number"
+                          },
+                          "totalAccounting": {
+                            "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ratePercent",
+                          "base",
+                          "vat",
+                          "total",
+                          "baseAccounting",
+                          "vatAccounting",
+                          "totalAccounting",
+                          "discount"
+                        ]
+                      }
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "paymentMethod": {
+                      "type": "string"
+                    },
+                    "paidAtConfirmation": {
+                      "type": "boolean"
+                    },
+                    "paymentState": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "paidAmount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "paymentStateVersion": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "paymentStateAsOf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "creditedTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "creditedTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "documentNumber",
+                    "sellerId",
+                    "customerCompanyId",
+                    "currency",
+                    "issueDate",
+                    "taxPointDate",
+                    "dueDate",
+                    "paymentTermDays",
+                    "printLanguage",
+                    "isReverseCharge",
+                    "bankAccountId",
+                    "note",
+                    "conversionRate",
+                    "totalLines",
+                    "grandTotal",
+                    "totalLinesAccounting",
+                    "grandTotalAccounting",
+                    "lines",
+                    "vatRows",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "confirmedAt",
+                    "paymentMethod",
+                    "paidAtConfirmation",
+                    "paymentState",
+                    "paidAmount",
+                    "paymentStateVersion",
+                    "paymentStateAsOf",
+                    "creditedTotal",
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "The strong entity tag of the resource: its version in double quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match does not match the current version of the resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match is required and missing.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9490,6 +10917,13 @@
                       "null"
                     ],
                     "format": "uuid",
+                    "default": null
+                  },
+                  "discountPercent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
                     "default": null
                   }
                 },
@@ -9637,6 +11071,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -9648,7 +11091,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -9677,6 +11123,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -9686,7 +11135,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -9750,6 +11200,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -9785,7 +11311,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -10059,6 +11592,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -10070,7 +11612,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -10099,6 +11644,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -10108,7 +11656,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -10172,6 +11721,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -10207,7 +11832,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -10367,6 +11999,12 @@
                       "null"
                     ],
                     "format": "uuid"
+                  },
+                  "discountPercent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 }
               }
@@ -10412,6 +12050,12 @@
                       "null"
                     ],
                     "format": "uuid"
+                  },
+                  "discountPercent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 }
               }
@@ -10554,6 +12198,15 @@
                           },
                           "lineTotal": {
                             "type": "number"
+                          },
+                          "agreedPrice": {
+                            "type": "boolean"
+                          },
+                          "discountPercent": {
+                            "type": "number"
+                          },
+                          "discountAmount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -10565,7 +12218,10 @@
                           "unitPrice",
                           "taxRateId",
                           "taxRatePercent",
-                          "lineTotal"
+                          "lineTotal",
+                          "agreedPrice",
+                          "discountPercent",
+                          "discountAmount"
                         ]
                       }
                     },
@@ -10594,6 +12250,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -10603,7 +12262,8 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
                     },
@@ -10667,6 +12327,82 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "outstanding": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "type",
+                        "id",
+                        "label"
+                      ]
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "instalments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "dueDate",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "amountDue": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "nextDueDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -10702,7 +12438,14 @@
                     "paymentStateVersion",
                     "paymentStateAsOf",
                     "creditedTotal",
-                    "creditedTotalAccounting"
+                    "creditedTotalAccounting",
+                    "outstanding",
+                    "source",
+                    "discountPercent",
+                    "subtotal",
+                    "instalments",
+                    "amountDue",
+                    "nextDueDate"
                   ]
                 }
               }
@@ -10848,6 +12591,9 @@
                           },
                           "totalAccounting": {
                             "type": "number"
+                          },
+                          "discount": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -10857,9 +12603,13 @@
                           "total",
                           "baseAccounting",
                           "vatAccounting",
-                          "totalAccounting"
+                          "totalAccounting",
+                          "discount"
                         ]
                       }
+                    },
+                    "subtotal": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -10867,7 +12617,8 @@
                     "grandTotal",
                     "totalLinesAccounting",
                     "grandTotalAccounting",
-                    "vatRows"
+                    "vatRows",
+                    "subtotal"
                   ]
                 }
               }

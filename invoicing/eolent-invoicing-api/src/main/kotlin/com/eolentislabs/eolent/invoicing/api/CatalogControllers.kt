@@ -1,10 +1,15 @@
 package com.eolentislabs.eolent.invoicing.api
 
 import com.eolentislabs.eolent.invoicing.application.CatalogService
+import com.eolentislabs.eolent.invoicing.application.CustomerTerms
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
+import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.PriceList
 import com.eolentislabs.eolent.invoicing.domain.Product
 import com.eolentislabs.eolent.invoicing.domain.ProductPrice
+import com.eolentislabs.eolent.kernel.errors.PlatformErrors
+import com.eolentislabs.eolent.kernel.errors.ProblemLocation
+import com.eolentislabs.eolent.kernel.errors.ValidationException
 import com.eolentislabs.eolent.web.security.EolentOperation
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
@@ -22,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 import io.swagger.v3.oas.annotations.parameters.RequestBody as SwaggerRequestBody
 
 /** The product operations of the manifest (`invoicingProducts*`). */
@@ -225,6 +231,7 @@ public class PriceListsController(
 public class CustomerSettingsController(
     private val catalog: CatalogService,
     private val invoices: InvoiceService,
+    private val json: JsonMapper,
 ) {
     @GetMapping("/api/v1/customers/{customerCompanyId}/invoicing-settings")
     @EolentOperation("invoicingCustomerSettingsGet")
@@ -243,17 +250,40 @@ public class CustomerSettingsController(
     @EolentOperation("invoicingCustomerSettingsPut")
     public fun put(
         @PathVariable customerCompanyId: String,
-        @RequestBody body: SettingsBody,
+        @SwaggerRequestBody(content = [Content(schema = Schema(implementation = SettingsBody::class))])
+        @RequestBody json: JsonNode,
         request: HttpServletRequest,
         response: HttpServletResponse,
     ): CustomerSettingsResponse {
+        val body = settingsBody(json)
+
+        // The term and the limit change only when the body names them, so that a client from before them does not clear
+        // what another one set; null clears.
+        fun terms(existing: CustomerSetting?) =
+            CustomerTerms(
+                if (json.has("paymentTermDays")) body.paymentTermDays else existing?.paymentTermDays,
+                if (json.has("creditLimit")) body.creditLimit else existing?.creditLimit,
+                if (json.has("creditCurrency")) body.creditCurrency else existing?.creditCurrency,
+            )
+
         // Settings that exist are changed under If-Match; a customer without settings gets them without one.
         val settings =
-            catalog.setSettings(id(customerCompanyId), body.customerGroupId, body.invoicingEmail) { existing ->
+            catalog.setSettings(id(customerCompanyId), body.customerGroupId, body.invoicingEmail, ::terms) { existing ->
                 existing?.let { request.requireIfMatch(it.version) }
             }
         response.version(settings.version)
         return show(settings)
+    }
+
+    private fun settingsBody(node: JsonNode): SettingsBody {
+        val days = node.get("paymentTermDays")
+        val body =
+            if (node.isObject && days?.isFloatingPointNumber != true) {
+                runCatching { json.treeToValue(node, SettingsBody::class.java) }.getOrNull()
+            } else {
+                null
+            }
+        return body ?: throw ValidationException.of(PlatformErrors.Items.MALFORMED, ProblemLocation.Pointer(""))
     }
 
     @GetMapping("/api/v1/invoices/{invoiceId}/price")

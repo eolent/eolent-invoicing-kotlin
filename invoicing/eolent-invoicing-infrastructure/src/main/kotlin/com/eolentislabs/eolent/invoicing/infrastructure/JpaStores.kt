@@ -1,7 +1,9 @@
 package com.eolentislabs.eolent.invoicing.infrastructure
 
 import com.eolentislabs.eolent.invoicing.application.CatalogStore
+import com.eolentislabs.eolent.invoicing.application.CreditFigures
 import com.eolentislabs.eolent.invoicing.application.InvoiceFilter
+import com.eolentislabs.eolent.invoicing.application.InvoiceOrder
 import com.eolentislabs.eolent.invoicing.application.InvoiceStore
 import com.eolentislabs.eolent.invoicing.application.ListPosition
 import com.eolentislabs.eolent.invoicing.application.Page
@@ -13,27 +15,35 @@ import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
+import com.eolentislabs.eolent.invoicing.domain.InvoiceInstalment
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
 import com.eolentislabs.eolent.invoicing.domain.InvoiceVatRow
 import com.eolentislabs.eolent.invoicing.domain.MasterStatuses
 import com.eolentislabs.eolent.invoicing.domain.MeasurementUnit
 import com.eolentislabs.eolent.invoicing.domain.NumberSeries
+import com.eolentislabs.eolent.invoicing.domain.PaymentStates
 import com.eolentislabs.eolent.invoicing.domain.PriceList
 import com.eolentislabs.eolent.invoicing.domain.PrintLink
 import com.eolentislabs.eolent.invoicing.domain.Product
 import com.eolentislabs.eolent.invoicing.domain.ProductPrice
+import com.eolentislabs.eolent.invoicing.domain.Rounding
 import com.eolentislabs.eolent.invoicing.domain.Seller
 import com.eolentislabs.eolent.invoicing.domain.SellerBankAccount
 import com.eolentislabs.eolent.invoicing.domain.TaxRate
 import com.eolentislabs.eolent.kernel.persistence.ConcurrencyConflictException
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
 import jakarta.persistence.EntityManager
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
 private const val ACTIVE = MasterStatuses.ACTIVE
+
+private const val UNPAID_STATE = "r.paymentState in ('${PaymentStates.UNPAID}', '${PaymentStates.PARTLY_PAID}')"
+
+private const val OUTSTANDING = "r.grandTotal + r.creditedTotal - coalesce(r.paidAmount, 0)"
 
 /** Runs a JPQL query with named parameters. */
 private fun <T> EntityManager.query(
@@ -519,6 +529,9 @@ internal class JpaCatalogStore(
     ) {
         row.customerGroupId = s.customerGroupId
         row.invoicingEmail = s.invoicingEmail
+        row.paymentTermDays = s.paymentTermDays
+        row.creditLimit = s.creditLimit
+        row.creditCurrency = s.creditCurrency
         row.etag = s.version
         row.updatedAt = s.updatedAt
     }
@@ -582,6 +595,9 @@ internal class JpaCatalogStore(
         CustomerSetting(r.id, r.customerCompanyId, r.createdAt).also {
             it.customerGroupId = r.customerGroupId
             it.invoicingEmail = r.invoicingEmail
+            it.paymentTermDays = r.paymentTermDays
+            it.creditLimit = r.creditLimit
+            it.creditCurrency = r.creditCurrency
             it.version = r.etag
             it.updatedAt = r.updatedAt
         }
@@ -633,7 +649,11 @@ internal class JpaInvoiceStore(
                     VatRowRow::class.java,
                     "ids" to ids,
                 ).groupBy { it.invoiceId }
-        return rows.map { toInvoice(it, lines[it.id].orEmpty(), vat[it.id].orEmpty()) }
+        val instalments =
+            em
+                .query("select i from InstalmentRow i where i.invoiceId in :ids", InstalmentRow::class.java, "ids" to ids)
+                .groupBy { it.invoiceId }
+        return rows.map { toInvoice(it, lines[it.id].orEmpty(), vat[it.id].orEmpty(), instalments[it.id].orEmpty()) }
     }
 
     override fun find(
@@ -783,7 +803,90 @@ internal class JpaInvoiceStore(
             c += "r.documentNumber like :number escape '!'"
             p += "number" to contains(it)
         }
+        paymentConditions(filter, c, p)
         return c to p
+    }
+
+    // The filters about paying (PRD L1, L3): confirmed documents only. The unpaid and overdue ones are the definitions of
+    // Invoice.isUnpaid and Invoice.isOverdue, as the database can read them.
+    private fun paymentConditions(
+        filter: InvoiceFilter,
+        c: MutableList<String>,
+        p: MutableList<Pair<String, Any?>>,
+    ) {
+        val overdueOn = filter.overdueOn
+        val unpaid = filter.unpaid || overdueOn != null
+        if (filter.paymentStates.isEmpty() && filter.dueFrom == null && filter.dueTo == null && !unpaid) return
+        c += "r.status = '${InvoiceStatuses.CONFIRMED}'"
+        if (filter.paymentStates.isNotEmpty()) {
+            val states = filter.paymentStates.filter { it != PaymentStates.UNKNOWN }
+            val any = mutableListOf<String>()
+            if (PaymentStates.UNKNOWN in filter.paymentStates) any += "r.paymentState is null"
+            if (states.isNotEmpty()) {
+                any += "r.paymentState in :states"
+                p += "states" to states
+            }
+            c += any.joinToString(" or ", "(", ")")
+        }
+        filter.dueFrom?.let {
+            c += "r.dueDate >= :dueFrom"
+            p += "dueFrom" to it
+        }
+        filter.dueTo?.let {
+            c += "r.dueDate <= :dueTo"
+            p += "dueTo" to it
+        }
+        if (unpaid) c += "$UNPAID_STATE and $OUTSTANDING > 0"
+        if (overdueOn != null) {
+            // Of an invoice in instalments, what is dated before the day must exceed what is paid (PRD IP4).
+            c +=
+                "((r.dueDate < :day and not exists (select x.id from InstalmentRow x where x.invoiceId = r.id)) or " +
+                "(select coalesce(sum(y.amount), 0) from InstalmentRow y where y.invoiceId = r.id and y.dueDate < :day) " +
+                "> coalesce(r.paidAmount, 0))"
+            p += "day" to overdueOn
+        }
+    }
+
+    override fun findBySource(sourceKey: String): Invoice? =
+        // The query flushes what this unit of work has added and removed, so that both count.
+        em
+            .one("select r from InvoiceRow r where r.sourceKey = :k", InvoiceRow::class.java, "k" to sourceKey)
+            ?.let { load(listOf(it), false).single() }
+
+    override fun creditFigures(
+        customerCompanyId: UUID,
+        currency: String,
+    ): CreditFigures {
+        val confirmed =
+            "from InvoiceRow r where r.customerCompanyId = :c and r.documentType = '${DocumentTypes.INVOICE}' " +
+                "and r.status = '${InvoiceStatuses.CONFIRMED}'"
+
+        fun sum(
+            value: String,
+            condition: String,
+        ): BigDecimal {
+            val total: BigDecimal? =
+                em
+                    .createQuery("select sum($value) $confirmed and r.currency = :cur and $condition", BigDecimal::class.java)
+                    .setParameter("c", customerCompanyId)
+                    .setParameter("cur", currency)
+                    .singleResult
+            return Rounding.money(total ?: BigDecimal.ZERO)
+        }
+
+        val other =
+            em.query(
+                "select r.id $confirmed and r.currency <> :cur",
+                UUID::class.java,
+                "c" to customerCompanyId,
+                "cur" to currency,
+                limit = 1,
+            )
+        return CreditFigures(
+            sum(OUTSTANDING, "$UNPAID_STATE and $OUTSTANDING > 0"),
+            sum("r.grandTotal + r.creditedTotal", "r.paymentState is null"),
+            other.isNotEmpty(),
+        )
     }
 
     override fun list(
@@ -794,15 +897,23 @@ internal class JpaInvoiceStore(
         val (c, p) = conditions(filter)
         val all = c.toMutableList()
         val values = p.toMutableList()
+        // The column the order is by, and its direction; the id breaks ties in the same direction.
+        val (column, direction) =
+            when (filter.order) {
+                InvoiceOrder.NEWEST -> "r.createdAt" to "desc"
+                InvoiceOrder.DUE_DATE -> "r.dueDate" to "asc"
+                InvoiceOrder.DUE_DATE_DESCENDING -> "r.dueDate" to "desc"
+            }
         if (after != null) {
-            all += "(r.createdAt < :afterAt or (r.createdAt = :afterAt and r.id < :afterId))"
-            values += "afterAt" to after.createdAt
+            val beyond = if (direction == "asc") ">" else "<"
+            all += "($column $beyond :afterKey or ($column = :afterKey and r.id $beyond :afterId))"
+            values += "afterKey" to if (filter.order == InvoiceOrder.NEWEST) after.createdAt else requireNotNull(after.dueDate)
             values += "afterId" to after.id
         }
         val where = if (all.isEmpty()) "" else " where " + all.joinToString(" and ")
         val rows =
             em.query(
-                "select r from InvoiceRow r$where order by r.createdAt desc, r.id desc",
+                "select r from InvoiceRow r$where order by $column $direction, r.id $direction",
                 InvoiceRow::class.java,
                 *values.toTypedArray(),
                 limit =
@@ -860,6 +971,7 @@ internal class JpaInvoiceStore(
         em.persist(row)
         invoice.lines.forEach { em.persist(toRow(invoice, it)) }
         invoice.vatRows.forEach { em.persist(toRow(it)) }
+        invoice.instalments.forEach { em.persist(toRow(it)) }
     }
 
     override fun save(invoice: Invoice) {
@@ -874,9 +986,29 @@ internal class JpaInvoiceStore(
                     VatRowRow::class.java,
                     "i" to invoice.id,
                 ).associateBy { it.id }
+        val instalments = instalmentRows(invoice.id).associateBy { it.id }
         copy(invoice, row)
         syncLines(invoice, lines)
         syncVatRows(invoice, vat)
+        syncInstalments(invoice, instalments)
+    }
+
+    private fun instalmentRows(invoiceId: UUID) =
+        em.query("select i from InstalmentRow i where i.invoiceId = :i", InstalmentRow::class.java, "i" to invoiceId)
+
+    private fun syncInstalments(
+        invoice: Invoice,
+        existing: Map<UUID, InstalmentRow>,
+    ) {
+        val wanted = invoice.instalments.associateBy { it.id }
+        val removed = existing.filterKeys { it !in wanted }.values
+        removed.forEach(em::remove)
+        // One per day: what goes is deleted before what comes is inserted.
+        if (removed.isNotEmpty()) em.flush()
+        for (instalment in invoice.instalments) {
+            val current = existing[instalment.id]
+            if (current == null) em.persist(toRow(instalment)) else current.amount = instalment.amount
+        }
     }
 
     private fun syncLines(
@@ -914,6 +1046,7 @@ internal class JpaInvoiceStore(
         val row = em.find(InvoiceRow::class.java, invoice.id) ?: throw ConcurrencyConflictException()
         em.query("select v from VatRowRow v where v.invoiceId = :i", VatRowRow::class.java, "i" to invoice.id).forEach(em::remove)
         em.query("select l from LineRow l where l.invoiceId = :i", LineRow::class.java, "i" to invoice.id).forEach(em::remove)
+        instalmentRows(invoice.id).forEach(em::remove)
         em.flush()
         em.remove(row)
     }
@@ -944,6 +1077,12 @@ internal class JpaInvoiceStore(
         row.paymentStateVersion = i.paymentStateVersion
         row.paymentStateAsOf = i.paymentStateAsOf
         row.note = i.note
+        row.discountPercent = i.discountPercent
+        row.sourceModule = i.sourceModule
+        row.sourceType = i.sourceType
+        row.sourceId = i.sourceId
+        row.sourceLabel = i.sourceLabel
+        row.sourceKey = i.sourceKey
         row.conversionRate = i.conversionRate
         row.accountingCurrency = i.accountingCurrency
         row.status = i.status
@@ -974,6 +1113,8 @@ internal class JpaInvoiceStore(
         row.unitPrice = l.unitPrice
         row.taxRateId = l.taxRateId
         row.taxRatePercent = l.taxRatePercent
+        row.discountPercent = l.discountPercent
+        row.agreedPrice = l.agreedPrice
         row.lineTotal = l.lineTotal
     }
 
@@ -982,6 +1123,7 @@ internal class JpaInvoiceStore(
         row: VatRowRow,
     ) {
         row.ratePercent = v.ratePercent
+        row.discount = v.discount
         row.base = v.base
         row.vat = v.vat
         row.total = v.total
@@ -997,10 +1139,13 @@ internal class JpaInvoiceStore(
 
     private fun toRow(v: InvoiceVatRow) = VatRowRow(v.id, invoiceId = v.invoiceId).also { copy(v, it) }
 
+    private fun toRow(i: InvoiceInstalment) = InstalmentRow(i.id, i.invoiceId, i.dueDate, i.amount)
+
     private fun toInvoice(
         r: InvoiceRow,
         lines: List<LineRow>,
         vat: List<VatRowRow>,
+        instalments: List<InstalmentRow>,
     ): Invoice {
         val i = Invoice(r.id, r.createdAt)
         i.documentType = r.documentType
@@ -1025,6 +1170,12 @@ internal class JpaInvoiceStore(
         i.paymentStateVersion = r.paymentStateVersion
         i.paymentStateAsOf = r.paymentStateAsOf
         i.note = r.note
+        i.discountPercent = r.discountPercent
+        i.sourceModule = r.sourceModule
+        i.sourceType = r.sourceType
+        i.sourceId = r.sourceId
+        i.sourceLabel = r.sourceLabel
+        i.sourceKey = r.sourceKey
         i.conversionRate = r.conversionRate
         i.accountingCurrency = r.accountingCurrency
         i.status = r.status
@@ -1050,12 +1201,15 @@ internal class JpaInvoiceStore(
             l.unitPrice = it.unitPrice
             l.taxRateId = it.taxRateId
             l.taxRatePercent = it.taxRatePercent
+            l.discountPercent = it.discountPercent
+            l.agreedPrice = it.agreedPrice
             l.lineTotal = it.lineTotal
             i.lines += l
         }
         vat.sortedBy { it.ratePercent }.forEach {
             val v = InvoiceVatRow(it.id, it.invoiceId)
             v.ratePercent = it.ratePercent
+            v.discount = it.discount
             v.base = it.base
             v.vat = it.vat
             v.total = it.total
@@ -1063,6 +1217,12 @@ internal class JpaInvoiceStore(
             v.vatAccounting = it.vatAccounting
             v.totalAccounting = it.totalAccounting
             i.vatRows += v
+        }
+        instalments.sortedBy { it.dueDate }.forEach {
+            val instalment = InvoiceInstalment(it.id, it.invoiceId)
+            instalment.dueDate = it.dueDate
+            instalment.amount = it.amount
+            i.instalments += instalment
         }
         return i
     }

@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "Seria creditado mais do que a fatura cobrou no total.",
   "Invoicing.CreditNote.NotConfirmed.Detail": "Um rascunho de nota de crédito não é impresso.",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "A fatura corrigida não foi carregada.",
-  "Invoicing.Legacy.IdUsed.Detail": "O identificador antigo pertence a um documento de outro tipo."
+  "Invoicing.Legacy.IdUsed.Detail": "O identificador antigo pertence a um documento de outro tipo.",
+  "Invoicing.Request.Conflict.Detail": "Outra solicitação alterou os mesmos dados no mesmo momento. Nada foi salvo: carregue-os novamente e repita.",
+  "Invoicing.Line.PriceDiffers.Detail": "O preço difere do preço da lista de preços. Use o preço de lista ou marque o preço como acordado.",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "O vencimento de uma fatura parcelada é a data da última parcela: altere as parcelas.",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Uma parcela venceria antes da data de emissão: altere primeiro as parcelas.",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "A soma das parcelas não corresponde ao total da fatura.",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Uma fatura paga na confirmação ou contra entrega não pode ter parcelas."
 }

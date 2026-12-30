@@ -50,8 +50,12 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `the contracts import nothing but their own package`() {
-        assertEquals(emptyList(), violations("contracts") { it.startsWith("com.eolentislabs.") && !it.startsWith("$own.contracts") })
+    fun `the contracts import nothing but their own package and the outbox of the kernel`() {
+        val outbox = "com.eolentislabs.eolent.kernel.outbox.Outbox"
+        assertEquals(
+            emptyList(),
+            violations("contracts") { it.startsWith("com.eolentislabs.") && !it.startsWith("$own.contracts") && it != outbox },
+        )
         assertEquals(emptyList(), violations("contracts") { it.startsWith("org.") || it.startsWith("jakarta.") || it.startsWith("tools.") })
     }
 

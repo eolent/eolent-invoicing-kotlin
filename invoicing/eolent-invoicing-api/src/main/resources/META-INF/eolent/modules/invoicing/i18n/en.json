@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "More would be credited than the invoice charged in all.",
   "Invoicing.CreditNote.NotConfirmed.Detail": "A draft credit note is not printed.",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "The corrected invoice has not been loaded.",
-  "Invoicing.Legacy.IdUsed.Detail": "The legacy identifier belongs to a document of another type."
+  "Invoicing.Legacy.IdUsed.Detail": "The legacy identifier belongs to a document of another type.",
+  "Invoicing.Request.Conflict.Detail": "Another request changed the same data at the same moment. Nothing was saved: load it again and repeat.",
+  "Invoicing.Line.PriceDiffers.Detail": "The price differs from the price of the price list. Use the list price, or mark the price as agreed.",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "The due date of an invoice in instalments is the date of the last instalment: change the instalments.",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "An instalment would be due before the issue date: change the instalments first.",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "The instalments do not add up to the total of the invoice.",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "An invoice paid at confirmation or cash on delivery cannot have instalments."
 }

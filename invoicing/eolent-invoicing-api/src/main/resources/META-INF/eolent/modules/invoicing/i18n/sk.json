@@ -53,5 +53,11 @@
   "Invoicing.CreditNote.TotalExceeded.Detail": "Dobropisovalo by sa viac, než koľko faktúra celkom účtovala.",
   "Invoicing.CreditNote.NotConfirmed.Detail": "Koncept dobropisu sa netlačí.",
   "Invoicing.Legacy.InvoiceNotLoaded.Detail": "Opravovaná faktúra nebola načítaná.",
-  "Invoicing.Legacy.IdUsed.Detail": "Pôvodný identifikátor patrí dokladu iného druhu."
+  "Invoicing.Legacy.IdUsed.Detail": "Pôvodný identifikátor patrí dokladu iného druhu.",
+  "Invoicing.Request.Conflict.Detail": "Rovnaké údaje v tej istej chvíli zmenila iná požiadavka. Nič sa neuložilo: načítajte ich znova a akciu zopakujte.",
+  "Invoicing.Line.PriceDiffers.Detail": "Cena sa líši od ceny v cenníku. Použite cenu z cenníka, alebo cenu označte ako dohodnutú.",
+  "Invoicing.Invoice.DueDateFromInstalments.Detail": "Splatnosť faktúry na splátky je dátum poslednej splátky: zmeňte splátky.",
+  "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Niektorá splátka by bola splatná pred dátumom vystavenia: najprv zmeňte splátky.",
+  "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Súčet splátok nezodpovedá celkovej sume faktúry.",
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktúra zaplatená pri potvrdení alebo na dobierku nemôže mať splátky."
 }

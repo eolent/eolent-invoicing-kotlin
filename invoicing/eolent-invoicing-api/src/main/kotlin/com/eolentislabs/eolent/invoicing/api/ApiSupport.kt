@@ -9,8 +9,10 @@ import com.eolentislabs.eolent.web.api.ListRequest
 import com.eolentislabs.eolent.web.api.Versions
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
 
 internal fun invalidParameter(name: String) = ValidationException.of(PlatformErrors.Items.INVALID, ProblemLocation.Parameter(name))
@@ -24,6 +26,58 @@ internal fun requireNewestFirst(request: ListRequest) {
     val sort = request.sort.singleOrNull()
     if (sort == null || sort.property != "createdAt" || !sort.descending) throw invalidParameter("sort")
 }
+
+private val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+// The last day a date column of both databases holds, and a day before every date a list can be about.
+private val LAST_DAY = LocalDate.of(9999, 12, 31)
+private val EARLY_DAY = LocalDate.of(1000, 1, 1)
+private val FIRST_DAY = LocalDate.of(1, 1, 1)
+
+/** A day of the years 1 to 9999 in the form `yyyy-MM-dd` and no other, or null. */
+internal fun day(text: String): LocalDate? =
+    text.takeIf(DAY::matches)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf { it.year > 0 }
+
+/** The day a question about overdue or due amounts is asked about (PRD L3): the client's `asOf`, or today in UTC. */
+internal fun asOf(
+    request: HttpServletRequest,
+    clock: Clock,
+): LocalDate {
+    val values = request.getParameterValues("asOf") ?: return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)
+    return values.singleOrNull()?.let(::day) ?: throw invalidParameter("asOf")
+}
+
+/**
+ * `filter[dueDate]` and its bounds as one range of days, both ends included; several bounds on one side narrow it. A range
+ * that ends before it starts holds no day.
+ */
+internal fun dueRange(request: ListRequest): Pair<LocalDate?, LocalDate?> {
+    var from = request.dayFilter("dueDate")
+    var to = from
+    for (range in request.ranges.filter { it.property == "dueDate" }) {
+        val bound = day(range.value.toString()) ?: throw invalidParameter("filter[dueDate]")
+        // A strict bound at the edge of the calendar leaves no day: a range that ends before it starts.
+        val nothing = (range.operator == "gt" && bound == LAST_DAY) || (range.operator == "lt" && bound == FIRST_DAY)
+        if (nothing) return LAST_DAY to EARLY_DAY
+        when (range.operator) {
+            "gt" -> from = later(from, bound.plusDays(1))
+            "gte" -> from = later(from, bound)
+            "lt" -> to = earlier(to, bound.minusDays(1))
+            else -> to = earlier(to, bound)
+        }
+    }
+    return from to to
+}
+
+private fun later(
+    current: LocalDate?,
+    bound: LocalDate,
+) = if (current != null && current > bound) current else bound
+
+private fun earlier(
+    current: LocalDate?,
+    bound: LocalDate,
+) = if (current != null && current < bound) current else bound
 
 /** The cursor's position: the creation time and the id of the last item of the previous page. */
 internal fun position(request: ListRequest): ListPosition? {
