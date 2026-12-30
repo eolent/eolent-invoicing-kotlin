@@ -118,8 +118,9 @@ class ArchitectureTest {
             val text = File(root, "invoicing/eolent-invoicing-$layer/build.gradle.kts").readText()
             // What a test uses is not a dependency of the published artifact.
             val used =
-                Regex("""(api|implementation)\(project\(":invoicing:eolent-invoicing-([a-z]+)"\)\)""")
+                Regex("""(\w+)\(project\(":invoicing:eolent-invoicing-([a-z]+)"\)\)""")
                     .findAll(text)
+                    .filterNot { it.groupValues[1].startsWith("test") }
                     .map { it.groupValues[2] }
                     .toSet()
             assertTrue(may.containsAll(used), "$layer depends on ${used - may}")
