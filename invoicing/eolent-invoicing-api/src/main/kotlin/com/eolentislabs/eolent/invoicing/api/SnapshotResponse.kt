@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.invoicing.api
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import java.util.UUID
 
 /** The address of a party as the document keeps it. */
@@ -32,7 +33,7 @@ public data class SnapshotPartyResponse(
 
 /** The bank account the document asks to be paid to. */
 public data class SnapshotBankResponse(
-    val name: String?,
+    val name: String,
     val iban: String?,
     val swift: String?,
     val accountNumber: String?,
@@ -52,17 +53,17 @@ public data class SnapshotLineResponse(
  * have today. A document issued before has no `version` until it is completed (IS4); `lines` is null in a list.
  */
 public data class SnapshotResponse(
-    val version: Int?,
-    val language: String?,
-    val layout: String?,
-    val currencyDecimals: Int?,
-    val accountingCurrency: String?,
-    val correctedDocumentNumber: String?,
-    val lines: List<SnapshotLineResponse>?,
-    val completedLater: Boolean?,
     val seller: SnapshotPartyResponse,
     val customer: SnapshotPartyResponse,
     val bank: SnapshotBankResponse?,
+    val version: Int? = null,
+    val language: String? = null,
+    val layout: String? = null,
+    val currencyDecimals: Int? = null,
+    val accountingCurrency: String? = null,
+    val correctedDocumentNumber: String? = null,
+    val lines: List<SnapshotLineResponse>? = null,
+    val completedLater: Boolean = false,
 )
 
 private val json = JsonMapper.builder().build()
@@ -73,6 +74,9 @@ internal fun snapshotResponse(
     withLines: Boolean,
 ): SnapshotResponse? {
     if (snapshot == null) return null
-    val read = json.readValue(snapshot, SnapshotResponse::class.java)
-    return read.copy(completedLater = read.completedLater == true, lines = read.lines.takeIf { withLines })
+    val stored = json.readTree(snapshot) as ObjectNode
+    // Stored only when true.
+    stored.put("completedLater", stored.path("completedLater").asBoolean(false))
+    val read = json.treeToValue(stored, SnapshotResponse::class.java)
+    return read.copy(lines = read.lines.takeIf { withLines })
 }

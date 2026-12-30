@@ -904,7 +904,7 @@ internal object InvoiceSnapshots {
     ): ObjectNode? {
         if (listOf(name, iban, swift, accountNumber).all { it.isNullOrBlank() }) return null
         return factory.objectNode().also {
-            it.put("name", name)
+            it.put("name", name.orEmpty())
             it.put("iban", iban)
             it.put("swift", swift)
             it.put("accountNumber", accountNumber)

@@ -45,6 +45,15 @@
       "parent": "Invoicing.Invoices"
     },
     {
+      "name": "Invoicing.IssuedDocuments",
+      "displayName": "Issued documents"
+    },
+    {
+      "name": "Invoicing.IssuedDocuments.Complete",
+      "displayName": "Complete documents issued before they kept their own copy",
+      "parent": "Invoicing.IssuedDocuments"
+    },
+    {
       "name": "Invoicing.CreditNotes",
       "displayName": "Credit notes"
     },
@@ -102,13 +111,14 @@
       "parent": "Invoicing.Catalog"
     },
     {
-      "name": "Invoicing.IssuedDocuments",
-      "displayName": "Issued documents"
+      "name": "Invoicing.Products.Import",
+      "displayName": "Import products",
+      "parent": "Invoicing.Catalog"
     },
     {
-      "name": "Invoicing.IssuedDocuments.Complete",
-      "displayName": "Complete documents issued before they kept their own copy",
-      "parent": "Invoicing.IssuedDocuments"
+      "name": "Invoicing.ProductPrices.Import",
+      "displayName": "Import prices",
+      "parent": "Invoicing.Catalog"
     },
     {
       "name": "Invoicing.Migration",
@@ -123,6 +133,12 @@
     }
   ],
   "entities": [
+    {
+      "name": "IssuedFile",
+      "description": "The stored PDF of a confirmed invoice or credit note, written once.",
+      "tenancy": "tenantScoped",
+      "auditing": false
+    },
     {
       "name": "InvoiceSend",
       "description": "The trace of one sending of an invoice or credit note by e-mail.",
@@ -191,6 +207,7 @@
       "name": "Product",
       "description": "A product.",
       "tenancy": "tenantScoped",
+      "import": true,
       "auditing": true
     },
     {
@@ -209,6 +226,7 @@
       "name": "ProductPrice",
       "description": "The price of one unit of a product in a price list.",
       "tenancy": "tenantScoped",
+      "import": true,
       "auditing": true
     },
     {
@@ -224,12 +242,6 @@
       "name": "PrintLink",
       "description": "The print link of a confirmed invoice or credit note: a one-minute, single-use credential for the printable page. Only the hash of the secret is stored; the row has no tenant filter because the request that opens it has no tenant of its own.",
       "tenancy": "none"
-    },
-    {
-      "name": "IssuedFile",
-      "description": "The stored PDF of a confirmed invoice or credit note, written once.",
-      "tenancy": "tenantScoped",
-      "auditing": false
     }
   ],
   "operations": [
@@ -684,6 +696,15 @@
       "entity": "PriceList"
     },
     {
+      "operationId": "invoicingProductPricesImport",
+      "method": "POST",
+      "path": "/api/v1/prices/actions/import",
+      "description": "Check (dryRun) or create many records from rows, all of them or none. A row has the properties of the create request; a reference xId may be given as the text x. A wrong row is reported in errors, with 200.",
+      "permission": "Invoicing.ProductPrices.Import",
+      "tenancy": "tenantScoped",
+      "entity": "ProductPrice"
+    },
+    {
       "operationId": "invoicingProductPricesDelete",
       "method": "DELETE",
       "path": "/api/v1/prices/{priceId}",
@@ -723,6 +744,15 @@
       "path": "/api/v1/products",
       "description": "Create a product: a name, an optional SKU, an active unit.",
       "permission": "Invoicing.Catalog.Manage",
+      "tenancy": "tenantScoped",
+      "entity": "Product"
+    },
+    {
+      "operationId": "invoicingProductsImport",
+      "method": "POST",
+      "path": "/api/v1/products/actions/import",
+      "description": "Check (dryRun) or create many records from rows, all of them or none. A row has the properties of the create request; a reference xId may be given as the text x. A wrong row is reported in errors, with 200.",
+      "permission": "Invoicing.Products.Import",
       "tenancy": "tenantScoped",
       "entity": "Product"
     },
