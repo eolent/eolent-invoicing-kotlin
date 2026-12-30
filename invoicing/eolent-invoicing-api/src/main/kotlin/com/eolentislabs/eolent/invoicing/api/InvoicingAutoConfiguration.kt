@@ -85,6 +85,8 @@ internal class InvoicingEntityPackages : ImportBeanDefinitionRegistrar {
     PrintController::class,
     PdfController::class,
     SendController::class,
+    ImportsController::class,
+    CatalogImportConfiguration::class,
     SellersController::class,
     TaxRatesController::class,
     UnitsController::class,

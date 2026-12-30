@@ -57,6 +57,10 @@ A credit note is a row of the invoice table (`Invoice.documentType`), with `corr
 7. This repository is public. A file, test or commit message names no customer, employer, internal project or private repository, and holds no path of a machine.
 8. Before you build a new feature, check the hub's [list of planned commercial add-ons](https://github.com/eolent/eolent/blob/main/docs/free-and-commercial.md#planned-commercial-add-ons). A feature on it is not added to the open-source repositories; tell the person you work for instead (hub [ADR 0028](https://github.com/eolent/eolent/blob/main/docs/adr/0028-commercial-features-and-contributions.md)).
 
+## Import
+
+`CatalogImports` (the api module) says what a row of an imported product or price is (hub `spec/import.md`); the kernel does the rest. A row goes through the create use case of `CatalogService`, so a new rule of a create holds for imports without a change there. A check that needs no data also runs for a skipped row (`CatalogImportRows`): a new one is added there too. The keys that skip are the SKU of a product and the list, product and currency of a price. A create that gets an effect outside the unit of work (a message, a file, a call, a gap-free number) may not stay importable.
+
 ## Checks before proposing a change
 
 ```bash

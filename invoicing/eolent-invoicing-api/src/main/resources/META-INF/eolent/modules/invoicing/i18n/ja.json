@@ -21,7 +21,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "請求書がこの銀行口座を使用しているため、削除できません。",
   "Invoicing.TaxRate.NameExists.Detail": "この名前の税率が既に存在します: {existingId}。",
   "Invoicing.Line.PriceRequired.Detail": "適用できる価格表の価格がないため、単価または合計を指定してください。",
-  "Invoicing.Line.PriceChanged.Detail": "行を保存した後に価格表の価格が変更されています。現在適用される価格を反映するには、行を保存し直してください。",
+  "Invoicing.Line.PriceChanged.Detail": "明細の価格が現在適用される価格と異なります。明細をもう一度保存すると適用される価格になります。",
   "Invoicing.Line.ProductNotFound.Detail": "製品が存在しません。",
   "Invoicing.Line.ProductNotActive.Detail": "製品は無効化されているため、新しい明細には使用できません。",
   "Invoicing.Unit.NameExists.Detail": "この名前の単位が既に存在します: {existingId}。",

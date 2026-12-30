@@ -356,6 +356,22 @@ internal class JpaCatalogStore(
             ).map(::toDomain)
     }
 
+    // Lower case in the database, so that the match does not depend on its collation.
+    override fun findUnitsByNames(names: Collection<String>) = byName("UnitRow", "name", names)
+
+    override fun findProductsBySkus(skus: Collection<String>) = byName("ProductRow", "sku", skus)
+
+    override fun findPriceListsByNames(names: Collection<String>) = byName("PriceListRow", "name", names)
+
+    private fun byName(
+        entity: String,
+        property: String,
+        names: Collection<String>,
+    ): List<Pair<String, UUID>> =
+        em
+            .query("select r.$property, r.id from $entity r where lower(r.$property) in :n", Array<Any>::class.java, "n" to names)
+            .map { it[0] as String to it[1] as UUID }
+
     override fun findProductBySku(sku: String): UUID? =
         em.one(
             "select r.id from ProductRow r where r.sku = :s",

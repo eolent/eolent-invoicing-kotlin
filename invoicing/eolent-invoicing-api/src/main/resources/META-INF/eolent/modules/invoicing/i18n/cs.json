@@ -21,7 +21,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Tento bankovní účet používá nějaká faktura, takže ho nelze odebrat.",
   "Invoicing.TaxRate.NameExists.Detail": "Daňová sazba s tímto názvem už existuje: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "Neplatí žádná cena z ceníku, zadejte proto jednotkovou cenu nebo celkovou částku.",
-  "Invoicing.Line.PriceChanged.Detail": "Ceníková cena některého řádku se od jeho uložení změnila. Uložte řádek znovu, aby převzal cenu, která platí nyní.",
+  "Invoicing.Line.PriceChanged.Detail": "Některý řádek má jinou cenu, než jaká nyní platí: uložte řádek znovu a převezme ji.",
   "Invoicing.Line.ProductNotFound.Detail": "Produkt neexistuje.",
   "Invoicing.Line.ProductNotActive.Detail": "Produkt je deaktivovaný a nelze ho použít pro nový řádek.",
   "Invoicing.Unit.NameExists.Detail": "Jednotka s tímto názvem už existuje: {existingId}.",

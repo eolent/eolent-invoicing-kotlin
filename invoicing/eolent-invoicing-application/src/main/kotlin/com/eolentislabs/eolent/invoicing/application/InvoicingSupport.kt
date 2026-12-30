@@ -93,13 +93,15 @@ internal object Refusals {
 
     fun required(field: String): Nothing = throw ValidationException(listOf(item(PlatformErrors.Items.REQUIRED, field)))
 
-    /** A duplicate: the code names the rule; the kernel's validation items carry no named arguments yet, so [existingId] is not shown. */
-    @Suppress("UNUSED_PARAMETER")
+    /** A duplicate: the code names the rule and [existingId] the record that holds the value, which the message names. */
     fun duplicate(
         code: String,
         field: String,
         existingId: UUID?,
-    ): Nothing = refuse(code, field)
+    ): Nothing {
+        val arguments = existingId?.let { mapOf("existingId" to it) }.orEmpty()
+        throw ValidationException(listOf(item(code, field).copy(arguments = arguments)))
+    }
 }
 
 /** Collects the violations of a request and refuses them together, as the platform's validation error. */
