@@ -1,6 +1,6 @@
 # Releasing the artifacts
 
-Every artifact of `invoicing/*` (six, group `com.eolentislabs.eolent`: `eolent-invoicing-domain`, `-contracts`, `-application`, `-infrastructure`, `-api` and `eolent-invoicing`, the one an application installs) is released together, with one version (hub ADR 0004 as amended by ADR 0013, lockstep per repository). The React and .NET implementations of the module are released with the same version.
+Every artifact of `invoicing/*` (seven, group `com.eolentislabs.eolent`: `eolent-invoicing-domain`, `-contracts`, `-application`, `-infrastructure`, `-api`, `eolent-invoicing`, the one an application installs, and the optional `eolent-invoicing-pdf`) is released together, with one version (hub ADR 0004 as amended by ADR 0013, lockstep per repository). The React and .NET implementations of the module are released with the same version.
 
 **The release is the maintainers' decision.** Nothing in this repository tags, runs the release workflow or publishes on its own, and a change must not either.
 

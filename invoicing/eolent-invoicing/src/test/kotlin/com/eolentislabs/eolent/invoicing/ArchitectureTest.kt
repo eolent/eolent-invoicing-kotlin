@@ -14,7 +14,7 @@ class ArchitectureTest {
     private val root: File =
         generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").isFile }
 
-    private val layers = listOf("domain", "contracts", "application", "infrastructure", "api")
+    private val layers = listOf("domain", "contracts", "application", "infrastructure", "api", "pdf")
 
     private fun sources(layer: String): List<File> =
         File(root, "invoicing/eolent-invoicing-$layer/src/main").walkTopDown().filter { it.extension == "kt" }.toList()
@@ -91,6 +91,18 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `the PDF sees only the contracts, and only it uses PDFBox`() {
+        val allowed = listOf("$own.contracts", "$own.pdf")
+        val foreign = violations("pdf") { name -> name.startsWith("com.eolentislabs.") && allowed.none { name.startsWith(it) } }
+        assertEquals(emptyList(), foreign)
+        for (layer in layers - "pdf") {
+            assertEquals(emptyList(), violations(layer) { it.startsWith("org.apache.pdfbox") || it.startsWith("org.apache.fontbox") })
+        }
+        val artifact = File(root, "invoicing/eolent-invoicing/build.gradle.kts").readText()
+        assertTrue("eolent-invoicing-pdf" !in artifact, "The PDF is optional: the module's artifact does not bring it.")
+    }
+
+    @Test
     fun `projects depend only inwards`() {
         val allowed =
             mapOf(
@@ -99,10 +111,17 @@ class ArchitectureTest {
                 "application" to setOf("domain", "contracts"),
                 "infrastructure" to setOf("application", "domain", "contracts"),
                 "api" to setOf("infrastructure", "application", "domain", "contracts"),
+                // The optional PDF knows only what it prints; nothing but a test depends on it.
+                "pdf" to setOf("contracts"),
             )
         for ((layer, may) in allowed) {
             val text = File(root, "invoicing/eolent-invoicing-$layer/build.gradle.kts").readText()
-            val used = Regex("""project\(":invoicing:eolent-invoicing-([a-z]+)"\)""").findAll(text).map { it.groupValues[1] }.toSet()
+            // What a test uses is not a dependency of the published artifact.
+            val used =
+                Regex("""(api|implementation)\(project\(":invoicing:eolent-invoicing-([a-z]+)"\)\)""")
+                    .findAll(text)
+                    .map { it.groupValues[2] }
+                    .toSet()
             assertTrue(may.containsAll(used), "$layer depends on ${used - may}")
         }
     }
