@@ -1,5 +1,6 @@
 package com.eolentislabs.eolent.invoicing.application
 
+import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.MasterStatuses
@@ -481,7 +482,9 @@ public class CatalogService(
         amount: BigDecimal?,
         currency: String?,
     ): String? {
-        if (amount == null || amount.signum() < 0 || !InvoicingRules.decimals(amount, 2)) Refusals.invalid("unitPrice")
+        if (amount == null || amount.signum() < 0 || !AmountLimits.holds(amount) || !InvoicingRules.decimals(amount, 2)) {
+            Refusals.invalid("unitPrice")
+        }
         if (currency.isNullOrBlank()) return null
         if (!InvoicingRules.isCurrency(currency)) Refusals.invalid("currency")
         return currency

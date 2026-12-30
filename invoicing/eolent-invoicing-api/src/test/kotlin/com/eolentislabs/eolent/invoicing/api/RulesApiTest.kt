@@ -130,6 +130,84 @@ class RulesApiTest
         private fun maps(value: Any?) = (value as List<*>).map { it as Map<*, *> }
 
         @Test
+        @Trait("requirement", "I2")
+        fun `a value too large to be stored is a validation refusal also when only a product or a sum is`() {
+            val largest = BigDecimal("999999999999.99")
+            val over = BigDecimal("1000000000000")
+            val tooMany = BigDecimal("10000000000")
+            val world = world()
+
+            fun refused(
+                pointer: String,
+                answer: Answer,
+            ) {
+                assertEquals(400, answer.status, "${answer.body}")
+                assertEquals(listOf("Eolent.Validation.Invalid"), answer.codes, "${answer.body}")
+                assertEquals(listOf(pointer), answer.pointers, "${answer.body}")
+            }
+
+            fun patch(
+                url: String,
+                body: Any,
+                tag: String?,
+            ) = admin.call("PATCH", url, body, tag, patch = true)
+
+            val unit = ok(admin.post("/api/v1/units", mapOf("name" to "pcs ${unique()}"))).id()
+            val product = ok(admin.post("/api/v1/products", mapOf("name" to "Widget ${unique()}", "unitId" to unit))).id()
+            val group = ok(admin.post("/api/v1/customer-groups", mapOf("name" to "Group ${unique()}"))).id()
+            val list = ok(admin.post("/api/v1/price-lists", mapOf("name" to "List ${unique()}", "customerGroupId" to group))).id()
+            val prices = "/api/v1/price-lists/$list/prices"
+            refused("/unitPrice", admin.post(prices, mapOf("productId" to product, "unitPrice" to over)))
+            val price = ok(admin.post(prices, mapOf("productId" to product, "unitPrice" to largest)))
+            refused("/unitPrice", patch("/api/v1/prices/${price.id()}", mapOf("unitPrice" to over), price.etag))
+
+            fun invoice(extra: Map<String, Any>) =
+                admin.post(
+                    "/api/v1/invoices",
+                    mapOf("sellerId" to world.seller, "customerCompanyId" to world.customer, "issueDate" to "2026-11-24") + extra,
+                )
+            refused("/conversionRate", invoice(mapOf("currency" to "EUR", "conversionRate" to over)))
+
+            val created = draft(world)
+            val url = "/api/v1/invoices/${created.id()}"
+
+            fun add(
+                to: String,
+                tag: String?,
+                body: Map<String, Any>,
+            ) = admin.post("$to/lines", mapOf("taxRateId" to world.standard, "narration" to "Work") + body, tag)
+
+            fun priced(
+                quantity: BigDecimal,
+                unitPrice: BigDecimal,
+            ) = mapOf("quantity" to quantity, "unitPrice" to unitPrice)
+            refused("/quantity", add(url, created.etag, priced(tooMany, BigDecimal.ONE)))
+            refused("/unitPrice", add(url, created.etag, priced(BigDecimal.ONE, over.negate())))
+            refused("/lineTotal", add(url, created.etag, mapOf("lineTotal" to over)))
+            refused("/lineTotal", add(url, created.etag, priced(BigDecimal(2), largest)))
+
+            // The line fits; the grand total with the VAT does not.
+            val added = ok(add(url, created.etag, priced(BigDecimal.ONE, largest)))
+            val line = maps(added.body["lines"]).single()["id"]
+            refused("/lineTotal", patch("$url/lines/$line", mapOf("quantity" to 2), added.etag))
+            refused("/quantity", patch("$url/lines/$line", mapOf("quantity" to tooMany), added.etag))
+            refused("/lines", admin.post("$url/confirm", null, added.etag))
+
+            // The amounts fit in the currency of the invoice but not in the accounting currency.
+            val euro = ok(invoice(mapOf("currency" to "EUR", "conversionRate" to 1000)))
+            val euroUrl = "/api/v1/invoices/${euro.id()}"
+            val inEuro = ok(add(euroUrl, euro.etag, priced(BigDecimal.ONE, BigDecimal("10000000000"))))
+            refused("/lines", admin.post("$euroUrl/confirm", null, inEuro.etag))
+
+            // Nothing is left to pay, but the discount itself is too large.
+            val free = ok(invoice(mapOf("discountPercent" to 100)))
+            val freeUrl = "/api/v1/invoices/${free.id()}"
+            val one = ok(add(freeUrl, free.etag, priced(BigDecimal.ONE, largest)))
+            val two = ok(add(freeUrl, one.etag, priced(BigDecimal.ONE, largest)))
+            refused("/lines", admin.post("$freeUrl/confirm", null, two.etag))
+        }
+
+        @Test
         @Trait("requirement", "L1,L2,L3,L4")
         fun `the list finds unpaid and overdue invoices and shows what is outstanding`() {
             val world = world()

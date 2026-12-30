@@ -1,5 +1,6 @@
 package com.eolentislabs.eolent.invoicing.application
 
+import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.NumberFormat
 import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
@@ -125,7 +126,6 @@ public object InvoicingRules {
 
 private const val MAX_TERM_DAYS = 3650
 private const val MAX_CONVERSION_DECIMALS = 6
-private val MAX_CREDIT_LIMIT = BigDecimal("999999999999.99")
 
 internal fun CreateSeller.validate() {
     val v = Violations()
@@ -170,7 +170,11 @@ internal fun CreateInvoice.validate() {
     v.check("paymentMethod", paymentMethod == null || PaymentMethods.isValid(paymentMethod))
     v.check(
         "conversionRate",
-        conversionRate == null || (conversionRate.signum() > 0 && InvoicingRules.decimals(conversionRate, MAX_CONVERSION_DECIMALS)),
+        conversionRate == null || (
+            conversionRate.signum() > 0 &&
+                conversionRate <= AmountLimits.CONVERSION_RATE &&
+                InvoicingRules.decimals(conversionRate, MAX_CONVERSION_DECIMALS)
+        ),
     )
     v.throwIfAny()
 }
@@ -181,7 +185,7 @@ internal fun CustomerTerms.validate() {
     v.check(
         "creditLimit",
         creditLimit == null ||
-            (creditLimit.signum() >= 0 && creditLimit <= MAX_CREDIT_LIMIT && InvoicingRules.decimals(creditLimit, 2)),
+            (creditLimit.signum() >= 0 && creditLimit <= AmountLimits.AMOUNT && InvoicingRules.decimals(creditLimit, 2)),
     )
     v.check("creditCurrency", creditCurrency == null || InvoicingRules.isCurrency(creditCurrency))
     v.throwIfAny()
@@ -195,16 +199,22 @@ internal fun CreateLine.validate() {
     val v = Violations()
     v.required("taxRateId", taxRateId)
     if (v.required("narration", narration)) v.tooLong("narration", narration, 1000)
-    v.check("quantity", quantity == null || (quantity.signum() != 0 && InvoicingRules.decimals(quantity, 4)))
-    v.check("unitPrice", unitPrice == null || InvoicingRules.decimals(unitPrice, 2))
+    v.check("quantity", quantity == null || (quantity.signum() != 0 && isQuantity(quantity)))
+    v.check("unitPrice", unitPrice == null || isAmount(unitPrice))
     v.check("discountPercent", discountPercent == null || InvoicingRules.isDiscount(discountPercent))
-    v.check("lineTotal", lineTotal == null || InvoicingRules.decimals(lineTotal, 2))
+    v.check("lineTotal", lineTotal == null || isAmount(lineTotal))
     v.throwIfAny()
 }
 
 internal const val MAX_REASON = 1000
 internal const val MAX_CREDIT_NOTE_NOTE = 2000
 private const val MAX_QUANTITY_DECIMALS = 4
+
+// At most two decimals and not larger than the column holds; the same for a quantity with four.
+internal fun isAmount(value: BigDecimal): Boolean = AmountLimits.holds(value) && InvoicingRules.decimals(value, 2)
+
+internal fun isQuantity(value: BigDecimal): Boolean =
+    value.abs() <= AmountLimits.QUANTITY && InvoicingRules.decimals(value, MAX_QUANTITY_DECIMALS)
 
 internal fun CreateCreditNote.validate() {
     val v = Violations()
@@ -225,7 +235,7 @@ internal fun CreditNoteLineRequest.validate(
     if (invoiceLineId != null) {
         v.check(
             "${at}quantity",
-            quantity == null || (quantity.signum() != 0 && InvoicingRules.decimals(quantity, MAX_QUANTITY_DECIMALS)),
+            quantity == null || (quantity.signum() != 0 && isQuantity(quantity)),
         )
         v.check("${at}ratePercent", ratePercent == null)
         v.check("${at}narration", narration == null)
@@ -235,7 +245,7 @@ internal fun CreditNoteLineRequest.validate(
         v.required("${at}ratePercent", ratePercent)
         if (v.required("${at}narration", narration)) v.tooLong("${at}narration", narration, MAX_REASON)
         if (v.required("${at}amount", amount)) {
-            v.check("${at}amount", amount!!.signum() > 0 && InvoicingRules.decimals(amount, 2))
+            v.check("${at}amount", amount!!.signum() > 0 && isAmount(amount))
         }
     }
 }
