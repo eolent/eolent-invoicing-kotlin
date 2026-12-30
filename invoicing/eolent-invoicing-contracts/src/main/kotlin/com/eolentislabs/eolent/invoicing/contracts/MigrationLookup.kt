@@ -11,6 +11,30 @@ public data class LegacyLine(
     val lineTotal: BigDecimal,
     val taxRateId: UUID,
     val taxRatePercent: BigDecimal,
+    /** The price of one unit as the old system held it, kept to two decimals; null when it holds none. */
+    val unitPrice: BigDecimal? = null,
+    /** The product of the line, which is loaded before the document. */
+    val productId: UUID? = null,
+)
+
+/** One instalment of a loaded invoice: one per day, an amount above zero. */
+public data class LegacyInstalment(
+    val dueDate: LocalDate,
+    val amount: BigDecimal,
+)
+
+/** A party of a loaded document as the old system printed it: its snapshot shows exactly this and nothing of today. */
+public data class LegacyParty(
+    val name: String,
+    val registrationNumber: String? = null,
+    val taxNumber: String? = null,
+    val country: String? = null,
+    val email: String? = null,
+    val addressLine1: String? = null,
+    val addressLine2: String? = null,
+    val city: String? = null,
+    val postalCode: String? = null,
+    val region: String? = null,
 )
 
 public data class LegacyVatRow(
@@ -45,6 +69,13 @@ public data class LegacyInvoice(
     val grandTotalAccounting: BigDecimal,
     val lines: List<LegacyLine>,
     val vatRows: List<LegacyVatRow>,
+    /** Without one the party as it is today is shown. */
+    val printedSeller: LegacyParty? = null,
+    val printedCustomer: LegacyParty? = null,
+    val note: String? = null,
+    /** Without one: bank transfer. */
+    val paymentMethod: String? = null,
+    val instalments: List<LegacyInstalment> = emptyList(),
 )
 
 /**
@@ -69,6 +100,10 @@ public data class LegacyCreditNote(
     val grandTotalAccounting: BigDecimal,
     val lines: List<LegacyLine>,
     val vatRows: List<LegacyVatRow>,
+    /** Without one the party as the corrected invoice shows it stays. */
+    val printedSeller: LegacyParty? = null,
+    val printedCustomer: LegacyParty? = null,
+    val note: String? = null,
 )
 
 /**
@@ -109,6 +144,15 @@ public interface InvoicingMigration {
 
     /** The loaded credit note that has this legacy identifier, or null. */
     public fun resolveCreditNote(legacyId: String): UUID?
+
+    /**
+     * The loaded invoices that wait for their first payment state: the load found that the old system says what was paid
+     * of them, and nothing has said it yet. In the order of their ids, at most [limit], after [after].
+     */
+    public fun listAwaitingPaymentState(
+        limit: Int,
+        after: UUID? = null,
+    ): List<UUID>
 
     /** The loaded invoices whose stored totals differ from the recomputation by more than one smallest unit. */
     public fun findDifferences(

@@ -14,7 +14,7 @@ class ArchitectureTest {
     private val root: File =
         generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").isFile }
 
-    private val layers = listOf("domain", "contracts", "application", "infrastructure", "api", "pdf")
+    private val layers = listOf("domain", "contracts", "application", "infrastructure", "api", "pdf", "load")
 
     private fun sources(layer: String): List<File> =
         File(root, "invoicing/eolent-invoicing-$layer/src/main").walkTopDown().filter { it.extension == "kt" }.toList()

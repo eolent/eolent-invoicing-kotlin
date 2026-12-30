@@ -126,9 +126,30 @@ public interface InvoiceSendStore {
     public fun forgetRecipientsOfCustomer(customerCompanyId: UUID)
 }
 
+/** What the migration and the load of an old system read; a part of [InvoiceStore]. */
+public interface LoadedInvoices {
+    public fun findByLegacyId(
+        legacyId: String,
+        documentType: String,
+    ): UUID?
+
+    /** The confirmed invoices that wait for their first payment state (version 0 and no state), by id after [after]. */
+    public fun listAwaitingPaymentState(
+        limit: Int,
+        after: UUID?,
+    ): List<UUID>
+
+    /** Invoices loaded by the migration, by id after [after], with lines and VAT rows. */
+    public fun listLegacy(
+        limit: Int,
+        after: UUID?,
+    ): List<Invoice>
+}
+
 public interface InvoiceStore :
     UnitStore,
-    InvoiceFigures {
+    InvoiceFigures,
+    LoadedInvoices {
     /** The document of [documentType] with its lines, VAT rows and instalments. A credit note is not found as an invoice. */
     public fun find(
         id: UUID,
@@ -177,11 +198,6 @@ public interface InvoiceStore :
 
     public fun count(filter: InvoiceFilter): Long
 
-    public fun findByLegacyId(
-        legacyId: String,
-        documentType: String,
-    ): UUID?
-
     public fun documentNumberExists(
         sellerId: UUID,
         documentNumber: String,
@@ -189,12 +205,6 @@ public interface InvoiceStore :
 
     /** True when an invoice uses the bank account. */
     public fun bankAccountUsed(accountId: UUID): Boolean
-
-    /** Invoices loaded by the migration, by id after [after], with lines and VAT rows. */
-    public fun listLegacy(
-        limit: Int,
-        after: UUID?,
-    ): List<Invoice>
 
     /** Inserts the invoice with its lines and VAT rows. */
     public fun add(invoice: Invoice)
@@ -226,6 +236,9 @@ public interface TaxRateStore : UnitStore {
 
     public fun findByName(name: String): UUID?
 
+    /** The tax rate with the identifier it had in an old system, or null. */
+    public fun findByLegacyId(legacyId: String): TaxRate?
+
     public fun list(includeDeactivated: Boolean): List<TaxRate>
 
     public fun add(taxRate: TaxRate)
@@ -253,6 +266,9 @@ public interface CatalogStore : UnitStore {
     ): List<Product>
 
     public fun findProductBySku(sku: String): UUID?
+
+    /** The product loaded with this legacy identifier, or null. */
+    public fun findProductByLegacyId(legacyId: String): UUID?
 
     public fun findGroup(id: UUID): CustomerGroup?
 

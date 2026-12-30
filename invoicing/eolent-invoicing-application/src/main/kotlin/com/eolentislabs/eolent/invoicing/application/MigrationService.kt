@@ -3,6 +3,7 @@ package com.eolentislabs.eolent.invoicing.application
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoicingMigration
 import com.eolentislabs.eolent.invoicing.contracts.LegacyCreditNote
+import com.eolentislabs.eolent.invoicing.contracts.LegacyInstalment
 import com.eolentislabs.eolent.invoicing.contracts.LegacyInvoice
 import com.eolentislabs.eolent.invoicing.contracts.LegacyLine
 import com.eolentislabs.eolent.invoicing.contracts.LegacyVatRow
@@ -11,9 +12,12 @@ import com.eolentislabs.eolent.invoicing.contracts.MigrationDifferencePage
 import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
+import com.eolentislabs.eolent.invoicing.domain.InvoiceInstalment
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
 import com.eolentislabs.eolent.invoicing.domain.InvoiceStatuses
 import com.eolentislabs.eolent.invoicing.domain.InvoiceVatRow
+import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
+import com.eolentislabs.eolent.invoicing.domain.Rounding
 import com.eolentislabs.eolent.invoicing.domain.SnapshotSources
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
@@ -52,6 +56,15 @@ public class MigrationService(
         return invoices.findByLegacyId(check(legacyId), DocumentTypes.CREDIT_NOTE)
     }
 
+    override fun listAwaitingPaymentState(
+        limit: Int,
+        after: UUID?,
+    ): List<UUID> {
+        require(limit >= 1) { "The limit is at least 1." }
+        guard.require()
+        return invoices.listAwaitingPaymentState(limit, after)
+    }
+
     override fun importInvoice(invoice: LegacyInvoice): UUID {
         guard.require()
         val legacyId = check(invoice.legacyId)
@@ -63,6 +76,11 @@ public class MigrationService(
         val legacyId = check(creditNote.legacyId)
         return once(legacyId, DocumentTypes.CREDIT_NOTE) { loadCreditNote(creditNote, legacyId) }
     }
+
+    // A load holds the unit of work of its item and writes the document and what belongs to it in that one unit.
+    internal fun writeInvoice(invoice: LegacyInvoice): UUID = load(invoice, check(invoice.legacyId))
+
+    internal fun writeCreditNote(creditNote: LegacyCreditNote): UUID = loadCreditNote(creditNote, check(creditNote.legacyId))
 
     // A document is loaded once: a repeat answers the loaded one.
     private fun once(
@@ -116,6 +134,7 @@ public class MigrationService(
         note.accountingCurrency =
             invoice.accountingCurrency ?: checkNotNull(sellers.find(invoice.sellerId)).accountingCurrency
         note.reason = old.reason.trim()
+        note.note = old.note
         note.status = InvoiceStatuses.CONFIRMED
         note.documentNumber = old.documentNumber
         note.confirmedAt = now
@@ -126,7 +145,7 @@ public class MigrationService(
         note.legacyNumber = true
         note.legacyId = legacyId
         note.snapshotSource = invoice.snapshotSource
-        note.snapshot = InvoiceSnapshots.withoutBank(invoice.snapshot!!)
+        note.snapshot = InvoiceSnapshots.printed(invoice.snapshot!!, old.printedSeller, old.printedCustomer)
         note.version = newVersion()
         addStored(note, old.lines, old.vatRows, now)
         invoices.add(note)
@@ -169,6 +188,7 @@ public class MigrationService(
             lines.all {
                 it.quantity.abs() <= AmountLimits.QUANTITY &&
                     AmountLimits.holds(it.lineTotal) &&
+                    it.unitPrice?.let(AmountLimits::holds) != false &&
                     it.taxRatePercent.abs() <= AmountLimits.RATE_PERCENT
             } &&
             rows.all { row ->
@@ -193,6 +213,8 @@ public class MigrationService(
             added.taxRateId = line.taxRateId
             added.taxRatePercent = line.taxRatePercent
             added.lineTotal = line.lineTotal
+            added.unitPrice = line.unitPrice?.let(Rounding::money)
+            added.productId = line.productId
             document.lines.add(added)
         }
         for (row in rows) {
@@ -217,13 +239,15 @@ public class MigrationService(
         val rate = invoice.conversionRate
         val badRate = rate.signum() <= 0 || rate > AmountLimits.CONVERSION_RATE
         val totals = listOf(invoice.totalLines, invoice.grandTotal, invoice.totalLinesAccounting, invoice.grandTotalAccounting)
-        val tooLarge = !fits(totals, invoice.lines, invoice.vatRows)
+        val tooLarge =
+            !fits(totals, invoice.lines, invoice.vatRows) || !invoice.instalments.all { AmountLimits.holds(it.amount) }
         if (badNumber || !InvoicingRules.isCurrency(invoice.currency) || badRate || tooLarge) Refusals.invalid("invoice")
         val seller = sellers.find(invoice.sellerId) ?: Refusals.refuse("Invoicing.Legacy.SellerNotLoaded", "sellerId")
         val customer =
             companies.get(invoice.customerCompanyId) ?: Refusals.refuse("Invoicing.Legacy.CustomerNotLoaded", "customerCompanyId")
         val sellerParty = companies.get(seller.companyId) ?: Refusals.refuse("Invoicing.Legacy.SellerNotLoaded", "sellerId")
         requireNumberAndRates(seller.id, invoice.documentNumber, invoice.lines)
+        val instalments = storedInstalments(invoice.instalments)
         val now = clock.instant()
         val loaded = Invoice(ids.next(), now)
         loaded.sellerId = seller.id
@@ -247,11 +271,33 @@ public class MigrationService(
         loaded.legacyNumber = true
         loaded.legacyId = legacyId
         loaded.snapshotSource = SnapshotSources.MIGRATION
-        loaded.snapshot = InvoiceSnapshots.write(InvoiceSnapshots.party(sellerParty), InvoiceSnapshots.party(customer), null)
+        loaded.snapshot =
+            InvoiceSnapshots.write(
+                InvoiceSnapshots.party(sellerParty, invoice.printedSeller),
+                InvoiceSnapshots.party(customer, invoice.printedCustomer),
+                null,
+            )
+        loaded.paymentMethod = invoice.paymentMethod ?: PaymentMethods.BANK_TRANSFER
+        loaded.note = invoice.note
         loaded.version = newVersion()
         addStored(loaded, invoice.lines, invoice.vatRows, now)
+        for (instalment in instalments) {
+            val added = InvoiceInstalment(ids.next(), loaded.id)
+            added.dueDate = instalment.dueDate
+            added.amount = instalment.amount
+            loaded.instalments.add(added)
+        }
         invoices.add(loaded)
         return loaded.id
+    }
+
+    // As they are stored: two decimals, one per day, above zero.
+    private fun storedInstalments(old: List<LegacyInstalment>): List<LegacyInstalment> {
+        val stored = old.map { LegacyInstalment(it.dueDate, Rounding.money(it.amount)) }
+        if (stored.any { it.amount.signum() <= 0 } || stored.distinctBy { it.dueDate }.size != stored.size) {
+            Refusals.invalid("instalments")
+        }
+        return stored
     }
 
     override fun findDifferences(

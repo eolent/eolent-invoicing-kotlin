@@ -31,6 +31,7 @@ import com.eolentislabs.eolent.kernel.audit.AuditTrail
 import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.kernel.errors.PlatformException
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
+import com.eolentislabs.eolent.kernel.loading.LoadScope
 import com.eolentislabs.eolent.kernel.mail.MailSender
 import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
 import com.eolentislabs.eolent.kernel.outbox.EventSubscriber
@@ -101,11 +102,15 @@ public class InvoicingAutoConfiguration {
     @ConditionalOnMissingBean
     public fun eolentInvoicingStores(em: EntityManager): InvoicingStores = InvoicingStores(em)
 
-    /** Migration calls need the host permission `Invoicing.Migration.Resolve`. */
+    /**
+     * Migration calls need the host permission `Invoicing.Migration.Resolve`. A load has no caller: whoever runs the load
+     * program holds the database and the load key (hub spec/load.md section 2).
+     */
     @Bean
     @ConditionalOnMissingBean
     public fun eolentInvoicingMigrationGuard(access: AccessEvaluator): InvoicingMigrationGuard =
         InvoicingMigrationGuard {
+            if (LoadScope.isActive) return@InvoicingMigrationGuard
             val caller = TenantContext.currentCaller ?: throw PlatformException(PlatformErrors.UNAUTHENTICATED)
             access.demand(caller, TenantContext.currentTenantId, PermissionName(MIGRATION_RESOLVE))
         }

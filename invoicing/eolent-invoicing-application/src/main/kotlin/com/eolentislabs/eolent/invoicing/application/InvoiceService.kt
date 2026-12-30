@@ -5,6 +5,7 @@ import com.eolentislabs.eolent.invoicing.contracts.InvoiceInstalmentInfo
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceSource
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceVatInfo
+import com.eolentislabs.eolent.invoicing.contracts.LegacyParty
 import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
@@ -788,6 +789,62 @@ internal object InvoiceSnapshots {
         (parties as ObjectNode).putNull("bank")
         return parties.toString()
     }
+
+    /**
+     * The parties of a loaded credit note: those of the invoice it corrects, without the bank account, each replaced by
+     * what the old system printed where it says so.
+     */
+    fun printed(
+        snapshot: String,
+        seller: LegacyParty?,
+        customer: LegacyParty?,
+    ): String {
+        val parties = JsonMapper.builder().build().readTree(withoutBank(snapshot)) as ObjectNode
+        for ((name, party) in listOf("seller" to seller, "customer" to customer)) {
+            if (party != null) parties.set(name, printedParty(parties.get(name).get("companyId").asString(), party))
+        }
+        return parties.toString()
+    }
+
+    /** The party of a loaded invoice: as the old system printed it, or as [company] is today. */
+    fun party(
+        company: CompanyInfo,
+        printed: LegacyParty?,
+    ): ObjectNode = if (printed == null) party(company) else printedParty(company.id.toString(), printed)
+
+    // What the old system printed, and nothing of today.
+    private fun printedParty(
+        companyId: String,
+        party: LegacyParty,
+    ): ObjectNode =
+        factory.objectNode().also { node ->
+            node.put("companyId", companyId)
+            node.put("name", party.name)
+            node.put("registrationNumber", party.registrationNumber)
+            node.put("taxNumber", party.taxNumber)
+            node.put("country", party.country)
+            node.put("email", party.email)
+            if (party.addressLine1 == null && party.city == null && party.postalCode == null) {
+                node.putNull("address")
+            } else {
+                node.set(
+                    "address",
+                    address(
+                        AddressInfo(
+                            UUID(0, 0),
+                            "registeredOffice",
+                            party.addressLine1.orEmpty(),
+                            party.addressLine2,
+                            party.city.orEmpty(),
+                            party.postalCode,
+                            party.region,
+                            party.country.orEmpty(),
+                            true,
+                        ),
+                    ),
+                )
+            }
+        }
 
     fun party(company: CompanyInfo): ObjectNode =
         factory.objectNode().also { node ->
