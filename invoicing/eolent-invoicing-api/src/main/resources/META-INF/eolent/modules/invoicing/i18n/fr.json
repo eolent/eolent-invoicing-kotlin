@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "L'échéance d'une facture payable en plusieurs fois est la date de la dernière échéance : modifiez l'échéancier.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Une échéance tomberait avant la date d'émission : modifiez d'abord l'échéancier.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La somme des échéances ne correspond pas au total de la facture.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Une facture payée à la confirmation ou contre remboursement ne peut pas avoir d'échéancier."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Une facture payée à la confirmation ou contre remboursement ne peut pas avoir d'échéancier.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Cette application ne peut pas créer de PDF : le paquet PDF n'est pas installé.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Aucune police configurée ne contient un caractère du document ({character}). Un fichier de police qui le contient peut être ajouté au déploiement."
 }

@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "El vencimiento de una factura a plazos es la fecha del último plazo: cambie los plazos.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Un plazo vencería antes de la fecha de emisión: cambie primero los plazos.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La suma de los plazos no coincide con el total de la factura.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Una factura pagada al confirmarse o contra reembolso no puede tener plazos."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Una factura pagada al confirmarse o contra reembolso no puede tener plazos.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Esta aplicación no puede crear un PDF: el paquete PDF no está instalado.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Ninguna fuente configurada tiene un carácter del documento ({character}). Se puede añadir a la instalación un archivo de fuente que lo tenga."
 }

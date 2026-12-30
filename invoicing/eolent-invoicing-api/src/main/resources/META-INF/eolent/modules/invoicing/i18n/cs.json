@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "Splatnost faktury na splátky je datum poslední splátky: změňte splátky.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Některá splátka by byla splatná před datem vystavení: nejprve změňte splátky.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Součet splátek neodpovídá celkové částce faktury.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktura zaplacená při potvrzení nebo na dobírku nemůže mít splátky."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktura zaplacená při potvrzení nebo na dobírku nemůže mít splátky.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Tato aplikace neumí vytvořit PDF: balíček pro PDF není nainstalován.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Žádné nastavené písmo nemá některý znak dokladu ({character}). Do nasazení lze přidat soubor písma, který ho má."
 }

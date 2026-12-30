@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "The due date of an invoice in instalments is the date of the last instalment: change the instalments.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "An instalment would be due before the issue date: change the instalments first.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "The instalments do not add up to the total of the invoice.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "An invoice paid at confirmation or cash on delivery cannot have instalments."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "An invoice paid at confirmation or cash on delivery cannot have instalments.",
+  "Invoicing.Pdf.NotAvailable.Detail": "This application cannot make a PDF: the PDF package is not installed.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "No configured font has a character of the document ({character}). A font file that has it can be added to the deployment."
 }

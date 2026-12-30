@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "分期付款发票的到期日是最后一期的日期：请修改分期。",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "有一期会在开票日期之前到期：请先修改分期。",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "各期金额之和与发票总额不一致。",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "确认时已付款或货到付款的发票不能分期。"
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "确认时已付款或货到付款的发票不能分期。",
+  "Invoicing.Pdf.NotAvailable.Detail": "此应用程序无法生成 PDF：未安装 PDF 软件包。",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "已配置的字体都不包含文档中的某个字符（{character}）。可以在部署中添加包含该字符的字体文件。"
 }

@@ -59,5 +59,7 @@
   "Invoicing.Invoice.DueDateFromInstalments.Detail": "La scadenza di una fattura rateizzata è la data dell'ultima rata: modifica le rate.",
   "Invoicing.Invoice.InstalmentBeforeIssueDate.Detail": "Una rata scadrebbe prima della data di emissione: modifica prima le rate.",
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La somma delle rate non corrisponde al totale della fattura.",
-  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Una fattura pagata alla conferma o in contrassegno non può avere rate."
+  "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Una fattura pagata alla conferma o in contrassegno non può avere rate.",
+  "Invoicing.Pdf.NotAvailable.Detail": "Questa applicazione non può creare un PDF: il pacchetto PDF non è installato.",
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Nessun carattere tipografico configurato contiene un carattere del documento ({character}). All'installazione si può aggiungere un file di font che lo contiene."
 }
