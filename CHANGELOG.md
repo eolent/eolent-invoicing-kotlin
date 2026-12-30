@@ -39,6 +39,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Fixed
 
+- **A value too large to be stored is refused** (`Eolent.Validation.Invalid`) instead of failing with `500`: a price, an amount or a total above 999 999 999 999.99, a quantity above 9 999 999 999.9999, a conversion rate with more than 12 digits before the point, and a line total (`/lineTotal`) or a total at confirmation (`/lines`) that only the multiplication or the sum makes too large.
 - **A filter that takes one value refuses several.** `filter[sellerId]`, `filter[customerCompanyId]`, `filter[status]` and the day filters of the lists of invoices and credit notes answered as if the filter was not there when they got a list of values, so the answer held more than was asked for. They are `400` now, naming the parameter.
 - **Writes happen whole** (PRD S3): a transient failure of the database during a write of the module (a lost connection, a server that is going down or has no room) answers `503 Eolent.Unavailable`, and nothing of the write is saved.
 - **Requests that race past a uniqueness check** (PRD X4) are answered with `409 Invoicing.Request.Conflict` instead of an unexpected error.

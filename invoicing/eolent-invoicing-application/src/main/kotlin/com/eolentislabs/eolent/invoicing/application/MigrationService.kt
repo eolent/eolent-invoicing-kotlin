@@ -8,6 +8,7 @@ import com.eolentislabs.eolent.invoicing.contracts.LegacyLine
 import com.eolentislabs.eolent.invoicing.contracts.LegacyVatRow
 import com.eolentislabs.eolent.invoicing.contracts.MigrationDifference
 import com.eolentislabs.eolent.invoicing.contracts.MigrationDifferencePage
+import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
@@ -88,10 +89,15 @@ public class MigrationService(
         val badNumber = old.documentNumber.isBlank() || old.documentNumber.length > MAX_NUMBER
         val badReason = old.reason.isBlank() || old.reason.length > MAX_REASON
         val badTotal = old.grandTotal.signum() >= 0 || old.grandTotalAccounting.signum() > 0
-        if (badNumber || badReason || badTotal) Refusals.invalid("creditNote")
+        val totals = listOf(old.totalLines, old.grandTotal, old.totalLinesAccounting, old.grandTotalAccounting)
+        if (badNumber || badReason || badTotal || !fits(totals, old.lines, old.vatRows)) Refusals.invalid("creditNote")
         val invoice =
             invoices.findByLegacyId(check(old.invoiceLegacyId), DocumentTypes.INVOICE)?.let { invoices.find(it) }
                 ?: Refusals.refuse("Invoicing.Legacy.InvoiceNotLoaded", "invoiceLegacyId")
+        // The invoice keeps what all its credit notes took off, so that sum has to fit too.
+        val credited = invoice.creditedTotal.add(old.grandTotal)
+        val creditedAccounting = invoice.creditedTotalAccounting.add(old.grandTotalAccounting)
+        if (!AmountLimits.holds(credited) || !AmountLimits.holds(creditedAccounting)) Refusals.invalid("creditNote")
         requireNumberAndRates(invoice.sellerId, old.documentNumber, old.lines)
         val now = clock.instant()
         val note = Invoice(ids.next(), now)
@@ -153,6 +159,25 @@ public class MigrationService(
         }
     }
 
+    // Whether every figure of an old document fits where it is stored.
+    private fun fits(
+        totals: List<BigDecimal>,
+        lines: List<LegacyLine>,
+        rows: List<LegacyVatRow>,
+    ): Boolean =
+        totals.all(AmountLimits::holds) &&
+            lines.all {
+                it.quantity.abs() <= AmountLimits.QUANTITY &&
+                    AmountLimits.holds(it.lineTotal) &&
+                    it.taxRatePercent.abs() <= AmountLimits.RATE_PERCENT
+            } &&
+            rows.all { row ->
+                val amounts = listOf(row.base, row.vat, row.base.add(row.vat), row.baseAccounting, row.vatAccounting)
+                row.ratePercent.abs() <= AmountLimits.RATE_PERCENT &&
+                    amounts.all(AmountLimits::holds) &&
+                    AmountLimits.holds(row.baseAccounting.add(row.vatAccounting))
+            }
+
     // The lines and VAT rows exactly as the old system stored them (PRD G3).
     private fun addStored(
         document: Invoice,
@@ -189,7 +214,11 @@ public class MigrationService(
     ): UUID {
         requireFree(legacyId, DocumentTypes.CREDIT_NOTE)
         val badNumber = invoice.documentNumber.isBlank() || invoice.documentNumber.length > MAX_NUMBER
-        if (badNumber || !InvoicingRules.isCurrency(invoice.currency) || invoice.conversionRate.signum() <= 0) Refusals.invalid("invoice")
+        val rate = invoice.conversionRate
+        val badRate = rate.signum() <= 0 || rate > AmountLimits.CONVERSION_RATE
+        val totals = listOf(invoice.totalLines, invoice.grandTotal, invoice.totalLinesAccounting, invoice.grandTotalAccounting)
+        val tooLarge = !fits(totals, invoice.lines, invoice.vatRows)
+        if (badNumber || !InvoicingRules.isCurrency(invoice.currency) || badRate || tooLarge) Refusals.invalid("invoice")
         val seller = sellers.find(invoice.sellerId) ?: Refusals.refuse("Invoicing.Legacy.SellerNotLoaded", "sellerId")
         val customer =
             companies.get(invoice.customerCompanyId) ?: Refusals.refuse("Invoicing.Legacy.CustomerNotLoaded", "customerCompanyId")

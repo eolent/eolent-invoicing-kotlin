@@ -1,5 +1,6 @@
 package com.eolentislabs.eolent.invoicing.application
 
+import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceCalculator
 import com.eolentislabs.eolent.invoicing.domain.InvoiceLine
@@ -89,7 +90,7 @@ internal class InvoiceDrafts(
         requireDiscountable(unitPrice, line.discountPercent)
         line.lineTotal =
             if (unitPrice != null) {
-                InvoiceCalculator.lineTotal(line.quantity, unitPrice, line.discountPercent)
+                lineAmount(line.quantity, unitPrice, line.discountPercent)
             } else {
                 request.lineTotal!!
             }
@@ -147,7 +148,11 @@ internal class InvoiceDrafts(
             if (resolved == null && currency != invoice.currency && samePrice(line.unitPrice, priceOf(invoice, product)?.unitPrice)) {
                 Refusals.refuse("Invoicing.Line.PriceRequired", "currency")
             }
-            resolved?.let { line to it.unitPrice }
+            resolved?.let {
+                // The caller changed the header, not a line.
+                lineAmount(line.quantity, it.unitPrice, line.discountPercent, "lines")
+                line to it.unitPrice
+            }
         }
     }
 
@@ -161,7 +166,19 @@ internal class InvoiceDrafts(
         unitPrice: BigDecimal,
     ) {
         line.unitPrice = unitPrice
-        line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice, line.discountPercent)
+        line.lineTotal = lineAmount(line.quantity, unitPrice, line.discountPercent)
+    }
+
+    /** The line total of a quantity at a price; refused when it is too large to be stored. */
+    fun lineAmount(
+        quantity: BigDecimal,
+        unitPrice: BigDecimal,
+        discountPercent: BigDecimal,
+        field: String = "lineTotal",
+    ): BigDecimal {
+        val total = InvoiceCalculator.lineTotal(quantity, unitPrice, discountPercent)
+        if (!AmountLimits.holds(total)) Refusals.invalid(field)
+        return total
     }
 
     // Every rate must exist and be valid on the tax point date (PRD I3); one that was only deactivated since does not block.
@@ -229,6 +246,7 @@ internal class InvoiceDrafts(
         given: BigDecimal?,
     ): BigDecimal {
         if (currency == seller.accountingCurrency) return BigDecimal.ONE
+        if (given != null && given > AmountLimits.CONVERSION_RATE) Refusals.invalid("conversionRate")
         if (given == null || given.signum() <= 0 || !InvoicingRules.decimals(given, CONVERSION_DECIMALS)) {
             Refusals.refuse("Invoicing.Invoice.ConversionRateRequired", "conversionRate")
         }
