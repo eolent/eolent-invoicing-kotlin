@@ -71,6 +71,7 @@ class InvoicingDataContractTest
         @BeforeEach
         fun clear() {
             listOf(
+                "invoicing_invoice_send",
                 "invoicing_print_link",
                 "invoicing_invoice_vat_row",
                 "invoicing_invoice_line",

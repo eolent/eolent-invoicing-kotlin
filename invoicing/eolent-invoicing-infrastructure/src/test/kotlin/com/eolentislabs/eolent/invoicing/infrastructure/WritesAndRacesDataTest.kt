@@ -154,7 +154,7 @@ class WritesAndRacesDataTest
                     object : CatalogStore by stores.catalog {
                         override fun findSettings(customerCompanyId: UUID): CustomerSetting? = null
                     }
-                val catalog = CatalogService(blind, companies, unit, ids, clock)
+                val catalog = CatalogService(blind, companies, unit, ids, clock, stores.sends)
                 val refused = assertFailsWith<ModuleException> { catalog.setSettings(customer, null, "second@example.com") }
                 assertEquals("Invoicing.Request.Conflict", refused.type.code.value)
                 assertEquals(409, refused.type.status)

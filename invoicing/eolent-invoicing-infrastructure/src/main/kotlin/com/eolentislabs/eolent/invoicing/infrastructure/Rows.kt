@@ -305,6 +305,21 @@ internal open class InvoiceRow(
     }
 }
 
+@Entity
+@Table(name = "invoicing_invoice_send")
+internal open class InvoiceSendRow(
+    @field:Id open var id: UUID = UUID(0, 0),
+    @field:Column(name = "invoice_id", nullable = false) open var invoiceId: UUID = UUID(0, 0),
+    /** Every address between line feeds, so that a whole address can be searched for; null once removed. */
+    @field:Column(length = 3000) open var recipients: String? = null,
+    @field:Column(name = "reply_to", length = 320) open var replyTo: String? = null,
+    @field:Column(name = "pdf_sha256", nullable = false, length = 32) open var pdfSha256: ByteArray = ByteArray(0),
+    @field:Column(nullable = false, length = 10) open var status: String = "",
+    @field:Column(name = "failure_reason", length = 50) open var failureReason: String? = null,
+    @field:Column(name = "sent_by", nullable = false) open var sentBy: UUID = UUID(0, 0),
+    @field:Column(name = "created_at", nullable = false) open var createdAt: Instant = Instant.EPOCH,
+) : TenantScopedEntity()
+
 /** The print link row: tenant column set by the store, no tenant filter, so the hash alone finds it (ERD section 5). */
 @Entity
 @Table(name = "invoicing_print_link")

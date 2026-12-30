@@ -18,6 +18,8 @@ dependencies {
     testImplementation(libs.eolent.identity)
     testImplementation(libs.eolent.audit)
     testImplementation(libs.eolent.localization)
+    // The mail module, as an application adds it.
+    testImplementation(libs.eolent.mail)
     // The optional PDF, as an application adds it; its tests read the files back with PDFBox.
     testImplementation(project(":invoicing:eolent-invoicing-pdf"))
     testImplementation(libs.pdfbox)

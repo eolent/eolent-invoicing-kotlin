@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "De termijnen tellen niet op tot het totaal van de factuur.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Een factuur die bij bevestiging of onder rembours wordt betaald, kan geen termijnen hebben.",
   "Invoicing.Pdf.NotAvailable.Detail": "Deze toepassing kan geen PDF maken: het PDF-pakket is niet geïnstalleerd.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Geen ingesteld lettertype bevat een teken van het document ({character}). Aan de installatie kan een lettertypebestand worden toegevoegd dat het wel bevat."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Geen ingesteld lettertype bevat een teken van het document ({character}). Aan de installatie kan een lettertypebestand worden toegevoegd dat het wel bevat.",
+  "Invoicing.Send.NotAvailable.Detail": "Verzenden per e-mail is niet beschikbaar: de mailmodule is niet geïnstalleerd.",
+  "Invoicing.Send.NoRecipient.Detail": "Geef een ontvanger op: de klant heeft geen factuur-e-mailadres.",
+  "Invoicing.Send.FileTooLarge.Detail": "Het bestand is te groot om per e-mail te verzenden."
 }

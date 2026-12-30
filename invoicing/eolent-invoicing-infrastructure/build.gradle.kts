@@ -10,6 +10,8 @@ dependencies {
 dependencies {
     testImplementation(libs.eolent.kernel.data.postgresql)
     testImplementation(libs.eolent.kernel.data.mysql)
+    // The queue of the mail module, without its wiring: a send is tested with the message in the same database.
+    testImplementation(libs.eolent.mail.infrastructure)
     testImplementation("org.springframework.boot:spring-boot-starter-jdbc")
     testImplementation("org.springframework.boot:spring-boot-starter-flyway")
     testImplementation("org.springframework.boot:spring-boot-starter-test")

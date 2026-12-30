@@ -6,8 +6,10 @@ import com.eolentislabs.eolent.invoicing.application.CatalogService
 import com.eolentislabs.eolent.invoicing.application.CreditNoteService
 import com.eolentislabs.eolent.invoicing.application.CustomerErasedSubscriber
 import com.eolentislabs.eolent.invoicing.application.InvoicePaymentStateWriter
+import com.eolentislabs.eolent.invoicing.application.InvoiceSendService
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
 import com.eolentislabs.eolent.invoicing.application.InvoicingMigrationGuard
+import com.eolentislabs.eolent.invoicing.application.MailOutcomeSubscriber
 import com.eolentislabs.eolent.invoicing.application.MigrationService
 import com.eolentislabs.eolent.invoicing.application.PaymentStateGrant
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
@@ -29,6 +31,7 @@ import com.eolentislabs.eolent.kernel.audit.AuditTrail
 import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.kernel.errors.PlatformException
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
+import com.eolentislabs.eolent.kernel.mail.MailSender
 import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
 import com.eolentislabs.eolent.kernel.outbox.EventSubscriber
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
@@ -81,6 +84,7 @@ internal class InvoicingEntityPackages : ImportBeanDefinitionRegistrar {
     CreditNotesController::class,
     PrintController::class,
     PdfController::class,
+    SendController::class,
     SellersController::class,
     TaxRatesController::class,
     UnitsController::class,
@@ -162,6 +166,7 @@ public class InvoicingAutoConfiguration {
             clock.getIfAvailable {
                 Clock.systemUTC()
             },
+            stores.sends,
             audit.ifAvailable,
         )
 
@@ -287,6 +292,31 @@ public class InvoicingAutoConfiguration {
             },
             grant,
         )
+
+    @Bean
+    @ConditionalOnMissingBean
+    public fun eolentInvoiceSendService(
+        stores: InvoicingStores,
+        mail: MailSender,
+        unit: UnitOfWork,
+        ids: IdGenerator,
+        clock: ObjectProvider<Clock>,
+        audit: ObjectProvider<AuditTrail>,
+    ): InvoiceSendService =
+        InvoiceSendService(
+            stores.sends,
+            stores.catalog,
+            mail,
+            InvoicingUnitOfWork(unit),
+            ids,
+            clock.getIfAvailable {
+                Clock.systemUTC()
+            },
+            audit.ifAvailable,
+        )
+
+    @Bean
+    public fun eolentInvoicingMailOutcomeSubscriber(sends: InvoiceSendService): EventSubscriber = MailOutcomeSubscriber(sends)
 
     @Bean
     public fun eolentInvoicingCustomerErasedSubscriber(catalog: CatalogService): EventSubscriber = CustomerErasedSubscriber(catalog)

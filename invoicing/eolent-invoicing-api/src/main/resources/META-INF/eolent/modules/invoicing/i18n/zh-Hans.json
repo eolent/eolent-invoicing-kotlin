@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "各期金额之和与发票总额不一致。",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "确认时已付款或货到付款的发票不能分期。",
   "Invoicing.Pdf.NotAvailable.Detail": "此应用程序无法生成 PDF：未安装 PDF 软件包。",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "已配置的字体都不包含文档中的某个字符（{character}）。可以在部署中添加包含该字符的字体文件。"
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "已配置的字体都不包含文档中的某个字符（{character}）。可以在部署中添加包含该字符的字体文件。",
+  "Invoicing.Send.NotAvailable.Detail": "无法发送电子邮件：未安装邮件模块。",
+  "Invoicing.Send.NoRecipient.Detail": "请指定收件人：该客户没有开票电子邮箱。",
+  "Invoicing.Send.FileTooLarge.Detail": "文件过大，无法通过电子邮件发送。"
 }

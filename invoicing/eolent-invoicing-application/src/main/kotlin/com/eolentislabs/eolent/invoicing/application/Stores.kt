@@ -4,6 +4,7 @@ import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
+import com.eolentislabs.eolent.invoicing.domain.InvoiceSend
 import com.eolentislabs.eolent.invoicing.domain.MeasurementUnit
 import com.eolentislabs.eolent.invoicing.domain.PriceList
 import com.eolentislabs.eolent.invoicing.domain.PrintLink
@@ -90,6 +91,39 @@ public interface InvoiceFigures {
         customerCompanyId: UUID,
         currency: String,
     ): CreditFigures
+}
+
+/** The traces of what was sent by e-mail (PRD PD4). */
+public interface InvoiceSendStore {
+    public fun add(send: InvoiceSend)
+
+    public fun find(id: UUID): InvoiceSend?
+
+    /** Writes the status and the reason alone, so a removal of the addresses made meanwhile stays. */
+    public fun setOutcome(
+        id: UUID,
+        status: String,
+        failureReason: String?,
+    )
+
+    /** Writes no addresses; the status is left as it is. */
+    public fun forgetRecipients(id: UUID)
+
+    public fun listOfInvoice(
+        invoiceId: UUID,
+        limit: Int,
+        after: ListPosition?,
+    ): Page<InvoiceSend>
+
+    /** The sends that hold [address] as a whole address, without regard to case. */
+    public fun listByRecipient(
+        address: String,
+        limit: Int,
+        after: ListPosition?,
+    ): Page<InvoiceSend>
+
+    /** Removes the addresses of every send of a document of this customer (PRD PD5). */
+    public fun forgetRecipientsOfCustomer(customerCompanyId: UUID)
 }
 
 public interface InvoiceStore :

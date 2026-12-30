@@ -64,13 +64,7 @@ public class PdfController(
     }
 
     private fun file(document: Invoice): ResponseEntity<ByteArray> {
-        val used = renderer.getIfAvailable() ?: throw conflict("Invoicing.Pdf.NotAvailable")
-        val pdf =
-            try {
-                used.render(InvoicePdfContent.of(document))
-            } catch (refused: PdfCharacterNotSupportedException) {
-                throw notPrintable(refused)
-            }
+        val pdf = render(renderer, document)
         val name = fileName(checkNotNull(document.documentNumber))
         val disposition = ContentDisposition.attachment()
         // A name outside ASCII is sent in the form of RFC 8187.
@@ -84,15 +78,28 @@ public class PdfController(
             .body(pdf)
     }
 
-    private fun notPrintable(refused: PdfCharacterNotSupportedException) =
-        conflict("Invoicing.Pdf.CharacterNotSupported", mapOf("character" to "U+%04X".format(refused.codePoint)))
-
-    private fun conflict(
-        code: String,
-        arguments: Map<String, Any?> = emptyMap(),
-    ) = ModuleException(ErrorType(ErrorCode(code), 409), arguments = arguments)
-
     internal companion object {
+        /** The PDF of [document], or `409`: no renderer is installed, or no font has a character of the document. */
+        fun render(
+            renderer: ObjectProvider<InvoicePdfRenderer>,
+            document: Invoice,
+        ): ByteArray {
+            val used = renderer.getIfAvailable() ?: throw conflict("Invoicing.Pdf.NotAvailable")
+            return try {
+                used.render(InvoicePdfContent.of(document))
+            } catch (refused: PdfCharacterNotSupportedException) {
+                throw notPrintable(refused)
+            }
+        }
+
+        private fun notPrintable(refused: PdfCharacterNotSupportedException) =
+            conflict("Invoicing.Pdf.CharacterNotSupported", mapOf("character" to "U+%04X".format(refused.codePoint)))
+
+        private fun conflict(
+            code: String,
+            arguments: Map<String, Any?> = emptyMap(),
+        ) = ModuleException(ErrorType(ErrorCode(code), 409), arguments = arguments)
+
         private const val ASCII_END = 128
 
         // Refused by a file system of Windows, macOS or Linux; control characters are refused too.

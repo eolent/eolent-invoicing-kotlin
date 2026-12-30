@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "Súčet splátok nezodpovedá celkovej sume faktúry.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Faktúra zaplatená pri potvrdení alebo na dobierku nemôže mať splátky.",
   "Invoicing.Pdf.NotAvailable.Detail": "Táto aplikácia nedokáže vytvoriť PDF: balík pre PDF nie je nainštalovaný.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Žiadne nastavené písmo nemá niektorý znak dokladu ({character}). Do nasadenia možno pridať súbor písma, ktoré ho má."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Žiadne nastavené písmo nemá niektorý znak dokladu ({character}). Do nasadenia možno pridať súbor písma, ktoré ho má.",
+  "Invoicing.Send.NotAvailable.Detail": "Odosielanie e-mailom nie je k dispozícii: modul pošty nie je nainštalovaný.",
+  "Invoicing.Send.NoRecipient.Detail": "Zadajte príjemcu: zákazník nemá fakturačný e-mail.",
+  "Invoicing.Send.FileTooLarge.Detail": "Súbor je na odoslanie e-mailom príliš veľký."
 }

@@ -61,5 +61,8 @@
   "Invoicing.Invoice.InstalmentsDoNotAddUp.Detail": "La somme des échéances ne correspond pas au total de la facture.",
   "Invoicing.Invoice.InstalmentsNotAllowed.Detail": "Une facture payée à la confirmation ou contre remboursement ne peut pas avoir d'échéancier.",
   "Invoicing.Pdf.NotAvailable.Detail": "Cette application ne peut pas créer de PDF : le paquet PDF n'est pas installé.",
-  "Invoicing.Pdf.CharacterNotSupported.Detail": "Aucune police configurée ne contient un caractère du document ({character}). Un fichier de police qui le contient peut être ajouté au déploiement."
+  "Invoicing.Pdf.CharacterNotSupported.Detail": "Aucune police configurée ne contient un caractère du document ({character}). Un fichier de police qui le contient peut être ajouté au déploiement.",
+  "Invoicing.Send.NotAvailable.Detail": "L’envoi par e-mail n’est pas disponible : le module de messagerie n’est pas installé.",
+  "Invoicing.Send.NoRecipient.Detail": "Indiquez un destinataire : le client n’a pas d’e-mail de facturation.",
+  "Invoicing.Send.FileTooLarge.Detail": "Le fichier est trop volumineux pour être envoyé par e-mail."
 }
