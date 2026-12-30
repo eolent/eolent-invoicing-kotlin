@@ -46,6 +46,28 @@ public object Rounding {
     public fun money(amount: BigDecimal): BigDecimal = amount.setScale(DECIMALS, RoundingMode.HALF_UP)
 }
 
+/** The largest values the columns hold (PRD design decision 2). A larger one is refused, not left to fail in the database. */
+public object AmountLimits {
+    /** The largest price or amount of money, in either direction. */
+    public val AMOUNT: BigDecimal = BigDecimal("999999999999.99")
+
+    /** The largest quantity, in either direction. */
+    public val QUANTITY: BigDecimal = BigDecimal("9999999999.9999")
+
+    /** The largest conversion rate. */
+    public val CONVERSION_RATE: BigDecimal = BigDecimal("999999999999.999999")
+
+    /** Whether an amount is not too large. */
+    public fun holds(amount: BigDecimal): Boolean = amount.abs() <= AMOUNT
+
+    /**
+     * Whether the totals of an invoice about to be confirmed are not too large. No rate is below zero then, so the grand
+     * totals are at least as large as every other total but the discounts.
+     */
+    public fun holds(totals: InvoiceTotals): Boolean =
+        holds(totals.grandTotal) && holds(totals.grandTotalAccounting) && totals.rows.all { holds(it.discount) }
+}
+
 /** The payment methods of an invoice (PRD I13). */
 public object PaymentMethods {
     public const val BANK_TRANSFER: String = "bankTransfer"

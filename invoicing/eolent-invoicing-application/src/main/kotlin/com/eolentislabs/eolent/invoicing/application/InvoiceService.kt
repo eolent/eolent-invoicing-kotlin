@@ -5,6 +5,7 @@ import com.eolentislabs.eolent.invoicing.contracts.InvoiceInstalmentInfo
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceLookup
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceSource
 import com.eolentislabs.eolent.invoicing.contracts.InvoiceVatInfo
+import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceCalculator
@@ -287,7 +288,7 @@ public class InvoiceService(
             val field = "instalments/$index"
             val day = instalment?.dueDate ?: Refusals.required("$field/dueDate")
             val amount = instalment.amount ?: Refusals.required("$field/amount")
-            if (amount.signum() <= 0 || amount > MAX_AMOUNT || !InvoicingRules.decimals(amount, 2)) {
+            if (amount.signum() <= 0 || amount > AmountLimits.AMOUNT || !InvoicingRules.decimals(amount, 2)) {
                 Refusals.invalid("$field/amount")
             }
             if (day.isBefore(issue) || previous?.let { !day.isAfter(it) } == true) Refusals.invalid("$field/dueDate")
@@ -347,9 +348,9 @@ public class InvoiceService(
             val rateId = if (patch.has("taxRateId")) patch.id("taxRateId") ?: Refusals.required("taxRateId") else line.taxRateId
             val product = if (patch.has("productId")) patch.id("productId") else line.productId
             if (narration.isNullOrBlank() || narration.length > MAX_NARRATION) Refusals.invalid("narration")
-            if (quantity == null || quantity.signum() == 0 || !InvoicingRules.decimals(quantity, 4)) Refusals.invalid("quantity")
-            if (unitPrice != null && !InvoicingRules.decimals(unitPrice, 2)) Refusals.invalid("unitPrice")
-            if (typedTotal != null && !InvoicingRules.decimals(typedTotal, 2)) Refusals.invalid("lineTotal")
+            if (quantity == null || quantity.signum() == 0 || !isQuantity(quantity)) Refusals.invalid("quantity")
+            if (unitPrice != null && !isAmount(unitPrice)) Refusals.invalid("unitPrice")
+            if (typedTotal != null && !isAmount(typedTotal)) Refusals.invalid("lineTotal")
             var discount =
                 if (patch.has("discountPercent")) patch.number("discountPercent") ?: BigDecimal.ZERO else line.discountPercent
             if (!InvoicingRules.isDiscount(discount)) Refusals.invalid("discountPercent")
@@ -373,6 +374,8 @@ public class InvoiceService(
             // quantity keeps it.
             val agreed =
                 line.agreedPrice && !replacedByTotal && sameAmount(unitPrice, line.unitPrice) && product == previousProduct
+            // Before anything is changed: the product of the quantity and the price may be too large though neither is.
+            if (!replacedByTotal && unitPrice != null) drafts.lineAmount(quantity, unitPrice, discount)
             line.agreedPrice = agreed
             line.discountPercent = discount
             line.narration = narration.trim()
@@ -388,7 +391,7 @@ public class InvoiceService(
                 line.lineTotal = typedTotal
             } else {
                 line.unitPrice = unitPrice
-                if (unitPrice != null) line.lineTotal = InvoiceCalculator.lineTotal(line.quantity, unitPrice, discount)
+                if (unitPrice != null) line.lineTotal = drafts.lineAmount(line.quantity, unitPrice, discount)
             }
             // A price of a price list wins over what the client sent (PRD P4): the client cannot override it.
             if (!agreed) {
@@ -454,6 +457,8 @@ public class InvoiceService(
             if (totals.rows.any { it.base.signum() < 0 || it.base.add(it.discount).signum() < 0 }) {
                 Refusals.refuse("Invoicing.Invoice.NegativeRate", "lines")
             }
+            // Each total is stored on its own and can be too large though no line is.
+            if (!AmountLimits.holds(totals)) Refusals.invalid("lines")
             requireInstalmentsFit(invoice, totals.grandTotal)
             invoice.vatRows.clear()
             for (row in totals.rows) {
@@ -745,7 +750,6 @@ public class InvoiceService(
         private const val MAX_NARRATION = 1000
         private const val MIN_INSTALMENTS = 2
         private const val MAX_INSTALMENTS = 60
-        private val MAX_AMOUNT = BigDecimal("999999999999.99")
         private val SENSITIVE = InvoiceAuditNodes.SENSITIVE
 
         /** The properties a PATCH of an invoice may name, which of them are booleans and which are numbers. */
