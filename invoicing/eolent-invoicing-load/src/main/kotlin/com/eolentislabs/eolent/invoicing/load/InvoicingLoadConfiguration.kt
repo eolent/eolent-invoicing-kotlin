@@ -127,9 +127,15 @@ public class InvoicingLoadConfiguration {
             InvoicingRecordTypes.invoice,
             LoadInvoice::class,
             create = { request, record ->
+                if (record.refersToErased("customerCompanyId")) {
+                    record.mark("Invoicing.Legacy.CustomerErased", "customerCompanyId")
+                }
                 documents.createDocument(request, record.legacyId, record.loads("Payments.Payment"), record.marker)
             },
             rebuild = documents::raiseSeries,
             mayMark = InvoicingLoading.INVOICE_MARKS,
+            // An issued document of a customer erased since is loaded as one issued before the erasure exists
+            // (hub spec/load.md section 9.3).
+            resolvesErased = listOf("customerCompanyId"),
         )
 }

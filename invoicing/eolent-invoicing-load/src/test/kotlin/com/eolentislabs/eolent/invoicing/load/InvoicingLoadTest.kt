@@ -6,6 +6,7 @@ import com.eolentislabs.eolent.invoicing.application.LoadTaxRate
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
 import com.eolentislabs.eolent.invoicing.domain.NumberFormat
 import com.eolentislabs.eolent.invoicing.infrastructure.InvoicingStores
+import com.eolentislabs.eolent.kernel.loading.LoadErasure
 import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
@@ -283,6 +284,32 @@ class InvoicingLoadTest {
             credit(1, 1, "CN004", 10, "2.1", "12.1"),
             credit(2, 2, "CN005", 500, "105", "605"),
             credit(3, 5, "CN006", 1, "0.21", "1.21"),
+        )
+    }
+
+    @Test
+    @Trait("requirement", "G2")
+    fun `an old invoice of a customer erased since keeps the printed name and is marked`() {
+        writeSample()
+        val bills = Files.readString(folder.resolve("bills.json"))
+        write("bills")
+        write("credits")
+        run()
+        val customer = KEY.idOf(TENANT, "Parties.Company", "old:firms:2")
+        TenantContext.inTenant(TENANT) {
+            bean<UnitOfWork>().run { bean<LoadErasure>().forget("Parties.Company", customer) }
+        }
+        Files.writeString(folder.resolve("bills.json"), bills)
+
+        val result = run()
+
+        assertEquals("Buyer as printed", snapshot("old:bills:1").get("customer").get("name").asString())
+        assertEquals(
+            listOf("old:bills:1", "old:bills:2", "old:bills:3"),
+            result.marked
+                .filter { it.code == "Invoicing.Legacy.CustomerErased" }
+                .map { it.legacyId }
+                .sorted(),
         )
     }
 

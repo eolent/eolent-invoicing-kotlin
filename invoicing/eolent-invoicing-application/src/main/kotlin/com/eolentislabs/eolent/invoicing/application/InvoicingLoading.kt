@@ -415,6 +415,7 @@ public class InvoicingLoading(
                 "Invoicing.Legacy.UnitPriceDiffers",
                 "Invoicing.Legacy.InstalmentsDiffer",
                 "Invoicing.Legacy.DueDateDiffers",
+                "Invoicing.Legacy.CustomerErased",
             )
     }
 }
