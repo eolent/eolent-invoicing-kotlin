@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.invoicing.application
 
 import com.eolentislabs.eolent.invoicing.contracts.InvoicePaymentState
 import com.eolentislabs.eolent.invoicing.contracts.InvoicePaymentStates
+import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import java.math.BigDecimal
 import java.time.Clock
@@ -39,6 +40,7 @@ public class InvoicePaymentStateWriter(
         }
         require(paidAmount.stripTrailingZeros().scale() <= 2) { "An amount has at most two decimals." }
         require(paidAmount.signum() >= 0) { "An amount is not negative." }
+        require(AmountLimits.holds(paidAmount)) { "The amount is too large." }
         require(version >= 1) { "A version is 1 or more." }
         // The save is conditional on the invoice's row version, so of two calls that read the same row only one commits: the other
         // gets a concurrency conflict, and its retry sees the newer version.

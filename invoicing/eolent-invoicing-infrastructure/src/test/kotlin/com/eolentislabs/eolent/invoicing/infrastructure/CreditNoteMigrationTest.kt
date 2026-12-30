@@ -216,6 +216,39 @@ class CreditNoteMigrationTest
             }
 
         @Test
+        @Trait("requirement", "G2,G5")
+        fun `an old document with a figure too large to store is not loaded`(): Unit =
+            inTenant {
+                val migration = service()
+                val large = BigDecimal("1000000000000.00")
+                val good = legacy()
+                val line = good.lines.single()
+                val row = good.vatRows.single()
+                listOf(
+                    good.copy(conversionRate = BigDecimal("1000000000000")),
+                    good.copy(totalLines = large),
+                    good.copy(grandTotal = large),
+                    good.copy(totalLinesAccounting = large.negate()),
+                    good.copy(grandTotalAccounting = large),
+                    good.copy(lines = listOf(line.copy(quantity = BigDecimal("10000000000")))),
+                    good.copy(lines = listOf(line.copy(lineTotal = large))),
+                    good.copy(lines = listOf(line.copy(taxRatePercent = BigDecimal("1000")))),
+                    good.copy(vatRows = listOf(row.copy(ratePercent = BigDecimal("1000")))),
+                    good.copy(vatRows = listOf(row.copy(base = BigDecimal("999999999999.99"), vat = BigDecimal("0.01")))),
+                    good.copy(vatRows = listOf(row.copy(baseAccounting = large))),
+                ).forEach { assertEquals("Eolent.Validation.Invalid", refused { migration.importInvoice(it) }) }
+                assertEquals(0, documents())
+
+                migration.importInvoice(good)
+                val small = note()
+                assertEquals("Eolent.Validation.Invalid", refused { migration.importCreditNote(small.copy(totalLines = large.negate())) })
+                // Two credit notes that each fit, and together do not.
+                migration.importCreditNote(small.copy(grandTotal = BigDecimal("-999999999999.99")))
+                assertEquals("Eolent.Validation.Invalid", refused { migration.importCreditNote(note("erp:cn2", "CN002")) })
+                assertEquals(2, documents())
+            }
+
+        @Test
         @Trait("requirement", "G5,I3b")
         fun `the check lists credit notes over the limit and negative old invoices`(): Unit =
             inTenant {
