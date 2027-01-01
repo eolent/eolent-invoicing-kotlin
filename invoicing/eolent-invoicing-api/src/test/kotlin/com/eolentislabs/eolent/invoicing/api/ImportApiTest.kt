@@ -238,6 +238,7 @@ class ImportApiTest
                     mapOf("priceList" to list, "product" to "nothing $run", "unitPrice" to 1),
                     mapOf("priceList" to list, "product" to sku, "currency" to "EUR", "unitPrice" to 1),
                     mapOf("priceList" to list, "product" to sku.lowercase(), "currency" to "EUR", "unitPrice" to 2),
+                    mapOf("priceList" to list, "product" to sku, "currency" to "USD", "unitPrice" to BigDecimal("1000000000000")),
                 )
 
             assertEquals(
@@ -250,6 +251,7 @@ class ImportApiTest
                     Triple(6, "product", "Eolent.Validation.UnknownValue"),
                     Triple(7, "productId", "Eolent.Validation.Duplicate"),
                     Triple(8, "productId", "Eolent.Validation.Duplicate"),
+                    Triple(9, "unitPrice", "Eolent.Validation.Invalid"),
                 ),
                 answer.errors(),
             )
