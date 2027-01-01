@@ -21,7 +21,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Tento bankový účet používa faktúra, preto sa nedá odstrániť.",
   "Invoicing.TaxRate.NameExists.Detail": "Daňová sadzba s týmto názvom už existuje: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "Neplatí žiadna cena z cenníka, preto zadajte jednotkovú cenu alebo celkovú sumu.",
-  "Invoicing.Line.PriceChanged.Detail": "Cenníková cena niektorého riadka sa od jeho uloženia zmenila. Uložte riadok znova, aby prevzal cenu, ktorá platí teraz.",
+  "Invoicing.Line.PriceChanged.Detail": "Niektorý riadok má inú cenu, než aká teraz platí: uložte riadok znova a prevezme ju.",
   "Invoicing.Line.ProductNotFound.Detail": "Produkt neexistuje.",
   "Invoicing.Line.ProductNotActive.Detail": "Produkt je deaktivovaný a nedá sa použiť pre nový riadok.",
   "Invoicing.Unit.NameExists.Detail": "Jednotka s týmto názvom už existuje: {existingId}.",

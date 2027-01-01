@@ -21,7 +21,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Uma fatura usa esta conta bancária, portanto ela não pode ser removida.",
   "Invoicing.TaxRate.NameExists.Detail": "Já existe uma alíquota com este nome: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "Nenhum preço de tabela de preços se aplica, portanto informe um preço unitário ou um total.",
-  "Invoicing.Line.PriceChanged.Detail": "O preço de tabela de uma linha mudou desde que ela foi salva. Salve a linha novamente para usar o preço que se aplica agora.",
+  "Invoicing.Line.PriceChanged.Detail": "Uma linha tem um preço diferente do que se aplica agora: salve a linha novamente para adotá-lo.",
   "Invoicing.Line.ProductNotFound.Detail": "O produto não existe.",
   "Invoicing.Line.ProductNotActive.Detail": "O produto está desativado e não pode ser usado em uma nova linha.",
   "Invoicing.Unit.NameExists.Detail": "Já existe uma unidade com este nome: {existingId}.",

@@ -1,6 +1,5 @@
 package com.eolentislabs.eolent.invoicing.application
 
-import com.eolentislabs.eolent.invoicing.domain.AmountLimits
 import com.eolentislabs.eolent.invoicing.domain.CustomerGroup
 import com.eolentislabs.eolent.invoicing.domain.CustomerSetting
 import com.eolentislabs.eolent.invoicing.domain.MasterStatuses
@@ -107,7 +106,8 @@ public class CatalogService(
     ): Product =
         tx { outbox ->
             val text = cleanName(name, 255)
-            val skuText = sku(sku)
+            val skuText = storedSku(sku)
+            checkSku(skuText)
             requireUnit(unitId)
             if (skuText != null) refuse(store.findProductBySku(skuText), null, "Invoicing.Product.SkuExists", "sku")
             val product = Product(ids.next(), clock.instant())
@@ -140,7 +140,8 @@ public class CatalogService(
             val patch = Patch.read(body, listOf("name", "sku", "unitId"))
             patch.throwIfInvalid()
             val name = cleanName(patch.apply("name", product.name), 255)
-            val sku = sku(patch.apply("sku", product.sku))
+            val sku = storedSku(patch.apply("sku", product.sku))
+            checkSku(sku)
             val unitId = if (patch.has("unitId")) patch.id("unitId") else product.unitId
             if (unitId != product.unitId) requireUnit(unitId)
             if (sku != null && sku != product.sku) refuse(store.findProductBySku(sku), product.id, "Invoicing.Product.SkuExists", "sku")
@@ -467,34 +468,6 @@ public class CatalogService(
 
     private fun status(active: Boolean) = if (active) MasterStatuses.ACTIVE else MasterStatuses.DEACTIVATED
 
-    private fun cleanName(
-        name: String?,
-        max: Int,
-    ): String {
-        val text = name?.trim()
-        if (text.isNullOrEmpty() || text.length > max) Refusals.invalid("name")
-        return text
-    }
-
-    private fun sku(sku: String?): String? {
-        val text = sku?.trim()
-        if (text.isNullOrEmpty()) return null
-        if (text.length > MAX_SKU) Refusals.invalid("sku")
-        return text
-    }
-
-    private fun checkPrice(
-        amount: BigDecimal?,
-        currency: String?,
-    ): String? {
-        if (amount == null || amount.signum() < 0 || !AmountLimits.holds(amount) || !InvoicingRules.decimals(amount, 2)) {
-            Refusals.invalid("unitPrice")
-        }
-        if (currency.isNullOrBlank()) return null
-        if (!InvoicingRules.isCurrency(currency)) Refusals.invalid("currency")
-        return currency
-    }
-
     private fun checkPeriod(
         from: LocalDate?,
         to: LocalDate?,
@@ -525,7 +498,6 @@ public class CatalogService(
 
     private companion object {
         const val MAX_EMAIL = 320
-        const val MAX_SKU = 100
 
         fun snap(u: MeasurementUnit): ObjectNode =
             InvoicingAudit.node(
