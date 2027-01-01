@@ -254,6 +254,7 @@ class InvoiceSendDataTest
                 val invoice = confirmed()
                 val sent = service.send(invoice, "a@example.test")
                 val failed = service.send(invoice, "b@example.test")
+                val quoted = service.send(invoice, "c@example.test")
                 service.forgetRecipients(failed.id)
                 val subscriber = MailOutcomeSubscriber(service)
 
@@ -272,6 +273,7 @@ class InvoiceSendDataTest
                 report(MailOutcomeSubscriber.SENT, "invoicing:send:${sent.id}")
                 report(MailOutcomeSubscriber.FAILED, "invoicing:send:${sent.id}", "late")
                 report(MailOutcomeSubscriber.FAILED, "invoicing:send:${failed.id}", "rejected")
+                report(MailOutcomeSubscriber.FAILED, "invoicing:send:${quoted.id}", "550 <c@example.test> rejected")
                 // Keys of other modules and of nothing.
                 report(MailOutcomeSubscriber.SENT, "other:send:${sent.id}")
                 report(MailOutcomeSubscriber.SENT, "invoicing:send:nothing")
@@ -282,6 +284,8 @@ class InvoiceSendDataTest
                 assertNull(traces.getValue(sent.id).failureReason)
                 assertEquals(SendStatuses.FAILED, traces.getValue(failed.id).status)
                 assertEquals("rejected", traces.getValue(failed.id).failureReason)
+                assertEquals(SendStatuses.FAILED, traces.getValue(quoted.id).status)
+                assertNull(traces.getValue(quoted.id).failureReason, "Only a code is kept: a text can quote an address.")
                 assertNull(traces.getValue(failed.id).recipients)
             }
 

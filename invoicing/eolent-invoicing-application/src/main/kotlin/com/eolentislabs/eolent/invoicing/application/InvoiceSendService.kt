@@ -132,7 +132,8 @@ public class InvoiceSendService(
             val send = sends.find(sendId)?.takeIf { it.status == SendStatuses.QUEUED }
             if (send != null) {
                 val status = if (sent) SendStatuses.SENT else SendStatuses.FAILED
-                val failure = if (sent) null else reason?.take(MAX_REASON)
+                // The mail module reports codes. Anything else could quote the relay, and with it an address: it is not kept.
+                val failure = if (sent) null else reason?.takeIf { REASON_CODE.matches(it) }
                 sends.setOutcome(sendId, status, failure)
                 audit.change(
                     outbox,
@@ -194,7 +195,7 @@ public class InvoiceSendService(
         /** What the key of a queued message starts with; the id of the send follows, and no personal data. */
         public const val KEY_PREFIX: String = "invoicing:send:"
 
-        private const val MAX_REASON = 50
+        private val REASON_CODE = Regex("[a-z][a-z0-9-]{0,49}")
         private const val ENTITY = "InvoiceSend"
         private const val NOT_AVAILABLE = "Invoicing.Send.NotAvailable"
     }

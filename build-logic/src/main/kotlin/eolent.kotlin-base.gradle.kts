@@ -36,8 +36,9 @@ dependencies {
 providers.gradleProperty("eolent.kernel").orNull?.let { nightly ->
     configurations.configureEach {
         resolutionStrategy.eachDependency {
+            // Not the add-ons: Parties has its own release, and Invoicing is the modules of this build.
             if (requested.group == "com.eolentislabs.eolent" && requested.name.startsWith("eolent-") &&
-                !requested.name.startsWith("eolent-parties")
+                !requested.name.startsWith("eolent-parties") && !requested.name.startsWith("eolent-invoicing")
             ) {
                 useVersion(nightly)
             }
