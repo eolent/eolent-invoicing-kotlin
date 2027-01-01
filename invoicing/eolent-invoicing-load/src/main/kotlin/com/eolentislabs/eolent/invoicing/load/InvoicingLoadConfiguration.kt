@@ -17,6 +17,7 @@ import com.eolentislabs.eolent.kernel.modules.ModuleSet
 import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.load.LoadRecord
+import com.eolentislabs.eolent.load.LoadUniqueRule
 import com.eolentislabs.eolent.load.LoadWriter
 import com.eolentislabs.eolent.parties.contracts.CompanyLookup
 import org.springframework.beans.factory.ObjectProvider
@@ -25,6 +26,12 @@ import org.springframework.context.annotation.Configuration
 import java.time.Clock
 
 private const val MODULE = "invoicing"
+
+// The load stores these texts without the spaces at their ends.
+private fun stored(
+    field: String,
+    code: String,
+): LoadUniqueRule = LoadUniqueRule(listOf(field), code) { it.trim() }
 
 private val LoadRecord.marker: LoadMarker get() = { code, field -> mark(code, field) }
 
@@ -86,6 +93,8 @@ public class InvoicingLoadConfiguration {
             create = { request, record -> master.createSeller(request, record.legacyId, record.marker) },
             rebuild = documents::raiseSeries,
             mayMark = InvoicingMasterLoading.SELLER_MARKS,
+            // What a plan says of the values that a run refuses, with the code the run gives.
+            unique = listOf(LoadUniqueRule(listOf("companyId"), "Invoicing.Seller.AlreadyRegistered")),
         )
 
     @Bean
@@ -96,6 +105,7 @@ public class InvoicingLoadConfiguration {
             InvoicingRecordTypes.taxRate,
             LoadTaxRate::class,
             create = { request, record -> master.createTaxRate(request, record.legacyId) },
+            unique = listOf(stored("name", "Invoicing.TaxRate.NameExists")),
         )
 
     @Bean
@@ -106,6 +116,7 @@ public class InvoicingLoadConfiguration {
             InvoicingRecordTypes.unit,
             LoadUnit::class,
             create = { request, record -> master.createUnit(request, record.legacyId) },
+            unique = listOf(stored("name", "Invoicing.Unit.NameExists")),
         )
 
     @Bean
@@ -117,6 +128,7 @@ public class InvoicingLoadConfiguration {
             LoadProduct::class,
             create = { request, record -> master.createProduct(request, record.legacyId, record.marker) },
             mayMark = InvoicingMasterLoading.PRODUCT_MARKS,
+            unique = listOf(stored("sku", "Invoicing.Product.SkuExists")),
         )
 
     @Bean
@@ -134,6 +146,7 @@ public class InvoicingLoadConfiguration {
             },
             rebuild = documents::raiseSeries,
             mayMark = InvoicingLoading.INVOICE_MARKS,
+            unique = listOf(LoadUniqueRule(listOf("sellerId", "documentNumber"), "Invoicing.Legacy.NumberExists")),
             // An issued document of a customer erased since is loaded as one issued before the erasure exists
             // (hub spec/load.md section 9.3).
             resolvesErased = listOf("customerCompanyId"),
