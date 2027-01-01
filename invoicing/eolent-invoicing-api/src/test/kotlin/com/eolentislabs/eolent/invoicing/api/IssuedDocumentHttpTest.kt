@@ -277,6 +277,9 @@ class IssuedDocumentHttpTest
             return answer.bytes
         }
 
+        // A binary column on MySQL.
+        private fun fileId(value: Any?): String = (value as? ByteArray)?.joinToString(",") ?: value.toString()
+
         private fun sha(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
 
         private fun stored(column: String): String =
@@ -593,6 +596,48 @@ class IssuedDocumentHttpTest
             assertEquals("oldSystem", origin("OLD1-$mark"))
             assertEquals("oldSystem", origin("OLD2-$mark"))
             assertEquals("issued", origin("OLD3-$mark"))
+        }
+
+        @Test
+        @Trait("requirement", "IS4")
+        @Trait("requirement", "IS5")
+        fun `the completion copies the old file of a loaded document and the copy stays when the record's file changes`() {
+            val bearer = tokens.issueFor(OTHER_ADMINISTRATOR, OTHER_TENANT)
+            val caller = PrincipalCaller(client, bearer)
+            val world = World(caller)
+            val invoice = world.confirm()
+            val number = invoice.body["documentNumber"] as String
+            val id = UUID.fromString(invoice.id())
+            val record = FileOwner("Invoicing.Invoice", id)
+            val tenant = UUID.fromString(OTHER_TENANT)
+
+            fun add(name: String) =
+                TenantContext.inTenant(tenant) {
+                    unit.run { outbox -> files.add(record, FileUpload(name, "%PDF-1.4 $name".byteInputStream()), outbox) }
+                }
+            // As after a load: a copy of the current version, the old system's file on the record and no stored file.
+            val scan = add("scan.pdf")
+            jdbc.update("update invoicing_invoice set snapshot_source = 'migration' where id = ?", key(invoice.id()))
+            jdbc.update("delete from invoicing_issued_file where document_id = ?", key(invoice.id()))
+
+            val first = ok(caller.post("/api/v1/issued-documents/actions/complete"), 200)
+
+            assertEquals(1, first.body["completed"])
+            assertEquals(0, first.body["remaining"])
+            assertEquals("oldSystem", origin(number))
+            val copied = jdbc.queryForMap(stored("f.file_id, f.created_at"), number)
+
+            TenantContext.inTenant(tenant) { unit.run { outbox -> assertTrue(files.remove(record, scan.id, outbox)) } }
+            add("$number.pdf")
+
+            val second = ok(caller.post("/api/v1/issued-documents/actions/complete"), 200)
+
+            assertEquals(0, second.body["completed"])
+            assertEquals(0, second.body["remaining"])
+            assertEquals("%PDF-1.4 scan.pdf", String(pdf("/api/v1/invoices/$id", bearer)))
+            val kept = jdbc.queryForMap(stored("f.file_id, f.created_at"), number)
+            assertEquals(copied["created_at"], kept["created_at"])
+            assertEquals(fileId(copied["file_id"]), fileId(kept["file_id"]))
         }
 
         @Test
