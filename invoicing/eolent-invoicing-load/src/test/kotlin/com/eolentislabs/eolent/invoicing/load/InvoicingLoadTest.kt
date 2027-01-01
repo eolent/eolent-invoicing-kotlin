@@ -18,6 +18,7 @@ import com.eolentislabs.eolent.load.LoadCheck
 import com.eolentislabs.eolent.load.LoadCheckRequest
 import com.eolentislabs.eolent.load.LoadKey
 import com.eolentislabs.eolent.load.LoadMapping
+import com.eolentislabs.eolent.load.LoadPlanRequest
 import com.eolentislabs.eolent.load.LoadProgram
 import com.eolentislabs.eolent.load.LoadRefusedException
 import com.eolentislabs.eolent.load.LoadRequest
@@ -652,6 +653,35 @@ class InvoicingLoadTest {
             listOf("2024 121", "2025 341"),
             sums.sortedBy { it.year }.map { "${it.year} ${it.grandTotal.stripTrailingZeros().toPlainString()}" },
         )
+    }
+
+    @Test
+    fun `a plan names the values that are one once they are stored with the code of the run`() {
+        writeSample()
+        write("sellers", mapOf("id" to 1, "firm" to 1), mapOf("id" to 2, "firm" to 1))
+        write("rates", mapOf("id" to 1, "name" to "Basic", "percent" to 21), mapOf("id" to 2, "name" to "Basic ", "percent" to 15))
+        write("units", unit(1, "pcs", false), unit(2, " pcs", false))
+        write("goods", goods(1, "Bolt", "B-1", 1), goods(2, "Nut", "B-1 ", 1))
+        write("bills", bill(1, "20240007", "2024-03-05", 100, "21", "121"), bill(4, "20240007", "2024-03-06", 1, "0.21", "1.21"))
+        write("credits")
+
+        val plan =
+            bean<LoadRunnerFactory>()
+                .runner()
+                .plan(LoadPlanRequest(LoadMapping.parse(MAPPING), FolderLoadSource(folder), TENANT))
+        val repeated = plan.repeated.map { "${it.entity} ${it.code}" }.sorted()
+
+        assertEquals(
+            listOf(
+                "Invoicing.Invoice Invoicing.Legacy.NumberExists",
+                "Invoicing.Product Invoicing.Product.SkuExists",
+                "Invoicing.Seller Invoicing.Seller.AlreadyRegistered",
+                "Invoicing.TaxRate Invoicing.TaxRate.NameExists",
+                "Invoicing.Unit Invoicing.Unit.NameExists",
+            ),
+            repeated,
+        )
+        assertEquals(repeated, run().rejected.map { "${it.entity} ${it.code}" }.sorted())
     }
 
     @Test
