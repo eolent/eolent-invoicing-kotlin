@@ -275,7 +275,7 @@ class InvoicingDataContractTest
                         return seller
                     }
                 }
-            val copies = DocumentCopies(sellers, stores.taxRates, stores.catalog) { "en" }
+            val copies = DocumentCopies(sellers, stores.taxRates, stores.catalog, EnglishWords)
             return CreditNoteService(stores.invoices, sellers, sequences, unit, ids, Clock.systemUTC(), copies)
         }
 

@@ -9,14 +9,17 @@ import tools.jackson.databind.node.JsonNodeFactory
 import tools.jackson.databind.node.ObjectNode
 
 /** The language a document with the print language [of] is really printed in: a released one (PRD IS1). */
-public fun interface PrintedLanguage {
+public interface PrintedLanguage {
     public fun of(tag: String?): String
+
+    /** The words of the page in [language], a language [of] answers, by key. */
+    public fun words(language: String): Map<String, String>
 }
 
 /**
  * What a confirmed or loaded document keeps of its own beside the parties and the bank account (PRD IS1, ADR 0057): the
- * snapshot's version, the language and the layout it is printed with, the currencies, the number of the corrected invoice
- * and the names of what each line refers to.
+ * snapshot's version, the language, the layout and the words it is printed with, the currencies, the number of the
+ * corrected invoice and the names of what each line refers to.
  */
 public class DocumentCopies(
     private val sellers: SellerStore,
@@ -48,6 +51,11 @@ public class DocumentCopies(
         }
         add("version") { factory.numberNode(VERSION) }
         add("language") { factory.stringNode(language.of(document.printLanguage)) }
+        add("labels") {
+            val words = factory.objectNode()
+            language.words(copy.get("language").asString()).forEach { (key, word) -> words.put(key, word) }
+            words
+        }
         add("layout") { factory.stringNode(LAYOUT) }
         add("currencyDecimals") { factory.numberNode(Rounding.DECIMALS) }
         add("accountingCurrency") { factory.stringNode(accountingCurrency(document)) }

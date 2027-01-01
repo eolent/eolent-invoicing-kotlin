@@ -26,7 +26,7 @@ internal object InvoicePdfContent {
 
     fun of(invoice: Invoice): PrintedDocument {
         val snapshot = json.readTree(checkNotNull(invoice.snapshot) { "Only a confirmed invoice is printed." })
-        val (code, t) = InvoicePrintLabels.forTag(printLanguage(snapshot, invoice))
+        val (code, t) = InvoicePrintLabels.of(snapshot, invoice)
         val credit = invoice.isCreditNote
         val title = "${t.getValue(if (credit) "creditNote.title" else "title")} ${invoice.documentNumber}"
         val blocks =

@@ -3841,6 +3841,16 @@
                               "completedLater": {
                                 "type": "boolean",
                                 "default": false
+                              },
+                              "labels": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "default": null
                               }
                             },
                             "required": [
@@ -4625,6 +4635,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -5481,6 +5501,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -6402,6 +6432,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -9319,6 +9359,16 @@
                               "completedLater": {
                                 "type": "boolean",
                                 "default": false
+                              },
+                              "labels": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "default": null
                               }
                             },
                             "required": [
@@ -10249,6 +10299,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -11174,6 +11234,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -12186,6 +12256,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -13231,6 +13311,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -14071,6 +14161,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -14897,6 +14997,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -15777,6 +15887,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -16690,6 +16810,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -17555,6 +17685,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [
@@ -18505,6 +18645,16 @@
                         "completedLater": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "labels": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "default": null
                         }
                       },
                       "required": [

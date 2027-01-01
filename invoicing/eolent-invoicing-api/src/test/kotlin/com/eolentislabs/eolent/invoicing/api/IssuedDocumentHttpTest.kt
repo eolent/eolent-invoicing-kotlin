@@ -5,6 +5,7 @@ import com.eolentislabs.eolent.files.contracts.FileUpload
 import com.eolentislabs.eolent.files.contracts.RecordFileService
 import com.eolentislabs.eolent.invoicing.application.DocumentCopies
 import com.eolentislabs.eolent.invoicing.application.MigrationService
+import com.eolentislabs.eolent.invoicing.application.PrintedLanguage
 import com.eolentislabs.eolent.invoicing.contracts.LegacyInvoice
 import com.eolentislabs.eolent.invoicing.contracts.LegacyLine
 import com.eolentislabs.eolent.invoicing.contracts.LegacyVatRow
@@ -38,6 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -45,6 +47,28 @@ import kotlin.test.assertTrue
 /** Makes the files module fail to store, when a test says so. */
 class FailingFiles {
     val failing = AtomicBoolean()
+}
+
+/** The words of the module with a mark behind each, so a change of the table can be told from what a document keeps. */
+class MarkedWords : PrintedLanguage {
+    var mark: String = " (issued)"
+
+    override fun of(tag: String?): String = InvoicePrintLabels.printed.of(tag)
+
+    override fun words(language: String): Map<String, String> = InvoicePrintLabels.printed.words(language).mapValues { it.value + mark }
+}
+
+@TestConfiguration(proxyBeanMethods = false)
+open class WordsThatChange {
+    @Bean
+    open fun words(): MarkedWords = MarkedWords()
+
+    @Bean
+    @Primary
+    open fun markedDocumentCopies(
+        stores: InvoicingStores,
+        words: MarkedWords,
+    ): DocumentCopies = DocumentCopies(stores.sellers, stores.taxRates, stores.catalog, words)
 }
 
 @TestConfiguration(proxyBeanMethods = false)
@@ -77,7 +101,7 @@ private const val OTHER_TENANT = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e11"
 /** An issued document keeps its own copy, and its PDF is stored once (PRD IS1 to IS6, ADR 0057). */
 @SpringBootTest(classes = [InvoicingHost::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import(FilesThatCanFail::class)
+@Import(FilesThatCanFail::class, WordsThatChange::class)
 class IssuedDocumentHttpTest
     @Autowired
     constructor(
@@ -91,6 +115,7 @@ class IssuedDocumentHttpTest
         private val unit: UnitOfWork,
         private val ids: IdGenerator,
         private val copies: DocumentCopies,
+        private val words: MarkedWords,
     ) {
         private val token = Principals.token(tokens, Principals.ADMINISTRATOR)
         private val admin = PrincipalCaller(client, token)
@@ -267,6 +292,7 @@ class IssuedDocumentHttpTest
         @Trait("requirement", "IS2")
         @Trait("requirement", "IS6")
         fun `changing everything a document came from changes nothing it reads, prints or downloads`() {
+            words.mark = " (issued)"
             val world = World()
             val draft = world.draft()
             assertNull(draft.body["snapshot"])
@@ -295,8 +321,23 @@ class IssuedDocumentHttpTest
             val credited = (snapshots[1]["lines"] as List<*>).single() as Map<*, *>
             assertEquals(line - "lineId", credited - "lineId")
 
-            world.changeEverything()
+            assertEquals("Faktura (issued)", (copy["labels"] as Map<*, *>)["title"])
+            prints.forEach { assertTrue("(issued)" in it, it) }
 
+            world.changeEverything()
+            // The table of words changes too, as with a release.
+            words.mark = " (changed)"
+
+            // What a PDF made now would say, and not only the stored file.
+            for ((document, type) in listOf(invoice to "invoice", note to "creditNote")) {
+                val title =
+                    TenantContext.inTenant(UUID.fromString(Principals.TENANT)) {
+                        unit.run { _ ->
+                            InvoicePdfContent.of(checkNotNull(stores.invoices.find(UUID.fromString(document.id()), type))).title
+                        }
+                    }
+                assertTrue("(issued)" in title, title)
+            }
             assertEquals(snapshots, urls.map { snapshotOf(ok(admin.get(it), 200)) })
             assertEquals(prints, urls.map { admin.page("GET", "$it/print").body })
             urls.forEachIndexed { index, url -> assertContentEquals(pdfs[index], pdf(url)) }
@@ -304,6 +345,7 @@ class IssuedDocumentHttpTest
                 admin.get("/api/v1/invoices?filter[customerCompanyId]=${world.customerCompany.id()}").items.single()["snapshot"]
                     as Map<*, *>
             assertNull(listed["lines"])
+            assertNull(listed["labels"])
             assertEquals(copy["seller"], listed["seller"])
         }
 
@@ -365,7 +407,10 @@ class IssuedDocumentHttpTest
         }
 
         // As a document confirmed before it kept its own copy: the parties only, no stored file.
-        private fun madeOld(id: String) {
+        private fun madeOld(
+            id: String,
+            keepingWords: Boolean = false,
+        ) {
             val snapshot =
                 tools.jackson.databind.json.JsonMapper.builder().build().readTree(
                     jdbc.queryForObject("select snapshot from invoicing_invoice where id = ?", String::class.java, key(id))!!,
@@ -379,6 +424,7 @@ class IssuedDocumentHttpTest
                 "correctedDocumentNumber",
                 "lines",
             ).forEach(snapshot::remove)
+            if (!keepingWords) snapshot.remove("labels")
             val json = if (InvoicingDatabase.isMySql) "?" else "cast(? as jsonb)"
             jdbc.update("update invoicing_invoice set snapshot = $json where id = ?", snapshot.toString(), key(id))
             jdbc.update("delete from invoicing_issued_file where document_id = ?", key(id))
@@ -407,8 +453,11 @@ class IssuedDocumentHttpTest
             val note = world.creditNote(invoice)
             val urls = listOf("/api/v1/invoices/${invoice.id()}", "/api/v1/credit-notes/${note.id()}")
             val before = urls.map { ok(caller.get(it), 200) }
-            madeOld(invoice.id())
+            // The invoice keeps its words, the credit note has none.
+            madeOld(invoice.id(), keepingWords = true)
             madeOld(note.id())
+            val issuedMark = words.mark
+            words.mark = " (later)"
             jdbc.update("update invoicing_invoice set accounting_currency = null where id = ?", key(invoice.id()))
             assertNull(snapshotOf(caller.get(urls[0]))["version"])
 
@@ -421,7 +470,10 @@ class IssuedDocumentHttpTest
                 val copy = snapshotOf(answer)
                 val issued = snapshotOf(before[index])
                 assertEquals(true, copy["completedLater"])
-                assertEquals(issued - "completedLater", copy - "completedLater")
+                // Words a copy holds are kept; one without gets those of today.
+                assertEquals(issued - "completedLater" - "labels", copy - "completedLater" - "labels")
+                val title = (copy["labels"] as Map<*, *>)["title"] as String
+                assertTrue(title.endsWith(if (index == 0) issuedMark else " (later)"), title)
                 assertEquals(before[index].etag, answer.etag)
                 assertEquals("completedLater", origin(answer.body["documentNumber"] as String))
             }
@@ -532,6 +584,8 @@ class IssuedDocumentHttpTest
             assertEquals(false, copy["completedLater"])
             assertNotNull((copy["lines"] as List<*>).single())
             assertNull(snapshotOf(admin.get("/api/v1/invoices/$named"))["bank"])
+            assertFalse("CZ6508000000192000145399" in admin.page("GET", "/api/v1/invoices/$named/print").body)
+            assertNotNull((copy["labels"] as Map<*, *>)["title"])
 
             assertEquals("%PDF-1.4 scan.pdf", String(pdf("/api/v1/invoices/$only")))
             assertEquals("%PDF-1.4 OLD2-$mark.pdf", String(pdf("/api/v1/invoices/$named")))

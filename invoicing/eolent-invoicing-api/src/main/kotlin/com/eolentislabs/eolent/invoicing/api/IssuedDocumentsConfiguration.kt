@@ -20,11 +20,11 @@ import java.time.Clock
 /** The beans of issued documents: their own copy, the stored PDF and the upgrade (PRD IS1 to IS4). */
 @Configuration(proxyBeanMethods = false)
 public open class IssuedDocumentsConfiguration {
-    /** What a document keeps of its own when it is issued (PRD IS1), with the language it is really printed in. */
+    /** What a document keeps of its own when it is issued (PRD IS1), with the language it is really printed in and its words. */
     @Bean
     @ConditionalOnMissingBean
     public fun eolentInvoicingDocumentCopies(stores: InvoicingStores): DocumentCopies =
-        DocumentCopies(stores.sellers, stores.taxRates, stores.catalog) { InvoicePrintLabels.forTag(it).first }
+        DocumentCopies(stores.sellers, stores.taxRates, stores.catalog, InvoicePrintLabels.printed)
 
     /** The stored PDFs (PRD IS3); made only when it is first needed, which is only with the PDF package. */
     @Bean

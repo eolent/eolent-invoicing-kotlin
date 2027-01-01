@@ -50,7 +50,8 @@ public data class SnapshotLineResponse(
 
 /**
  * The copy a confirmed document keeps of what it shows (PRD IS1, IS2); a screen shows these names, not those the records
- * have today. A document issued before has no `version` until it is completed (IS4); `lines` is null in a list.
+ * have today. A document issued before has no `version` until it is completed (IS4); `lines` and `labels` are null in a
+ * list.
  */
 public data class SnapshotResponse(
     val seller: SnapshotPartyResponse,
@@ -64,6 +65,8 @@ public data class SnapshotResponse(
     val correctedDocumentNumber: String? = null,
     val lines: List<SnapshotLineResponse>? = null,
     val completedLater: Boolean = false,
+    /** The words of the page in [language], by key; null in a list. */
+    val labels: Map<String, String>? = null,
 )
 
 private val json = JsonMapper.builder().build()
@@ -78,5 +81,5 @@ internal fun snapshotResponse(
     // Stored only when true.
     stored.put("completedLater", stored.path("completedLater").asBoolean(false))
     val read = json.treeToValue(stored, SnapshotResponse::class.java)
-    return read.copy(lines = read.lines.takeIf { withLines })
+    return if (withLines) read else read.copy(lines = null, labels = null)
 }

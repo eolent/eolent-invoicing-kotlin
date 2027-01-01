@@ -8,6 +8,7 @@ import com.eolentislabs.eolent.invoicing.application.InvoicePaymentStateWriter
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
 import com.eolentislabs.eolent.invoicing.application.PaymentStateGrant
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
+import com.eolentislabs.eolent.invoicing.application.PrintedLanguage
 import com.eolentislabs.eolent.invoicing.application.SellerService
 import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceGrant
 import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceService
@@ -121,7 +122,7 @@ class InvoicingServices(
     val companies: FakeCompanies,
     val clock: Clock = Clock.systemUTC(),
 ) {
-    val copies = DocumentCopies(stores.sellers, stores.taxRates, stores.catalog) { "en" }
+    val copies = DocumentCopies(stores.sellers, stores.taxRates, stores.catalog, EnglishWords)
     val rates = TaxRateService(stores.taxRates, unit, ids, clock)
     val catalog = CatalogService(stores.catalog, companies, unit, ids, clock, stores.sends)
     val sellers = SellerService(stores.sellers, stores.invoices, companies, unit, ids, clock)
@@ -167,4 +168,11 @@ object InvoicingDatabase {
         } else {
             uuid
         }
+}
+
+/** The print in English, for tests below the module that has the words. */
+internal object EnglishWords : PrintedLanguage {
+    override fun of(tag: String?): String = "en"
+
+    override fun words(language: String): Map<String, String> = mapOf("title" to "Invoice")
 }

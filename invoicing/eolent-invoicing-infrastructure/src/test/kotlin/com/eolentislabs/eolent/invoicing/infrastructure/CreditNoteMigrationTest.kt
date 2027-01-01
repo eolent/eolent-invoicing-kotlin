@@ -80,7 +80,7 @@ class CreditNoteMigrationTest
                 unit,
                 ids,
                 Clock.systemUTC(),
-                DocumentCopies(stores.sellers, stores.taxRates, stores.catalog) { "en" },
+                DocumentCopies(stores.sellers, stores.taxRates, stores.catalog, EnglishWords),
             )
 
         private fun vatOf(amount: BigDecimal) = amount.multiply(BigDecimal("0.21")).setScale(2, RoundingMode.HALF_UP)

@@ -27,7 +27,7 @@ internal object InvoicePrint {
      */
     fun render(invoice: Invoice): String {
         val snapshot = json.readTree(checkNotNull(invoice.snapshot) { "Only a confirmed invoice is printed." })
-        val (code, t) = InvoicePrintLabels.forTag(printLanguage(snapshot, invoice))
+        val (code, t) = InvoicePrintLabels.of(snapshot, invoice)
         return StringBuilder()
             .also { page ->
                 head(page, invoice, code, t, snapshot)

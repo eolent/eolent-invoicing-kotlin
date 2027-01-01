@@ -25,7 +25,7 @@ internal object InvoiceMail {
                 .orEmpty()
                 .map { if (it.isISOControl()) ' ' else it }
                 .joinToString("")
-        val words = InvoicePrintLabels.forTag(printLanguage(snapshot, document)).second
+        val words = InvoicePrintLabels.of(snapshot, document).second
         val kind = if (document.isCreditNote) "mail.creditNote" else "mail"
 
         // The number first: a seller's name is data and may hold the text of a placeholder.

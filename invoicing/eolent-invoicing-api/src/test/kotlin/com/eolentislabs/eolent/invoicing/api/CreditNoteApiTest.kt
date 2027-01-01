@@ -300,7 +300,8 @@ class CreditNoteApiTest
             assertEquals(404, foreign.post("$url/confirm", null, tag).status)
             assertEquals(404, foreign.page("GET", "$url/print").status)
             assertEquals(404, foreign.post("$url/print-link").status)
-            assertEquals(0, ok(foreign.get("/api/v1/credit-notes"), 200).items.size)
+            // Other tests issue documents of their own in that tenant.
+            assertTrue(ok(foreign.get("/api/v1/credit-notes"), 200).items.none { it["id"] == url.substringAfterLast('/') })
 
             ok(admin.post("$url/confirm", null, tag), 200)
         }
