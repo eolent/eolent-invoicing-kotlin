@@ -300,6 +300,15 @@ public interface CatalogStore : UnitStore {
     /** The product loaded with this legacy identifier, or null. */
     public fun findProductByLegacyId(legacyId: String): UUID?
 
+    /** The units whose name, in lower case, is one of [names]: each name with its id. */
+    public fun findUnitsByNames(names: Collection<String>): List<Pair<String, UUID>>
+
+    /** The products whose SKU, in lower case, is one of [skus]: each SKU with its id. */
+    public fun findProductsBySkus(skus: Collection<String>): List<Pair<String, UUID>>
+
+    /** The price lists whose name, in lower case, is one of [names]: each name with its id. */
+    public fun findPriceListsByNames(names: Collection<String>): List<Pair<String, UUID>>
+
     public fun findGroup(id: UUID): CustomerGroup?
 
     public fun listGroups(includeDeactivated: Boolean): List<CustomerGroup>
