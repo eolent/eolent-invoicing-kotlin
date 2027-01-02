@@ -23,6 +23,8 @@ import com.eolentislabs.eolent.invoicing.domain.SellerBankAccount
 import com.eolentislabs.eolent.invoicing.domain.SnapshotSources
 import com.eolentislabs.eolent.kernel.audit.AuditKind
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
+import com.eolentislabs.eolent.kernel.errors.ValidationException
+import com.eolentislabs.eolent.kernel.errors.ValidationItem
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.numbering.SequenceAdmin
 import com.eolentislabs.eolent.kernel.outbox.Outbox
@@ -103,6 +105,9 @@ public class InvoiceService(
 
     internal val drafts = InvoiceDrafts(sellers, rates, companies, catalog, ids, clock)
 
+    private val wholeLines = WholeLines(drafts, this.audit)
+    private val previews = DraftPreviews(store, sellers, rates, drafts, clock)
+
     private fun <T> tx(work: (Outbox) -> T): T = InvoicingTransactions.run(unit, work)
 
     private val today: LocalDate get() = LocalDate.now(clock)
@@ -133,7 +138,6 @@ public class InvoiceService(
     public fun getRequired(id: UUID): Invoice = store.find(id) ?: notFound()
 
     /** Changes a draft by a JSON Merge Patch; [precondition] runs on the loaded invoice before the body is looked at (`If-Match`). */
-    @Suppress("CyclomaticComplexMethod") // One branch per patchable field of an invoice, as in the PRD.
     public fun update(
         id: UUID,
         body: JsonNode?,
@@ -143,79 +147,162 @@ public class InvoiceService(
             val invoice = getRequired(id).also(precondition)
             requireDraft(invoice)
             val patch = Patch.read(body, PATCH_NAMES, PATCH_BOOLEANS, PATCH_NUMBERS)
-            patch.throwIfInvalid()
-            val seller = sellers.find(invoice.sellerId) ?: notFound()
-            val customer =
-                if (patch.has(
-                        "customerCompanyId",
-                    )
-                ) {
-                    patch.id("customerCompanyId") ?: Refusals.required("customerCompanyId")
-                } else {
-                    invoice.customerCompanyId
-                }
-            if (customer != invoice.customerCompanyId) drafts.requireCustomer(customer)
-            val currency = patch.apply("currency", invoice.currency)!!
-            if (!InvoicingRules.isCurrency(currency)) Refusals.invalid("currency")
-            val issue = date(patch, "issueDate", invoice.issueDate)
-            val taxPoint = date(patch, "taxPointDate", invoice.taxPointDate)
-            val due = date(patch, "dueDate", invoice.dueDate)
-            if (invoice.instalments.isNotEmpty()) {
-                // The due date of an invoice in instalments is that of the last of them (PRD IP1).
-                if (due != invoice.dueDate) Refusals.refuse("Invoicing.Invoice.DueDateFromInstalments", "dueDate")
-                if (invoice.instalments.any { it.dueDate.isBefore(issue) }) {
-                    Refusals.refuse("Invoicing.Invoice.InstalmentBeforeIssueDate", "issueDate")
-                }
-            }
-            val term = if (patch.has("paymentTermDays")) patch.wholeNumber("paymentTermDays") else invoice.paymentTermDays
-            if (term == null || term !in 0..MAX_TERM_DAYS) Refusals.invalid("paymentTermDays")
-            val language = patch.apply("printLanguage", invoice.printLanguage)
-            if (language != null && language.length > MAX_LANGUAGE) Refusals.invalid("printLanguage")
-            val note = patch.apply("note", invoice.note)
-            if (note != null && note.length > MAX_NOTE) Refusals.invalid("note")
-            val method = patch.apply("paymentMethod", invoice.paymentMethod)
-            if (!PaymentMethods.isValid(method)) Refusals.invalid("paymentMethod")
-            val paidAtConfirmation = patch.flag("paidAtConfirmation", invoice.paidAtConfirmation)
-            drafts.requirePayableAtConfirmation(method!!, paidAtConfirmation)
-            val bank =
-                if (patch.has("bankAccountId")) drafts.checkBankAccount(seller, patch.id("bankAccountId")) else invoice.bankAccountId
-            val discount =
-                if (patch.has("discountPercent")) patch.number("discountPercent") ?: BigDecimal.ZERO else invoice.discountPercent
-            if (!InvoicingRules.isDiscount(discount)) Refusals.invalid("discountPercent")
-            val setsRate = patch.has("conversionRate") || currency != invoice.currency
-            val rate =
-                if (setsRate) {
-                    drafts.rate(currency, seller, if (patch.has("conversionRate")) patch.number("conversionRate") else null)
-                } else {
-                    invoice.conversionRate
-                }
-            if (patch.has("taxPointDate") || patch.has("issueDate")) drafts.checkRatesValidOn(invoice, taxPoint)
-            val headerChanged = customer != invoice.customerCompanyId || currency != invoice.currency || taxPoint != invoice.taxPointDate
-            val prices = if (headerChanged) drafts.pricesUnder(invoice, customer, taxPoint, currency) else emptyList()
-            val before = InvoiceAuditNodes.invoice(invoice)
-            for ((line, unitPrice) in prices) {
-                val lineBefore = InvoiceAuditNodes.line(line)
-                drafts.reprice(line, unitPrice)
-                audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, lineBefore, InvoiceAuditNodes.line(line))
-            }
-            invoice.customerCompanyId = customer
-            invoice.currency = currency
-            invoice.issueDate = issue
-            invoice.taxPointDate = taxPoint
-            invoice.dueDate = due
-            invoice.paymentTermDays = term
-            invoice.printLanguage = language?.takeIf { it.isNotBlank() }
-            invoice.isReverseCharge = patch.flag("isReverseCharge", invoice.isReverseCharge)
-            invoice.bankAccountId = bank
-            invoice.paymentMethod = method
-            invoice.paidAtConfirmation = paidAtConfirmation
-            invoice.note = note?.trim()?.takeIf { it.isNotEmpty() }
-            invoice.discountPercent = discount
-            invoice.conversionRate = rate
-            if (setsRate) invoice.accountingCurrency = seller.accountingCurrency
-            touch(outbox, invoice, before)
+            touch(outbox, invoice, changeHeader(outbox, invoice, patch, false))
             invoice
         }
+
+    /**
+     * Creates a draft with its lines in one unit of work (PRD I16): all or nothing, every refusal at once. At most
+     * [maxLines] lines, up to [HIGHEST_MAX_LINES].
+     */
+    public fun createWithLines(
+        request: CreateInvoice,
+        lines: List<JsonNode>,
+        maxLines: Int = DEFAULT_MAX_LINES,
+    ): Invoice =
+        tx { outbox ->
+            val problems = mutableListOf<ValidationItem>()
+            val sent = wholeLines.read(null, lines, maxLines, problems)
+            var built: Invoice? = null
+            try {
+                built = drafts.build(request)
+            } catch (refused: ValidationException) {
+                problems += refused.items
+            }
+            if (problems.isNotEmpty()) throw ValidationException(problems.toList())
+            val invoice = built!!
+            wholeLines.set(outbox, invoice, sent, invoice.taxPointDate, invoice.currency, audited = false)
+            store.add(invoice)
+            created(outbox, invoice)
+            invoice
+        }
+
+    /**
+     * Changes the header of a draft and replaces its lines in one unit of work (PRD I16): a line with an id is that line,
+     * one without is new, one left out is deleted, and the order of the list is the order of the lines. [body] is the
+     * merge patch with the property `lines`.
+     */
+    public fun updateWithLines(
+        id: UUID,
+        body: JsonNode?,
+        maxLines: Int,
+        precondition: (Invoice) -> Unit,
+    ): Invoice =
+        tx { outbox ->
+            val invoice = getRequired(id).also(precondition)
+            val patch = Patch.read(body, PATCH_NAMES, PATCH_BOOLEANS, PATCH_NUMBERS)
+            val lines = body?.get("lines")
+            if (lines == null || !lines.isArray) Refusals.invalid("lines")
+            requireDraft(invoice)
+            val problems = mutableListOf<ValidationItem>()
+            val sent = wholeLines.read(invoice, lines.values().toList(), maxLines, problems)
+            val taxPoint = invoice.taxPointDate
+            val currency = invoice.currency
+            var before: ObjectNode? = null
+            try {
+                before = changeHeader(outbox, invoice, patch, true)
+            } catch (refused: ValidationException) {
+                problems += refused.items
+            }
+            if (problems.isNotEmpty()) throw ValidationException(problems.toList())
+            wholeLines.set(outbox, invoice, sent, taxPoint, currency, audited = true)
+            touch(outbox, invoice, before!!)
+            invoice
+        }
+
+    /**
+     * The totals of a draft as typed, saved nowhere (PRD I17): [body] is the body of a create, with the `id` of the
+     * invoice for a saved one. Unfinished input is not an error; what cannot be read is.
+     */
+    public fun previewDraft(
+        body: JsonNode?,
+        maxLines: Int = DEFAULT_MAX_LINES,
+    ): DraftPreview = previews.preview(body, maxLines)
+
+    // The header part of a change of a draft, saved by the caller; answers the invoice as it was, for its audit entry.
+    // With [replacingLines] the lines are about to be replaced as a whole (PRD I16), so the stored ones are not priced or
+    // checked under the new header. Nothing of the invoice is changed when it is refused.
+    @Suppress("CyclomaticComplexMethod") // One branch per patchable field of an invoice, as in the PRD.
+    private fun changeHeader(
+        outbox: Outbox,
+        invoice: Invoice,
+        patch: Patch,
+        replacingLines: Boolean,
+    ): ObjectNode {
+        patch.throwIfInvalid()
+        val seller = sellers.find(invoice.sellerId) ?: notFound()
+        val customer =
+            if (patch.has(
+                    "customerCompanyId",
+                )
+            ) {
+                patch.id("customerCompanyId") ?: Refusals.required("customerCompanyId")
+            } else {
+                invoice.customerCompanyId
+            }
+        if (customer != invoice.customerCompanyId) drafts.requireCustomer(customer)
+        val currency = patch.apply("currency", invoice.currency)!!
+        if (!InvoicingRules.isCurrency(currency)) Refusals.invalid("currency")
+        val issue = date(patch, "issueDate", invoice.issueDate)
+        val taxPoint = date(patch, "taxPointDate", invoice.taxPointDate)
+        val due = date(patch, "dueDate", invoice.dueDate)
+        if (invoice.instalments.isNotEmpty()) {
+            // The due date of an invoice in instalments is that of the last of them (PRD IP1).
+            if (due != invoice.dueDate) Refusals.refuse("Invoicing.Invoice.DueDateFromInstalments", "dueDate")
+            if (invoice.instalments.any { it.dueDate.isBefore(issue) }) {
+                Refusals.refuse("Invoicing.Invoice.InstalmentBeforeIssueDate", "issueDate")
+            }
+        }
+        val term = if (patch.has("paymentTermDays")) patch.wholeNumber("paymentTermDays") else invoice.paymentTermDays
+        if (term == null || term !in 0..MAX_TERM_DAYS) Refusals.invalid("paymentTermDays")
+        val language = patch.apply("printLanguage", invoice.printLanguage)
+        if (language != null && language.length > MAX_LANGUAGE) Refusals.invalid("printLanguage")
+        val note = patch.apply("note", invoice.note)
+        if (note != null && note.length > MAX_NOTE) Refusals.invalid("note")
+        val method = patch.apply("paymentMethod", invoice.paymentMethod)
+        if (!PaymentMethods.isValid(method)) Refusals.invalid("paymentMethod")
+        val paidAtConfirmation = patch.flag("paidAtConfirmation", invoice.paidAtConfirmation)
+        drafts.requirePayableAtConfirmation(method!!, paidAtConfirmation)
+        val bank =
+            if (patch.has("bankAccountId")) drafts.checkBankAccount(seller, patch.id("bankAccountId")) else invoice.bankAccountId
+        val discount =
+            if (patch.has("discountPercent")) patch.number("discountPercent") ?: BigDecimal.ZERO else invoice.discountPercent
+        if (!InvoicingRules.isDiscount(discount)) Refusals.invalid("discountPercent")
+        val setsRate = patch.has("conversionRate") || currency != invoice.currency
+        val rate =
+            if (setsRate) {
+                drafts.rate(currency, seller, if (patch.has("conversionRate")) patch.number("conversionRate") else null)
+            } else {
+                invoice.conversionRate
+            }
+        if (!replacingLines && (patch.has("taxPointDate") || patch.has("issueDate"))) drafts.checkRatesValidOn(invoice, taxPoint)
+        val headerChanged =
+            !replacingLines &&
+                (customer != invoice.customerCompanyId || currency != invoice.currency || taxPoint != invoice.taxPointDate)
+        val prices = if (headerChanged) drafts.pricesUnder(invoice, customer, taxPoint, currency) else emptyList()
+        val before = InvoiceAuditNodes.invoice(invoice)
+        for ((line, unitPrice) in prices) {
+            val lineBefore = InvoiceAuditNodes.line(line)
+            drafts.reprice(line, unitPrice)
+            audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, lineBefore, InvoiceAuditNodes.line(line))
+        }
+        invoice.customerCompanyId = customer
+        invoice.currency = currency
+        invoice.issueDate = issue
+        invoice.taxPointDate = taxPoint
+        invoice.dueDate = due
+        invoice.paymentTermDays = term
+        invoice.printLanguage = language?.takeIf { it.isNotBlank() }
+        invoice.isReverseCharge = patch.flag("isReverseCharge", invoice.isReverseCharge)
+        invoice.bankAccountId = bank
+        invoice.paymentMethod = method
+        invoice.paidAtConfirmation = paidAtConfirmation
+        invoice.note = note?.trim()?.takeIf { it.isNotEmpty() }
+        invoice.discountPercent = discount
+        invoice.conversionRate = rate
+        if (setsRate) invoice.accountingCurrency = seller.accountingCurrency
+        return before
+    }
 
     /**
      * Sets the instalments of a draft as a whole (PRD IP1); an empty list removes them. While it has them its due date is
@@ -331,7 +418,6 @@ public class InvoiceService(
             invoice
         }
 
-    @Suppress("CyclomaticComplexMethod") // One branch per patchable field of a line, as in the PRD.
     public fun updateLine(
         id: UUID,
         lineId: UUID,
@@ -343,65 +429,9 @@ public class InvoiceService(
             requireDraft(invoice)
             val line = invoice.lines.singleOrNull { it.id == lineId } ?: notFound()
             val patch = Patch.read(body, LINE_PATCH_NAMES, numbers = LINE_PATCH_NUMBERS)
-            patch.throwIfInvalid()
-            val narration = patch.apply("narration", line.narration)
-            val quantity = if (patch.has("quantity")) patch.number("quantity") else line.quantity
-            val unitPrice = if (patch.has("unitPrice")) patch.number("unitPrice") else line.unitPrice
-            val typedTotal = if (patch.has("lineTotal")) patch.number("lineTotal") else null
-            val rateId = if (patch.has("taxRateId")) patch.id("taxRateId") ?: Refusals.required("taxRateId") else line.taxRateId
-            val product = if (patch.has("productId")) patch.id("productId") else line.productId
-            if (narration.isNullOrBlank() || narration.length > MAX_NARRATION) Refusals.invalid("narration")
-            if (quantity == null || quantity.signum() == 0 || !isQuantity(quantity)) Refusals.invalid("quantity")
-            if (unitPrice != null && !isAmount(unitPrice)) Refusals.invalid("unitPrice")
-            if (typedTotal != null && !isAmount(typedTotal)) Refusals.invalid("lineTotal")
-            var discount =
-                if (patch.has("discountPercent")) patch.number("discountPercent") ?: BigDecimal.ZERO else line.discountPercent
-            if (!InvoicingRules.isDiscount(discount)) Refusals.invalid("discountPercent")
-            // A typed total replaces the price when the patch gives no price or clears it. Such a line has no discount: a
-            // typed total takes an earlier one away, and a discount asked for with it is refused (PRD DC1).
-            val replacedByTotal = typedTotal != null && (!patch.has("unitPrice") || unitPrice == null)
-            val totalOnly = if (typedTotal != null) replacedByTotal else unitPrice == null
-            if (totalOnly) {
-                if (patch.has("discountPercent")) drafts.requireDiscountable(null, discount)
-                discount = BigDecimal.ZERO
-            }
-            // Clearing the price needs a total to take its place (checked before anything is changed).
-            if (patch.has("unitPrice") && unitPrice == null && typedTotal == null && line.unitPrice != null) {
-                Refusals.refuse("Invoicing.Line.TotalRequired", "lineTotal")
-            }
-            val rate = if (rateId == line.taxRateId && !patch.has("taxRateId")) null else drafts.requireRate(rateId, invoice.taxPointDate)
             val before = InvoiceAuditNodes.line(line)
             val invoiceBefore = InvoiceAuditNodes.invoice(invoice)
-            val previousProduct = line.productId
-            // A user who changes the price of a line with an agreed price gives up the agreement (PRD O4); another
-            // quantity keeps it.
-            val agreed =
-                line.agreedPrice && !replacedByTotal && sameAmount(unitPrice, line.unitPrice) && product == previousProduct
-            // Before anything is changed: the product of the quantity and the price may be too large though neither is.
-            if (!replacedByTotal && unitPrice != null) drafts.lineAmount(quantity, unitPrice, discount)
-            line.agreedPrice = agreed
-            line.discountPercent = discount
-            line.narration = narration.trim()
-            line.quantity = quantity
-            line.productId = product
-            if (rate != null) {
-                line.taxRateId = rate.id
-                line.taxRatePercent = rate.ratePercent
-            }
-            if (replacedByTotal) {
-                // The line has no unit price any more.
-                line.unitPrice = null
-                line.lineTotal = typedTotal
-            } else {
-                line.unitPrice = unitPrice
-                if (unitPrice != null) line.lineTotal = drafts.lineAmount(line.quantity, unitPrice, discount)
-            }
-            // A price of a price list wins over what the client sent (PRD P4): the client cannot override it.
-            if (!agreed) {
-                drafts.price(invoice, line.productId, patch.has("productId") && product != previousProduct)?.let {
-                    drafts.reprice(line, it.unitPrice)
-                }
-            }
+            drafts.change(invoice, line, patch)
             audit.change(outbox, "InvoiceLine", AuditKind.UPDATE, line.id, before, InvoiceAuditNodes.line(line))
             touch(outbox, invoice, invoiceBefore)
             invoice
@@ -718,11 +748,6 @@ public class InvoiceService(
         current: LocalDate,
     ): LocalDate = if (patch.has(name)) patch.date(name) ?: Refusals.required(name) else current
 
-    private fun sameAmount(
-        a: BigDecimal?,
-        b: BigDecimal?,
-    ): Boolean = if (a == null || b == null) a == null && b == null else a.compareTo(b) == 0
-
     private fun requireDraft(invoice: Invoice) {
         if (!invoice.isDraft) conflict("Invoicing.Invoice.NotDraft")
     }
@@ -753,10 +778,15 @@ public class InvoiceService(
         public const val CONFIRMED: String = "invoicing.invoice.confirmed"
         public const val DELETED: String = "invoicing.invoice.deleted"
 
+        /** The most lines a whole save takes unless the application sets another limit (PRD I16). */
+        public const val DEFAULT_MAX_LINES: Int = 500
+
+        /** The highest limit an application can set. */
+        public const val HIGHEST_MAX_LINES: Int = 2000
+
         private const val MAX_TERM_DAYS = 3650
         private const val MAX_LANGUAGE = 10
         private const val MAX_NOTE = 2000
-        private const val MAX_NARRATION = 1000
         private const val MIN_INSTALMENTS = 2
         private const val MAX_INSTALMENTS = 60
         private val SENSITIVE = InvoiceAuditNodes.SENSITIVE

@@ -80,7 +80,7 @@ jobs:
     name: requirements have tests
     runs-on: ubuntu-latest
     env:
-      HUB_REF: 0998f98ba1b6b3c2bfb41663545e0e47522f6fd8
+      HUB_REF: 2bcd97f4a0666c016f6214621a4020704c567e33
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -91,8 +91,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      # --allow-missing: requirements of the PRD that are built in pull requests waiting for the next kernel release (import, issued documents, load). Each takes its ids off this list.
       - name: Invoicing (every requirement of the PRD has a test)
-        run: node hub/scripts/requirements-check.mjs hub/docs/prd/invoicing.md invoicing --module invoicing --fail-on-missing
+        run: node hub/scripts/requirements-check.mjs hub/docs/prd/invoicing.md invoicing --module invoicing --fail-on-missing --allow-missing IM1,IS1,IS2,IS3,IS4,IS5,IS6,G6,G7,G8,G9,G10,G11
 
   # The languages: every language file of the repository has the keys, named arguments and plural forms of English (plan: LANGUAGES-PLAN.md in eolent/strategy, step L2).
   # The check is the hub's scripts/check-cultures.mjs at a pinned commit, so a change of the check is a deliberate update of HUB_REF. --expected lists the languages this repository has finished;

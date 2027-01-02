@@ -30,6 +30,10 @@ Layer rules (checked by `ArchitectureTest`): the domain and the contracts import
 
 `eolent-invoicing-load` is for a load program only: it declares the writers (`InvoicingLoadConfiguration`, next to `PartiesLoadConfiguration`) and the sum checks. What a row may say and which rules it may break is in `InvoicingMasterLoading` and `InvoicingLoading` (application). A unit of work cannot run inside another, so a loading operation holds one unit and writes through `MigrationService.writeInvoice` and `writeCreditNote`, never through the port. Old figures are never recalculated; a new rule of a create is either marked or refused here, and named in `INVOICE_MARKS` and the other lists.
 
+## A draft saved whole (PRD I16, I17)
+
+`WholeLines` saves the lines of a draft through the same line rules as the operations on one line (`InvoiceDrafts.line`, `InvoiceDrafts.change`); `DraftPreviews` computes unsaved input. **A change of how a line is priced or totalled goes into both**, and `LinesHttpTest` compares the preview with what the save stores. The lines are not a `linesOf` entity of the hub's lines contract: the operations on one line stay, so only its rules for saving and preview apply.
+
 ## The PDF (PRD PD1, PD2)
 
 `InvoicePdfContent` (api) says what a PDF holds, `InvoicePrint` what the page holds: a fact added to one is added to the other, and `PdfParityTest` fails otherwise. `eolent-invoicing-pdf` only lays out a `PrintedDocument` of the contracts; it is optional, and no other artifact depends on it (`ArchitectureTest`). It shapes nothing and uses no font but its own and the deployment's. A new version of PDFBox means reading the notices of its jars again (`invoicing/eolent-invoicing-pdf/THIRD-PARTY-NOTICES.md`, hub ADR 0005).

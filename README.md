@@ -17,6 +17,7 @@ Settings, in Spring's names. The hub catalog lists the setting names once, in th
 | `Invoicing:PublicBaseUrl` | `eolent.invoicing.public-base-url` | Origin of the print link behind a proxy; the request's own origin when empty. |
 | (none, off by default) | `eolent.invoicing.accepts-payment-state` | Lets the Payments module set the payment state of invoices (PRD K3). |
 | (none, off by default) | `eolent.invoicing.accepts-sourced-invoices` | Lets other modules of the host create draft invoices for their records (PRD O3). |
+| (none, 500 by default) | `eolent.invoicing.max-lines` | The most lines of a draft saved whole or previewed (PRD I16), up to 2,000. |
 
 ## PDF of invoices and credit notes
 
