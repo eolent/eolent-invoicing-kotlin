@@ -153,6 +153,8 @@ internal class DraftPreviews(
     }
 
     // The lines of the body; without the property the lines of the saved invoice, which a save would leave.
+    // On purpose (PRD I17) the preview does not report the refusals of a save: an id that is not a line of the invoice is
+    // unfinished input here, priced as a new line, and refused by the save.
     private fun readLines(
         body: JsonNode,
         saved: Invoice?,
