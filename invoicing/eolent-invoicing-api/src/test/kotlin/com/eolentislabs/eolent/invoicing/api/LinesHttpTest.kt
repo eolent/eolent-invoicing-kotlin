@@ -221,6 +221,8 @@ class LinesHttpTest
                                     "discountPercent" to 5,
                                 ),
                                 mapOf("taxRateId" to w.reduced, "narration" to "Fee", "lineTotal" to 7),
+                                // A price list wins over a typed total too (P4).
+                                mapOf("taxRateId" to w.standard, "narration" to "Listed", "productId" to w.product, "lineTotal" to 5),
                             ),
                     )
             val preview = ok(admin.post("/api/v1/invoices/actions/preview", body), 200)
