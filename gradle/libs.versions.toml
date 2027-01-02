@@ -19,6 +19,7 @@ pdfbox = "3.0.8"
 [libraries]
 eolent-kernel = { module = "com.eolentislabs.eolent:eolent-kernel", version.ref = "eolent-kernel" }
 eolent-kernel-web = { module = "com.eolentislabs.eolent:eolent-kernel-web", version.ref = "eolent-kernel" }
+eolent-kernel-load = { module = "com.eolentislabs.eolent:eolent-kernel-load", version.ref = "eolent-kernel" }
 eolent-kernel-data = { module = "com.eolentislabs.eolent:eolent-kernel-data", version.ref = "eolent-kernel" }
 eolent-kernel-data-postgresql = { module = "com.eolentislabs.eolent:eolent-kernel-data-postgresql", version.ref = "eolent-kernel" }
 eolent-kernel-data-mysql = { module = "com.eolentislabs.eolent:eolent-kernel-data-mysql", version.ref = "eolent-kernel" }
@@ -30,6 +31,7 @@ eolent-identity = { module = "com.eolentislabs.eolent:eolent-identity", version.
 eolent-audit = { module = "com.eolentislabs.eolent:eolent-audit", version.ref = "eolent-kernel" }
 eolent-localization = { module = "com.eolentislabs.eolent:eolent-localization", version.ref = "eolent-kernel" }
 eolent-parties = { module = "com.eolentislabs.eolent:eolent-parties", version.ref = "eolent-parties" }
+eolent-parties-load = { module = "com.eolentislabs.eolent:eolent-parties-load", version.ref = "eolent-parties" }
 eolent-parties-contracts = { module = "com.eolentislabs.eolent:eolent-parties-contracts", version.ref = "eolent-parties" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }

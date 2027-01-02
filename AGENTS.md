@@ -14,7 +14,7 @@ The kernel and Parties are **not** here: this repository uses the released `com.
 settings.gradle.kts, build.gradle.kts, gradle.properties   the version of every artifact is gradle.properties' version
 gradle/libs.versions.toml     every dependency version, only here (eolent-kernel: the kernel release this builds on)
 build-logic/                  the shared Gradle plugins (explicit API, warnings as errors, ktlint, detekt, publication)
-invoicing/eolent-invoicing-domain, -contracts, -application, -infrastructure, -api, eolent-invoicing   the module's layers and its artifact; -pdf is the optional PDF
+invoicing/eolent-invoicing-domain, -contracts, -application, -infrastructure, -api, eolent-invoicing   the module's layers and its artifact; -pdf is the optional PDF, -load the writers of a load program
 ```
 
 Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
@@ -25,6 +25,10 @@ Layer rules (checked by `ArchitectureTest`): the domain and the contracts import
 - What the list filters say (`JpaInvoiceStore`) is what `Invoice.isUnpaid`, `isOverdue` and `outstanding` say: change both together.
 - The document discount is per rate (`InvoiceCalculator`); on credit notes it is rounded on everything credited by line so far (`CreditNoteCalculator`), which is what makes parts add up.
 - Sending by e-mail (PD3 to PD5) is not built; CI allows exactly these requirements to have no test.
+
+## Loading an old system (PRD G1 to G11, hub `spec/load.md`)
+
+`eolent-invoicing-load` is for a load program only: it declares the writers (`InvoicingLoadConfiguration`, next to `PartiesLoadConfiguration`) and the sum checks. What a row may say and which rules it may break is in `InvoicingMasterLoading` and `InvoicingLoading` (application). A unit of work cannot run inside another, so a loading operation holds one unit and writes through `MigrationService.writeInvoice` and `writeCreditNote`, never through the port. Old figures are never recalculated; a new rule of a create is either marked or refused here, and named in `INVOICE_MARKS` and the other lists.
 
 ## A draft saved whole (PRD I16, I17)
 

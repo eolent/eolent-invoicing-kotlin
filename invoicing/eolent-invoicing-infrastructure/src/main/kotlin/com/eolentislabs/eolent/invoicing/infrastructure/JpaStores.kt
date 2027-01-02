@@ -264,6 +264,9 @@ internal class JpaTaxRateStore(
 
     override fun findByName(name: String): UUID? = em.one("select r.id from TaxRateRow r where r.name = :n", UUID::class.java, "n" to name)
 
+    override fun findByLegacyId(legacyId: String): TaxRate? =
+        em.query("select r from TaxRateRow r where r.legacyId = :l", TaxRateRow::class.java, "l" to legacyId).firstOrNull()?.let(::toDomain)
+
     override fun list(includeDeactivated: Boolean): List<TaxRate> =
         em
             .query(
@@ -378,6 +381,9 @@ internal class JpaCatalogStore(
             UUID::class.java,
             "s" to sku,
         )
+
+    override fun findProductByLegacyId(legacyId: String): UUID? =
+        em.one("select r.id from ProductRow r where r.legacyId = :l", UUID::class.java, "l" to legacyId)
 
     override fun findGroup(id: UUID) = em.find(GroupRow::class.java, id)?.let(::toDomain)
 
@@ -955,6 +961,18 @@ internal class JpaInvoiceStore(
             UUID::class.java,
             "l" to legacyId,
             "type" to documentType,
+        )
+
+    override fun listAwaitingPaymentState(
+        limit: Int,
+        after: UUID?,
+    ): List<UUID> =
+        em.query(
+            "select r.id from InvoiceRow r where r.paymentStateVersion = 0 and r.paymentState is null " +
+                "and r.status = '${InvoiceStatuses.CONFIRMED}'${if (after != null) " and r.id > :a" else ""} order by r.id",
+            UUID::class.java,
+            *(if (after != null) arrayOf("a" to after) else emptyArray()),
+            limit = limit,
         )
 
     override fun documentNumberExists(

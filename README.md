@@ -39,6 +39,10 @@ Set the mail module up as its guide says (the relay `Mail.Smtp.*` and `Mail.Send
 - **Addresses.** Erasing the customer in Parties removes them from the traces of its documents. For an address of another person: `GET /api/v1/invoice-sends?filter[recipient]=` and `POST /api/v1/invoice-sends/{sendId}/actions/forget-recipients` (`Invoicing.Invoices.ForgetRecipients`). Neither removes a message that the mail module still holds to send, nor the stored answer of an `Idempotency-Key`, which lives 24 hours. The address for answers (`replyTo`) stays: it is the seller's own, and the confirmed document keeps it as well.
 - **Permissions** to grant: `Invoicing.Invoices.Send`, `Invoicing.CreditNotes.Send` and `Invoicing.Invoices.ForgetRecipients`. Whoever may send chooses the recipients: any address, also their own, so the permission lets a person read the documents too. Grant it as you grant reading.
 
+## Loading an old system
+
+For a load program (hub [`spec/load.md`](https://github.com/eolent/eolent/blob/main/spec/load.md)), never for a web application: add `com.eolentislabs.eolent:eolent-invoicing-load` and `eolent-parties-load`, and give the program `PartiesLoadConfiguration` and `InvoicingLoadConfiguration`. One run holds both modules: companies first, then sellers, tax rates, units, products, invoices and credit notes, in the order of the mapping's references. The sums of invoices and credit notes by seller, year and currency are compared when the program declares `InvoicingLoadChecks` as beans.
+
 ## Status
 
 Alpha, in development. Nothing is released or published yet. The plan is K1 of `KOTLIN-ADDONS-PLAN.md` in the strategy repository.
