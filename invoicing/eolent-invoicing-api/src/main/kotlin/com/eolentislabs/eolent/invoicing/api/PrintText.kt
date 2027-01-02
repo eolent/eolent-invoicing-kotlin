@@ -1,5 +1,6 @@
 package com.eolentislabs.eolent.invoicing.api
 
+import com.eolentislabs.eolent.invoicing.domain.Invoice
 import tools.jackson.databind.JsonNode
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -8,6 +9,25 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 // How the printed pages write what comes from data.
+
+// What a document keeps of itself (PRD IS1); a document from before reads the value it has.
+internal fun printLanguage(
+    snapshot: JsonNode,
+    invoice: Invoice,
+): String? = printedText(snapshot, "language") ?: invoice.printLanguage
+
+internal fun accountingCurrency(
+    snapshot: JsonNode,
+    invoice: Invoice,
+): String? = printedText(snapshot, "accountingCurrency") ?: invoice.accountingCurrency
+
+internal fun correctedNumber(
+    snapshot: JsonNode,
+    invoice: Invoice,
+): String =
+    checkNotNull(printedText(snapshot, "correctedDocumentNumber") ?: invoice.correctedDocumentNumber) {
+        "A credit note is printed with the number of its invoice."
+    }
 
 internal fun printedText(
     node: JsonNode,

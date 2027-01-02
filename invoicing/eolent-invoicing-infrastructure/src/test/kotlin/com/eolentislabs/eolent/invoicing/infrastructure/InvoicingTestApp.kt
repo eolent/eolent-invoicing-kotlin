@@ -3,10 +3,12 @@ package com.eolentislabs.eolent.invoicing.infrastructure
 import com.eolentislabs.eolent.data.ModuleSchema
 import com.eolentislabs.eolent.invoicing.application.CatalogService
 import com.eolentislabs.eolent.invoicing.application.CreditNoteService
+import com.eolentislabs.eolent.invoicing.application.DocumentCopies
 import com.eolentislabs.eolent.invoicing.application.InvoicePaymentStateWriter
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
 import com.eolentislabs.eolent.invoicing.application.PaymentStateGrant
 import com.eolentislabs.eolent.invoicing.application.PrintLinkService
+import com.eolentislabs.eolent.invoicing.application.PrintedLanguage
 import com.eolentislabs.eolent.invoicing.application.SellerService
 import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceGrant
 import com.eolentislabs.eolent.invoicing.application.SourcedInvoiceService
@@ -120,11 +122,12 @@ class InvoicingServices(
     val companies: FakeCompanies,
     val clock: Clock = Clock.systemUTC(),
 ) {
+    val copies = DocumentCopies(stores.sellers, stores.taxRates, stores.catalog, EnglishWords)
     val rates = TaxRateService(stores.taxRates, unit, ids, clock)
     val catalog = CatalogService(stores.catalog, companies, unit, ids, clock, stores.sends)
     val sellers = SellerService(stores.sellers, stores.invoices, companies, unit, ids, clock)
-    val invoices = InvoiceService(stores.invoices, stores.sellers, stores.taxRates, companies, sequences, catalog, unit, ids, clock)
-    val creditNotes = CreditNoteService(stores.invoices, stores.sellers, sequences, unit, ids, clock)
+    val invoices = InvoiceService(stores.invoices, stores.sellers, stores.taxRates, companies, sequences, catalog, unit, ids, clock, copies)
+    val creditNotes = CreditNoteService(stores.invoices, stores.sellers, sequences, unit, ids, clock, copies)
     val printLinks = PrintLinkService(stores.printLinks, stores.invoices, unit, ids, clock, ActiveTenants())
     val payments = InvoicePaymentStateWriter(stores.invoices, unit, clock, PaymentStateGrant(true))
     val sourced = SourcedInvoiceService(invoices, stores.invoices, clock, SourcedInvoiceGrant(true))
@@ -165,4 +168,11 @@ object InvoicingDatabase {
         } else {
             uuid
         }
+}
+
+/** The print in English, for tests below the module that has the words. */
+internal object EnglishWords : PrintedLanguage {
+    override fun of(tag: String?): String = "en"
+
+    override fun words(language: String): Map<String, String> = mapOf("title" to "Invoice")
 }

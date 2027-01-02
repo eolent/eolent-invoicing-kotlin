@@ -65,6 +65,7 @@ public class CreditNoteService(
     private val unit: UnitOfWork,
     private val ids: IdGenerator,
     private val clock: Clock,
+    private val copies: DocumentCopies,
     audit: AuditTrail? = null,
 ) : CreditNoteLookup {
     private val audit = InvoicingAudit(audit)
@@ -244,7 +245,7 @@ public class CreditNoteService(
             note.grandTotal = totals.grandTotal
             note.totalLinesAccounting = totals.totalLinesAccounting
             note.grandTotalAccounting = totals.grandTotalAccounting
-            note.snapshot = InvoiceSnapshots.withoutBank(invoice.snapshot!!)
+            note.snapshot = copies.complete(InvoiceSnapshots.withoutBank(invoice.snapshot!!), note, invoice)
             note.snapshotSource = invoice.snapshotSource
             val year = note.issueDate.year
             val key = NumberFormat.sequenceKey(seller.id, series.id, series.format, year, DocumentTypes.CREDIT_NOTE)

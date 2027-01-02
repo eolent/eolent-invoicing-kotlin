@@ -8,6 +8,7 @@ import com.eolentislabs.eolent.invoicing.application.CreateSeller
 import com.eolentislabs.eolent.invoicing.application.CreateSeries
 import com.eolentislabs.eolent.invoicing.application.CreateTaxRate
 import com.eolentislabs.eolent.invoicing.application.CreditNoteService
+import com.eolentislabs.eolent.invoicing.application.DocumentCopies
 import com.eolentislabs.eolent.invoicing.application.InvoiceFilter
 import com.eolentislabs.eolent.invoicing.application.SellerStore
 import com.eolentislabs.eolent.invoicing.domain.DocumentTypes
@@ -274,7 +275,8 @@ class InvoicingDataContractTest
                         return seller
                     }
                 }
-            return CreditNoteService(stores.invoices, sellers, sequences, unit, ids, Clock.systemUTC())
+            val copies = DocumentCopies(sellers, stores.taxRates, stores.catalog, EnglishWords)
+            return CreditNoteService(stores.invoices, sellers, sequences, unit, ids, Clock.systemUTC(), copies)
         }
 
         private fun atOnce(

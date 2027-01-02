@@ -97,7 +97,7 @@ private val MAPPING =
           "fields": {
             "sellerId": { "ref": "Invoicing.Seller", "column": "seller" }, "customerCompanyId": { "ref": "Parties.Company", "column": "buyer" }, "documentNumber": { "column": "no" },
             "issueDate": { "column": "issued" }, "dueDate": { "column": "due" }, "totalLines": { "column": "net" }, "grandTotal": { "column": "total" }, "lines": { "column": "lines" }, "vatRows": { "column": "vat" },
-            "instalments": { "column": "parts" }, "customerName": { "column": "printedName" }, "customerTaxNumber": { "column": "printedTax" }, "customerAddressLine1": { "column": "printedAddress" },
+            "instalments": { "column": "parts" }, "bankName": { "column": "bankName" }, "bankIban": { "column": "iban" }, "bankSwift": { "column": "swift" }, "bankAccountNumber": { "column": "account" }, "customerName": { "column": "printedName" }, "customerTaxNumber": { "column": "printedTax" }, "customerAddressLine1": { "column": "printedAddress" },
             "sellerName": { "column": "printedSeller" }, "sellerTaxNumber": { "column": "printedSellerTax" } } },
         { "target": "Invoicing.Invoice", "from": "credits", "alias": "credits", "key": ["id"],
           "fields": {
@@ -205,6 +205,7 @@ class InvoicingLoadTest {
         printedAddress: String? = null,
         printedSeller: String? = null,
         buyer: Int = 2,
+        iban: String? = null,
         printedSellerTax: String? = null,
     ) = mapOf(
         "id" to id,
@@ -223,6 +224,10 @@ class InvoicingLoadTest {
         "printedTax" to printedTax,
         "printedAddress" to printedAddress,
         "printedSeller" to printedSeller,
+        "bankName" to iban?.let { "Old bank" },
+        "iban" to iban,
+        "swift" to null,
+        "account" to null,
         "printedSellerTax" to printedSellerTax,
     )
 
@@ -275,7 +280,19 @@ class InvoicingLoadTest {
         write("goods", goods(1, "Bolt", "B-1", 1))
         write(
             "bills",
-            bill(1, "20240007", "2024-03-05", 100, "21", "121", "Buyer as printed", "CZ-OLD-9", "Old 7, Olomouc", "Our Shop as printed"),
+            bill(
+                1,
+                "20240007",
+                "2024-03-05",
+                100,
+                "21",
+                "121",
+                "Buyer as printed",
+                "CZ-OLD-9",
+                "Old 7, Olomouc",
+                "Our Shop as printed",
+                iban = "CZ6508000000192000145399",
+            ),
             bill(2, "20250003", "2025-01-10", 200, "42", "242", printedTax = "CZ-REPEATED", printedSellerTax = "CZ-SELLER"),
             bill(3, "20250004", "2025-01-11", 50, "10.5", "99"),
             bill(4, "20250003", "2025-01-12", 1, "0.21", "1.21"),
@@ -385,6 +402,32 @@ class InvoicingLoadTest {
         }
 
     @Trait("requirement", "G1")
+    @Trait("requirement", "IS1")
+    @Trait("requirement", "IS5")
+    @Test
+    fun `an old invoice keeps the account it printed and the copy of an issued document`() {
+        writeSample()
+
+        run()
+
+        val withAccount = snapshot("old:bills:1")
+        assertEquals("CZ6508000000192000145399", withAccount.get("bank").get("iban").asString())
+        assertEquals("Old bank", withAccount.get("bank").get("name").asString())
+        // Without one in the old system none is taken from the seller of today.
+        assertEquals(true, snapshot("old:bills:2").get("bank").isNull)
+        for (id in listOf("old:bills:1", "old:credits:1")) {
+            val copy = snapshot(id)
+            assertEquals(2, copy.get("version").asInt())
+            assertEquals("1", copy.get("layout").asString())
+            assertEquals("en", copy.get("language").asString())
+            assertEquals("CZK", copy.get("accountingCurrency").asString())
+            assertEquals(1, copy.get("lines").size())
+            assertEquals(false, copy.has("completedLater"))
+        }
+        assertEquals("20240007", snapshot("old:credits:1").get("correctedDocumentNumber").asString())
+        assertEquals(true, snapshot("old:credits:1").get("bank").isNull)
+    }
+
     @Trait("requirement", "G2")
     @Trait("requirement", "G3")
     @Trait("requirement", "G4")

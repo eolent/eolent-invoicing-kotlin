@@ -1,5 +1,9 @@
 package com.eolentislabs.eolent.invoicing.api
 
+import com.eolentislabs.eolent.invoicing.application.PrintedLanguage
+import com.eolentislabs.eolent.invoicing.domain.Invoice
+import tools.jackson.databind.JsonNode
+
 /**
  * The words of the printed invoice in the twelve languages of the platform (the languages plan, step L6). English and
  * Czech are the texts that have always been in use. The other ten are machine drafts by Claude that no native speaker or
@@ -27,6 +31,28 @@ internal object InvoicePrintLabels {
         val code = supported(tag)
         val used = if (code != null && code in RELEASED_CULTURES) code else "en"
         return used to tables.getValue(used)
+    }
+
+    /** The languages and words a document takes its copy of when it is issued. */
+    val printed: PrintedLanguage =
+        object : PrintedLanguage {
+            override fun of(tag: String?): String = forTag(tag).first
+
+            override fun words(language: String): Map<String, String> = forTag(language).second
+        }
+
+    /**
+     * The language and the words a document is printed in: those its copy keeps (PRD IS1). A document issued before it
+     * kept them, and not yet completed (IS4), gets those of today.
+     */
+    fun of(
+        copy: JsonNode,
+        invoice: Invoice,
+    ): Pair<String, Map<String, String>> {
+        val tag = printLanguage(copy, invoice)
+        val kept = copy.get("labels")?.takeIf { it.isObject } ?: return forTag(tag)
+        val words = kept.properties().associate { it.key to it.value.stringValue() }
+        return (printedText(copy, "language") ?: forTag(tag).first) to words
     }
 
     /**

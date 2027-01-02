@@ -6,7 +6,6 @@ import com.eolentislabs.eolent.invoicing.application.InvoiceService
 import com.eolentislabs.eolent.invoicing.application.ListPosition
 import com.eolentislabs.eolent.invoicing.application.Page
 import com.eolentislabs.eolent.invoicing.application.SendDocument
-import com.eolentislabs.eolent.invoicing.contracts.InvoicePdfRenderer
 import com.eolentislabs.eolent.invoicing.domain.Invoice
 import com.eolentislabs.eolent.invoicing.domain.InvoiceSend
 import com.eolentislabs.eolent.kernel.errors.ErrorCode
@@ -23,7 +22,6 @@ import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.servlet.http.HttpServletRequest
-import org.springframework.beans.factory.ObjectProvider
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -71,7 +69,7 @@ public class SendController(
     private val invoices: InvoiceService,
     private val creditNotes: CreditNoteService,
     private val sends: InvoiceSendService,
-    private val renderer: ObjectProvider<InvoicePdfRenderer>,
+    private val pdfs: DocumentPdfs,
     private val cursors: ListCursors,
 ) {
     @PostMapping("/api/v1/invoices/{invoiceId}/actions/send")
@@ -150,7 +148,7 @@ public class SendController(
         if (request.getHeader(IDEMPOTENCY_KEY) == null) throw invalidParameter(IDEMPOTENCY_KEY)
         val asked = SendDocument(body?.recipients, body?.message)
         val caller = checkNotNull(TenantContext.currentCaller) { "A send has a caller." }
-        return show(sends.send(document, asked, { InvoiceMail.compose(document, renderer) }, caller.id))
+        return show(sends.send(document, asked, { InvoiceMail.compose(document, pdfs) }, caller.id))
     }
 
     private fun documentSends(

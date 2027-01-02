@@ -80,6 +80,11 @@ public data class LegacyInvoice(
     val instalments: List<LegacyInstalment> = emptyList(),
     /** The document discount in percent (PRD DC2). The discount of a rate is its lines less its stored base. */
     val discountPercent: BigDecimal = BigDecimal.ZERO,
+    /** The account the old system printed (PRD IS5); without any of the four the invoice has none. */
+    val bankName: String? = null,
+    val bankIban: String? = null,
+    val bankSwift: String? = null,
+    val bankAccountNumber: String? = null,
     /**
      * The seller's tax number the old system held, used in the document's copy when no printed seller is given; the rest
      * of that copy is the company of today.

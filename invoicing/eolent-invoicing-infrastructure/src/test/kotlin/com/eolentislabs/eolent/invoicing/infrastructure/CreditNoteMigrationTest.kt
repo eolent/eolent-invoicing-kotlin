@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.invoicing.infrastructure
 
 import com.eolentislabs.eolent.invoicing.application.CreateSeller
 import com.eolentislabs.eolent.invoicing.application.CreateTaxRate
+import com.eolentislabs.eolent.invoicing.application.DocumentCopies
 import com.eolentislabs.eolent.invoicing.application.InvoicingMigrationGuard
 import com.eolentislabs.eolent.invoicing.application.MigrationService
 import com.eolentislabs.eolent.invoicing.contracts.LegacyCreditNote
@@ -79,6 +80,7 @@ class CreditNoteMigrationTest
                 unit,
                 ids,
                 Clock.systemUTC(),
+                DocumentCopies(stores.sellers, stores.taxRates, stores.catalog, EnglishWords),
             )
 
         private fun vatOf(amount: BigDecimal) = amount.multiply(BigDecimal("0.21")).setScale(2, RoundingMode.HALF_UP)

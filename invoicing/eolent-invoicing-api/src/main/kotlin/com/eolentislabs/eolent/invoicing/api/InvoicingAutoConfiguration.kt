@@ -5,6 +5,7 @@ import com.eolentislabs.eolent.data.ModuleSchema
 import com.eolentislabs.eolent.invoicing.application.CatalogService
 import com.eolentislabs.eolent.invoicing.application.CreditNoteService
 import com.eolentislabs.eolent.invoicing.application.CustomerErasedSubscriber
+import com.eolentislabs.eolent.invoicing.application.DocumentCopies
 import com.eolentislabs.eolent.invoicing.application.InvoicePaymentStateWriter
 import com.eolentislabs.eolent.invoicing.application.InvoiceSendService
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
@@ -86,6 +87,8 @@ internal class InvoicingEntityPackages : ImportBeanDefinitionRegistrar {
     PrintController::class,
     PdfController::class,
     SendController::class,
+    IssuedDocumentsController::class,
+    IssuedDocumentsConfiguration::class,
     ImportsController::class,
     CatalogImportConfiguration::class,
     SellersController::class,
@@ -209,6 +212,7 @@ public class InvoicingAutoConfiguration {
         unit: UnitOfWork,
         ids: IdGenerator,
         clock: ObjectProvider<Clock>,
+        copies: DocumentCopies,
         audit: ObjectProvider<AuditTrail>,
     ): InvoiceService =
         InvoiceService(
@@ -221,6 +225,7 @@ public class InvoicingAutoConfiguration {
             InvoicingUnitOfWork(unit),
             ids,
             clock.getIfAvailable { Clock.systemUTC() },
+            copies,
             audit.ifAvailable,
         )
 
@@ -232,6 +237,7 @@ public class InvoicingAutoConfiguration {
         unit: UnitOfWork,
         ids: IdGenerator,
         clock: ObjectProvider<Clock>,
+        copies: DocumentCopies,
         audit: ObjectProvider<AuditTrail>,
     ): CreditNoteService =
         CreditNoteService(
@@ -241,6 +247,7 @@ public class InvoicingAutoConfiguration {
             InvoicingUnitOfWork(unit),
             ids,
             clock.getIfAvailable { Clock.systemUTC() },
+            copies,
             audit.ifAvailable,
         )
 
@@ -271,6 +278,7 @@ public class InvoicingAutoConfiguration {
         unit: UnitOfWork,
         ids: IdGenerator,
         clock: ObjectProvider<Clock>,
+        copies: DocumentCopies,
     ): MigrationService =
         MigrationService(
             stores.invoices,
@@ -281,6 +289,7 @@ public class InvoicingAutoConfiguration {
             InvoicingUnitOfWork(unit),
             ids,
             clock.getIfAvailable { Clock.systemUTC() },
+            copies,
         )
 
     @Bean

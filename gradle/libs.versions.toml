@@ -24,6 +24,9 @@ eolent-kernel-data = { module = "com.eolentislabs.eolent:eolent-kernel-data", ve
 eolent-kernel-data-postgresql = { module = "com.eolentislabs.eolent:eolent-kernel-data-postgresql", version.ref = "eolent-kernel" }
 eolent-kernel-data-mysql = { module = "com.eolentislabs.eolent:eolent-kernel-data-mysql", version.ref = "eolent-kernel" }
 # The mail module, which an application adds to send invoices by e-mail: test scope only here.
+# The files module, which an application with the PDF of invoices adds (PRD IS3): the main code uses its contracts only.
+eolent-files = { module = "com.eolentislabs.eolent:eolent-files", version.ref = "eolent-kernel" }
+eolent-files-contracts = { module = "com.eolentislabs.eolent:eolent-files-contracts", version.ref = "eolent-kernel" }
 eolent-mail = { module = "com.eolentislabs.eolent:eolent-mail", version.ref = "eolent-kernel" }
 eolent-mail-infrastructure = { module = "com.eolentislabs.eolent:eolent-mail-infrastructure", version.ref = "eolent-kernel" }
 eolent-tenants = { module = "com.eolentislabs.eolent:eolent-tenants", version.ref = "eolent-kernel" }

@@ -54,6 +54,7 @@ public class InvoicesController(
     private val invoices: InvoiceService,
     private val cursors: ListCursors,
     clock: ObjectProvider<Clock>,
+    private val pdfs: DocumentPdfs,
     private val environment: Environment,
 ) {
     // The most lines of a whole save (PRD I16), up to 2,000.
@@ -242,7 +243,10 @@ public class InvoicesController(
         response: HttpServletResponse,
     ): InvoiceResponse {
         val day = asOf(request, clock)
-        return shown(invoices.confirm(id(invoiceId)) { request.requireIfMatch(it.version) }, day, response)
+        val invoice = invoices.confirm(id(invoiceId)) { request.requireIfMatch(it.version) }
+        // After the confirmation committed: a file that cannot be stored does not undo it (PRD IS3).
+        pdfs.storeIssued(invoice)
+        return shown(invoice, day, response)
     }
 
     @PutMapping("/api/v1/invoices/{invoiceId}/instalments")

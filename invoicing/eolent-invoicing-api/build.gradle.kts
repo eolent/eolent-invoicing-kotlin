@@ -20,6 +20,8 @@ dependencies {
     testImplementation(libs.eolent.localization)
     // The mail module, as an application adds it.
     testImplementation(libs.eolent.mail)
+    // The files module, which the optional PDF requires (PRD IS3).
+    testImplementation(libs.eolent.files)
     // The optional PDF, as an application adds it; its tests read the files back with PDFBox.
     testImplementation(project(":invoicing:eolent-invoicing-pdf"))
     testImplementation(libs.pdfbox)

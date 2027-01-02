@@ -19,6 +19,7 @@ import com.eolentislabs.eolent.invoicing.domain.NumberFormat
 import com.eolentislabs.eolent.invoicing.domain.PaymentMethods
 import com.eolentislabs.eolent.invoicing.domain.ResolvedPrice
 import com.eolentislabs.eolent.invoicing.domain.Seller
+import com.eolentislabs.eolent.invoicing.domain.SellerBankAccount
 import com.eolentislabs.eolent.invoicing.domain.SnapshotSources
 import com.eolentislabs.eolent.kernel.audit.AuditKind
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
@@ -97,6 +98,7 @@ public class InvoiceService(
     private val unit: UnitOfWork,
     private val ids: IdGenerator,
     private val clock: Clock,
+    private val copies: DocumentCopies,
     audit: AuditTrail? = null,
 ) : InvoiceLookup {
     private val audit = InvoicingAudit(audit)
@@ -508,12 +510,7 @@ public class InvoiceService(
             invoice.grandTotal = totals.grandTotal
             invoice.totalLinesAccounting = totals.totalLinesAccounting
             invoice.grandTotalAccounting = totals.grandTotalAccounting
-            invoice.snapshot =
-                InvoiceSnapshots.write(
-                    InvoiceSnapshots.party(sellerParty),
-                    InvoiceSnapshots.party(customer),
-                    bank?.let { InvoiceSnapshots.bank(it) },
-                )
+            keepCopy(invoice, InvoiceSnapshots.party(sellerParty), InvoiceSnapshots.party(customer), bank)
             invoice.snapshotSource = SnapshotSources.CONFIRMATION
             // The sequence of the series (one per year when the format has {yyyy}) is created when it is first needed, in this
             // unit of work; the data layer takes the number inside the save.
@@ -548,6 +545,17 @@ public class InvoiceService(
             audit.change(outbox, "Invoice", AuditKind.UPDATE, invoice.id, before, InvoiceAuditNodes.invoice(invoice), SENSITIVE)
             invoice
         }
+
+    // What the document is printed with from now on (PRD IS1).
+    private fun keepCopy(
+        invoice: Invoice,
+        seller: ObjectNode,
+        customer: ObjectNode,
+        bank: SellerBankAccount?,
+    ) {
+        val parties = InvoiceSnapshots.write(seller, customer, bank?.let { InvoiceSnapshots.bank(it) })
+        invoice.snapshot = copies.complete(parties, invoice)
+    }
 
     // An invoice in instalments asks for all of its total, on the days of the schedule and not on delivery (PRD IP2).
     private fun requireInstalmentsFit(
@@ -813,11 +821,19 @@ public class InvoiceService(
 internal object InvoiceSnapshots {
     private val factory = JsonNodeFactory.instance
 
-    /** The parties of a corrected invoice as its credit note keeps them: without the bank account. */
+    /**
+     * The parties of a corrected invoice as its credit note keeps them: without the bank account, and without what the
+     * invoice keeps of itself.
+     */
     fun withoutBank(snapshot: String): String {
-        val parties = JsonMapper.builder().build().readTree(snapshot)
-        (parties as ObjectNode).putNull("bank")
-        return parties.toString()
+        val invoiced = JsonMapper.builder().build().readTree(snapshot)
+        return factory
+            .objectNode()
+            .also {
+                it.set("seller", invoiced.get("seller"))
+                it.set("customer", invoiced.get("customer"))
+                it.putNull("bank")
+            }.toString()
     }
 
     /**
@@ -931,6 +947,22 @@ internal object InvoiceSnapshots {
             it.put("swift", account.swift)
             it.put("accountNumber", account.accountNumber)
         }
+
+    /** The bank account an old system printed, or null when it printed none. */
+    fun bank(
+        name: String?,
+        iban: String?,
+        swift: String?,
+        accountNumber: String?,
+    ): ObjectNode? {
+        if (listOf(name, iban, swift, accountNumber).all { it.isNullOrBlank() }) return null
+        return factory.objectNode().also {
+            it.put("name", name.orEmpty())
+            it.put("iban", iban)
+            it.put("swift", swift)
+            it.put("accountNumber", accountNumber)
+        }
+    }
 
     fun write(
         seller: ObjectNode,
