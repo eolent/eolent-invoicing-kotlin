@@ -102,6 +102,16 @@
       "parent": "Invoicing.Catalog"
     },
     {
+      "name": "Invoicing.Products.Import",
+      "displayName": "Import products",
+      "parent": "Invoicing.Catalog"
+    },
+    {
+      "name": "Invoicing.ProductPrices.Import",
+      "displayName": "Import prices",
+      "parent": "Invoicing.Catalog"
+    },
+    {
       "name": "Invoicing.Migration",
       "displayName": "Migration",
       "scope": "host"
@@ -182,6 +192,7 @@
       "name": "Product",
       "description": "A product.",
       "tenancy": "tenantScoped",
+      "import": true,
       "auditing": true
     },
     {
@@ -200,6 +211,7 @@
       "name": "ProductPrice",
       "description": "The price of one unit of a product in a price list.",
       "tenancy": "tenantScoped",
+      "import": true,
       "auditing": true
     },
     {
@@ -669,6 +681,15 @@
       "entity": "PriceList"
     },
     {
+      "operationId": "invoicingProductPricesImport",
+      "method": "POST",
+      "path": "/api/v1/prices/actions/import",
+      "description": "Check (dryRun) or create many records from rows, all of them or none. A row has the properties of the create request; a reference xId may be given as the text x. A wrong row is reported in errors, with 200.",
+      "permission": "Invoicing.ProductPrices.Import",
+      "tenancy": "tenantScoped",
+      "entity": "ProductPrice"
+    },
+    {
       "operationId": "invoicingProductPricesDelete",
       "method": "DELETE",
       "path": "/api/v1/prices/{priceId}",
@@ -708,6 +729,15 @@
       "path": "/api/v1/products",
       "description": "Create a product: a name, an optional SKU, an active unit.",
       "permission": "Invoicing.Catalog.Manage",
+      "tenancy": "tenantScoped",
+      "entity": "Product"
+    },
+    {
+      "operationId": "invoicingProductsImport",
+      "method": "POST",
+      "path": "/api/v1/products/actions/import",
+      "description": "Check (dryRun) or create many records from rows, all of them or none. A row has the properties of the create request; a reference xId may be given as the text x. A wrong row is reported in errors, with 200.",
+      "permission": "Invoicing.Products.Import",
       "tenancy": "tenantScoped",
       "entity": "Product"
     },

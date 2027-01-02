@@ -21,7 +21,7 @@
   "Invoicing.Seller.BankAccountInUse.Detail": "Een factuur gebruikt deze bankrekening, dus ze kan niet worden verwijderd.",
   "Invoicing.TaxRate.NameExists.Detail": "Er bestaat al een belastingtarief met deze naam: {existingId}.",
   "Invoicing.Line.PriceRequired.Detail": "Er is geen prijs uit een prijslijst van toepassing, dus geef een eenheidsprijs of een totaal op.",
-  "Invoicing.Line.PriceChanged.Detail": "De prijslijstprijs van een regel is gewijzigd sinds de regel is opgeslagen. Sla de regel opnieuw op om de prijs over te nemen die nu geldt.",
+  "Invoicing.Line.PriceChanged.Detail": "Een regel heeft een andere prijs dan de prijs die nu geldt: sla de regel opnieuw op om die over te nemen.",
   "Invoicing.Line.ProductNotFound.Detail": "Het product bestaat niet.",
   "Invoicing.Line.ProductNotActive.Detail": "Het product is gedeactiveerd en kan niet voor een nieuwe regel worden gebruikt.",
   "Invoicing.Unit.NameExists.Detail": "Er bestaat al een eenheid met deze naam: {existingId}.",
