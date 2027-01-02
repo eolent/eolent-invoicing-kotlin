@@ -4,6 +4,7 @@ import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.kernel.errors.ValidationException
 import com.eolentislabs.eolent.kernel.errors.ValidationItem
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.JsonNodeFactory
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -16,8 +17,21 @@ import java.util.UUID
  */
 public class Patch private constructor(
     private val values: Map<String, JsonNode>,
-    private val problems: List<ValidationItem>,
+    internal val problems: List<ValidationItem>,
 ) {
+    /** The same patch naming every property of [names]: one that was absent clears it. For a value that is sent whole (PRD I16). */
+    internal fun whole(names: Collection<String>): Patch =
+        Patch(values + names.filter { it !in values }.associateWith { JsonNodeFactory.instance.nullNode() }, problems)
+
+    /** The same patch with the property left alone. */
+    internal fun without(name: String): Patch = Patch(values - name, problems)
+
+    /** The same patch with the property set. */
+    internal fun with(
+        name: String,
+        value: BigDecimal,
+    ): Patch = Patch(values + (name to JsonNodeFactory.instance.numberNode(value)), problems)
+
     public fun has(name: String): Boolean = name in values
 
     private fun text(name: String): String? = values[name]?.takeIf { !it.isNull }?.asString()
