@@ -432,8 +432,17 @@
       "operationId": "invoicingInvoicesCreate",
       "method": "POST",
       "path": "/api/v1/invoices",
-      "description": "Create a draft invoice. The totals and the document number are not the client's.",
+      "description": "Create a draft invoice, with its lines when lines is given: all or nothing. The totals and the document number are not the client's.",
       "permission": "Invoicing.Invoices.Create",
+      "tenancy": "tenantScoped",
+      "entity": "Invoice"
+    },
+    {
+      "operationId": "invoicingInvoicesPreviewUnsaved",
+      "method": "POST",
+      "path": "/api/v1/invoices/actions/preview",
+      "description": "The computed values of a draft as typed, before it is saved: the body of a create, with the id of the invoice for a saved one. Computed as a save computes them; unfinished lines have no amount. Nothing is saved and no number is taken.",
+      "permission": "Invoicing.Invoices.Read",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
     },
@@ -459,7 +468,7 @@
       "operationId": "invoicingInvoicesUpdate",
       "method": "PATCH",
       "path": "/api/v1/invoices/{invoiceId}",
-      "description": "Change a draft (JSON Merge Patch). A confirmed invoice is final: 409.",
+      "description": "Change a draft (JSON Merge Patch). lines, when present, is the whole set of lines, in order: a line with an id is changed, one without is new, one left out is deleted; all or nothing. A confirmed invoice is final: 409.",
       "permission": "Invoicing.Invoices.Update",
       "tenancy": "tenantScoped",
       "entity": "Invoice"
