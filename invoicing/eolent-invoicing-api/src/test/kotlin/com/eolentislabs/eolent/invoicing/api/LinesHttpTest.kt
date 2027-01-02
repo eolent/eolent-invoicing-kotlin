@@ -231,10 +231,9 @@ class LinesHttpTest
             val draft = ok(admin.post("/api/v1/invoices", body))
             val url = "/api/v1/invoices/${draft.id()}"
             val saved = ok(admin.get("$url/preview"), 200)
-            for (name in listOf("totalLines", "grandTotal", "totalLinesAccounting", "grandTotalAccounting")) {
+            for (name in listOf("subtotal", "totalLines", "grandTotal", "totalLinesAccounting", "grandTotalAccounting")) {
                 same(saved.body[name], preview.body[name])
             }
-            same(ok(admin.get(url), 200).body["subtotal"] ?: preview.body["subtotal"], preview.body["subtotal"])
             for ((previewed, line) in lines(preview).zip(lines(draft))) {
                 same(line["lineTotal"], previewed["lineTotal"])
                 same(line["discountAmount"], previewed["discountAmount"])
@@ -278,6 +277,11 @@ class LinesHttpTest
                 refused(admin.post("/api/v1/invoices/actions/preview", mapOf("lines" to listOf(mapOf("quantity" to "2"))))),
             )
             ok(admin.post("/api/v1/invoices/actions/preview", mapOf("id" to UUID.randomUUID().toString())), 404)
+            val foreign = mapOf("id" to UUID.randomUUID().toString())
+            assertEquals(
+                listOf("Eolent.Validation.UnknownValue /lines/0/id"),
+                refused(admin.post("/api/v1/invoices/actions/preview", mapOf("lines" to listOf(foreign)))),
+            )
         }
 
         @Test

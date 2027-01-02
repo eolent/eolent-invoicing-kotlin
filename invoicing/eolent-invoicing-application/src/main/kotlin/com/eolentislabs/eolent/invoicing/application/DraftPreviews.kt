@@ -153,8 +153,8 @@ internal class DraftPreviews(
     }
 
     // The lines of the body; without the property the lines of the saved invoice, which a save would leave.
-    // On purpose (PRD I17) the preview does not report the refusals of a save: an id that is not a line of the invoice is
-    // unfinished input here, priced as a new line, and refused by the save.
+    // On purpose (PRD I17) the preview does not report the refusals of a save, such as an inactive product. An id that
+    // is not a line of the invoice, or that comes twice, is not unfinished input: it is refused as the save refuses it.
     private fun readLines(
         body: JsonNode,
         saved: Invoice?,
@@ -172,6 +172,8 @@ internal class DraftPreviews(
         WholeLines.requireCount(sent.size, maxLines)
         val problems = mutableListOf<ValidationItem>()
         val lines = mutableListOf<Pair<UUID?, Patch>>()
+        val known = saved?.lines?.map { it.id }?.toSet().orEmpty()
+        val ids = mutableListOf<Pair<UUID, Int>>()
         sent.forEachIndexed { index, line ->
             if (!line.isObject) {
                 problems += Refusals.item(PlatformErrors.Items.INVALID, "lines/$index")
@@ -184,7 +186,16 @@ internal class DraftPreviews(
             } catch (refused: ValidationException) {
                 problems += WholeLines.under(index, refused.items)
             }
-            lines += line.get("id")?.let(WholeLines::lineId) to values
+            val sentId = line.get("id")?.takeIf { !it.isNull }
+            val id = sentId?.let(WholeLines::lineId)
+            if (sentId != null && (id == null || id !in known)) {
+                problems += Refusals.item(PlatformErrors.Items.UNKNOWN_VALUE, "lines/$index/id")
+            }
+            id?.let { ids += it to index }
+            lines += id to values
+        }
+        ids.groupBy { it.first }.values.filter { it.size > 1 }.flatten().forEach {
+            problems += Refusals.item("Eolent.Validation.Duplicate", "lines/${it.second}/id")
         }
         if (problems.isNotEmpty()) throw ValidationException(problems.toList())
         return lines
