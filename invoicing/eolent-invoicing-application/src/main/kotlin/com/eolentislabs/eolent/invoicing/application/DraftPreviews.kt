@@ -172,7 +172,12 @@ internal class DraftPreviews(
         WholeLines.requireCount(sent.size, maxLines)
         val problems = mutableListOf<ValidationItem>()
         val lines = mutableListOf<Pair<UUID?, Patch>>()
-        val known = saved?.lines?.map { it.id }?.toSet().orEmpty()
+        val known =
+            saved
+                ?.lines
+                ?.map { it.id }
+                ?.toSet()
+                .orEmpty()
         val ids = mutableListOf<Pair<UUID, Int>>()
         sent.forEachIndexed { index, line ->
             if (!line.isObject) {
