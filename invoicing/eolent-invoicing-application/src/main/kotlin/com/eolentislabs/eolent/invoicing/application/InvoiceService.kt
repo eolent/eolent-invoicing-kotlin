@@ -814,19 +814,42 @@ internal object InvoiceSnapshots {
         snapshot: String,
         seller: LegacyParty?,
         customer: LegacyParty?,
+        sellerTaxNumber: String?,
+        customerTaxNumber: String?,
     ): String {
         val parties = JsonMapper.builder().build().readTree(withoutBank(snapshot)) as ObjectNode
-        for ((name, party) in listOf("seller" to seller, "customer" to customer)) {
-            if (party != null) parties.set(name, printedParty(parties.get(name).get("companyId").asString(), party))
+        val replacements = listOf(Triple("seller", seller, sellerTaxNumber), Triple("customer", customer, customerTaxNumber))
+        for ((name, party, taxNumber) in replacements) {
+            if (party != null) {
+                parties.set(name, printedParty(parties.get(name).get("companyId").asString(), party))
+            } else {
+                numbered(parties.get(name) as ObjectNode, taxNumber)
+            }
         }
         return parties.toString()
     }
 
-    /** The party of a loaded invoice: as the old system printed it, or as [company] is today. */
+    /**
+     * The party of a loaded invoice: as the old system printed it, or as [company] is today with the tax number the old
+     * system held; an erased company gets nothing of the old data back.
+     */
     fun party(
         company: CompanyInfo,
         printed: LegacyParty?,
-    ): ObjectNode = if (printed == null) party(company) else printedParty(company.id.toString(), printed)
+        taxNumber: String?,
+    ): ObjectNode =
+        if (printed != null) {
+            printedParty(company.id.toString(), printed)
+        } else {
+            party(company).also { if (!company.isErased) numbered(it, taxNumber) }
+        }
+
+    private fun numbered(
+        party: ObjectNode,
+        taxNumber: String?,
+    ) {
+        if (!taxNumber.isNullOrBlank()) party.put("taxNumber", taxNumber.trim())
+    }
 
     // What the old system printed, and nothing of today.
     private fun printedParty(

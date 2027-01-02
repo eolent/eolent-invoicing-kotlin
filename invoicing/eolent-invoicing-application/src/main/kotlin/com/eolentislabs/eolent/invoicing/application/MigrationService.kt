@@ -148,7 +148,14 @@ public class MigrationService(
         note.legacyNumber = true
         note.legacyId = legacyId
         note.snapshotSource = invoice.snapshotSource
-        note.snapshot = InvoiceSnapshots.printed(invoice.snapshot!!, old.printedSeller, old.printedCustomer)
+        note.snapshot =
+            InvoiceSnapshots.printed(
+                invoice.snapshot!!,
+                old.printedSeller,
+                old.printedCustomer,
+                old.sellerTaxNumber,
+                old.customerTaxNumber,
+            )
         note.version = newVersion()
         addStored(note, old.lines, old.vatRows, now)
         note.snapshot = copies.complete(note.snapshot!!, note, invoice)
@@ -300,8 +307,8 @@ public class MigrationService(
         // The account the old system printed, never one of today (PRD IS5).
         val parties =
             InvoiceSnapshots.write(
-                InvoiceSnapshots.party(sellerParty, invoice.printedSeller),
-                InvoiceSnapshots.party(customer, invoice.printedCustomer),
+                InvoiceSnapshots.party(sellerParty, invoice.printedSeller, invoice.sellerTaxNumber),
+                InvoiceSnapshots.party(customer, invoice.printedCustomer, invoice.customerTaxNumber),
                 InvoiceSnapshots.bank(invoice.bankName, invoice.bankIban, invoice.bankSwift, invoice.bankAccountNumber),
             )
         loaded.paymentMethod = invoice.paymentMethod ?: PaymentMethods.BANK_TRANSFER
