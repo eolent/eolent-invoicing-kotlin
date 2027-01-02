@@ -9,6 +9,9 @@ import com.eolentislabs.eolent.invoicing.application.InstalmentRequest
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonSetter
 import com.fasterxml.jackson.annotation.Nulls
+import io.swagger.v3.oas.annotations.media.ArraySchema
+import io.swagger.v3.oas.annotations.media.Schema
+import tools.jackson.databind.JsonNode
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -94,6 +97,12 @@ public data class CreateInvoiceBody(
     @param:JsonSetter(nulls = Nulls.AS_EMPTY)
     val paidAtConfirmation: Boolean = false,
     val discountPercent: BigDecimal? = null,
+    /**
+     * The lines of the new draft, saved with it in one unit of work (PRD I16); none when absent. They are read on their
+     * own, so that each refusal names its line.
+     */
+    @field:ArraySchema(schema = Schema(implementation = InvoiceLineBody::class))
+    val lines: List<JsonNode?>? = null,
 ) {
     internal fun toRequest() =
         CreateInvoice(
@@ -133,6 +142,33 @@ public data class InvoicePatchBody(
     val paymentMethod: String? = null,
     val paidAtConfirmation: Boolean? = null,
     val discountPercent: BigDecimal? = null,
+    /** The whole set of lines, in order; without the property the lines stay (PRD I16). */
+    val lines: List<InvoiceLineBody>? = null,
+)
+
+/** A line of a draft as it is sent with its invoice (PRD I16), whole: with [id] that line, without it a new one. */
+public data class InvoiceLineBody(
+    val id: UUID?,
+    val taxRateId: UUID?,
+    val narration: String?,
+    val quantity: BigDecimal? = null,
+    val unitPrice: BigDecimal? = null,
+    val lineTotal: BigDecimal? = null,
+    val productId: UUID? = null,
+    val discountPercent: BigDecimal? = null,
+)
+
+/** The body of a preview of unsaved input (PRD I17): the body of a create with the `id` of a saved invoice. */
+public data class InvoicePreviewBody(
+    val id: UUID?,
+    val sellerId: UUID?,
+    val customerCompanyId: UUID?,
+    val issueDate: LocalDate?,
+    val currency: String?,
+    val taxPointDate: LocalDate?,
+    val discountPercent: BigDecimal?,
+    val conversionRate: BigDecimal?,
+    val lines: List<InvoiceLineBody>?,
 )
 
 /** The body of `invoicingCreditNotesCreate`. */

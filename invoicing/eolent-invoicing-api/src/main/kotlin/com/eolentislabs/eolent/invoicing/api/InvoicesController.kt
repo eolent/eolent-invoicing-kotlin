@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.invoicing.api
 
 import com.eolentislabs.eolent.invoicing.application.CreateLine
 import com.eolentislabs.eolent.invoicing.application.CreditPosition
+import com.eolentislabs.eolent.invoicing.application.DraftPreview
 import com.eolentislabs.eolent.invoicing.application.InvoiceFilter
 import com.eolentislabs.eolent.invoicing.application.InvoiceOrder
 import com.eolentislabs.eolent.invoicing.application.InvoiceService
@@ -27,6 +28,7 @@ import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.core.env.Environment
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -39,6 +41,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.JsonNodeFactory
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -51,7 +54,14 @@ public class InvoicesController(
     private val invoices: InvoiceService,
     private val cursors: ListCursors,
     clock: ObjectProvider<Clock>,
+    private val environment: Environment,
 ) {
+    // The most lines of a whole save (PRD I16), up to 2,000.
+    private val maxLines: Int
+        get() =
+            environment.getProperty("eolent.invoicing.max-lines")?.toIntOrNull()?.takeIf { it > 0 }
+                ?: InvoiceService.DEFAULT_MAX_LINES
+
     private val clock: Clock = clock.getIfAvailable { Clock.systemUTC() }
 
     @GetMapping("/api/v1/invoices")
@@ -174,7 +184,9 @@ public class InvoicesController(
         response: HttpServletResponse,
     ): InvoiceResponse {
         val day = asOf(request, clock)
-        val invoice = invoices.create(body.toRequest())
+        val lines = body.lines?.map { it ?: JsonNodeFactory.instance.nullNode() }
+        val invoice =
+            if (lines == null) invoices.create(body.toRequest()) else invoices.createWithLines(body.toRequest(), lines, maxLines)
         response.setHeader("Location", "/api/v1/invoices/${invoice.id}")
         return shown(invoice, day, response)
     }
@@ -202,7 +214,14 @@ public class InvoicesController(
         response: HttpServletResponse,
     ): InvoiceResponse {
         val day = asOf(request, clock)
-        return shown(invoices.update(id(invoiceId), patch) { request.requireIfMatch(it.version) }, day, response)
+        val invoiceId = id(invoiceId)
+        val invoice =
+            if (patch.has("lines")) {
+                invoices.updateWithLines(invoiceId, patch, maxLines) { request.requireIfMatch(it.version) }
+            } else {
+                invoices.update(invoiceId, patch) { request.requireIfMatch(it.version) }
+            }
+        return shown(invoice, day, response)
     }
 
     @DeleteMapping("/api/v1/invoices/{invoiceId}")
@@ -261,6 +280,13 @@ public class InvoicesController(
     public fun preview(
         @PathVariable invoiceId: String,
     ): InvoicePreviewResponse = show(invoices.preview(invoices.getRequired(id(invoiceId))))
+
+    @PostMapping("/api/v1/invoices/actions/preview")
+    @EolentOperation("invoicingInvoicesPreviewUnsaved")
+    public fun previewUnsaved(
+        @SwaggerRequestBody(content = [Content(schema = Schema(implementation = InvoicePreviewBody::class))])
+        @RequestBody body: JsonNode,
+    ): DraftPreview = invoices.previewDraft(body, maxLines)
 
     @PostMapping("/api/v1/invoices/{invoiceId}/duplicate")
     @EolentOperation("invoicingInvoicesDuplicate", idempotent = true)

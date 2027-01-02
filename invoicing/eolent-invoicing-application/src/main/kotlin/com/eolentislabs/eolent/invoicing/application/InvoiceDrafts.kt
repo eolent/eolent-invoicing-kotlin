@@ -97,6 +97,79 @@ internal class InvoiceDrafts(
         return line
     }
 
+    /**
+     * The change of one line of [invoice] by the rules of PRD I2, DC1, P4 and O4, saved by the caller. Nothing of the
+     * line is changed when it is refused.
+     */
+    @Suppress("CyclomaticComplexMethod") // One branch per patchable field of a line, as in the PRD.
+    fun change(
+        invoice: Invoice,
+        line: InvoiceLine,
+        patch: Patch,
+    ) {
+        patch.throwIfInvalid()
+        val narration = patch.apply("narration", line.narration)
+        val quantity = if (patch.has("quantity")) patch.number("quantity") else line.quantity
+        val unitPrice = if (patch.has("unitPrice")) patch.number("unitPrice") else line.unitPrice
+        val typedTotal = if (patch.has("lineTotal")) patch.number("lineTotal") else null
+        val rateId = if (patch.has("taxRateId")) patch.id("taxRateId") ?: Refusals.required("taxRateId") else line.taxRateId
+        val product = if (patch.has("productId")) patch.id("productId") else line.productId
+        if (narration.isNullOrBlank() || narration.length > MAX_NARRATION) Refusals.invalid("narration")
+        if (quantity == null || quantity.signum() == 0 || !isQuantity(quantity)) Refusals.invalid("quantity")
+        if (unitPrice != null && !isAmount(unitPrice)) Refusals.invalid("unitPrice")
+        if (typedTotal != null && !isAmount(typedTotal)) Refusals.invalid("lineTotal")
+        var discount =
+            if (patch.has("discountPercent")) patch.number("discountPercent") ?: BigDecimal.ZERO else line.discountPercent
+        if (!InvoicingRules.isDiscount(discount)) Refusals.invalid("discountPercent")
+        // A typed total replaces the price when the patch gives no price or clears it. Such a line has no discount: a
+        // typed total takes an earlier one away, and a discount asked for with it is refused (PRD DC1).
+        val replacedByTotal = typedTotal != null && (!patch.has("unitPrice") || unitPrice == null)
+        val totalOnly = if (typedTotal != null) replacedByTotal else unitPrice == null
+        if (totalOnly) {
+            if (patch.has("discountPercent")) requireDiscountable(null, discount)
+            discount = BigDecimal.ZERO
+        }
+        // Clearing the price needs a total to take its place (checked before anything is changed).
+        if (patch.has("unitPrice") && unitPrice == null && typedTotal == null && line.unitPrice != null) {
+            Refusals.refuse("Invoicing.Line.TotalRequired", "lineTotal")
+        }
+        val rate = if (rateId == line.taxRateId && !patch.has("taxRateId")) null else requireRate(rateId, invoice.taxPointDate)
+        val previousProduct = line.productId
+        // A user who changes the price of a line with an agreed price gives up the agreement (PRD O4); another
+        // quantity keeps it.
+        val agreed =
+            line.agreedPrice && !replacedByTotal && sameAmount(unitPrice, line.unitPrice) && product == previousProduct
+        // A price of a price list wins over what the client sent (PRD P4): the client cannot override it. It is asked
+        // for, and the product of the quantity and the price checked (it may be too large though neither is), before
+        // anything is changed.
+        if (!replacedByTotal && unitPrice != null) lineAmount(quantity, unitPrice, discount)
+        val listed = if (agreed) null else price(invoice, product, patch.has("productId") && product != previousProduct)
+        if (listed != null) lineAmount(quantity, listed.unitPrice, discount)
+        line.agreedPrice = agreed
+        line.discountPercent = discount
+        line.narration = narration.trim()
+        line.quantity = quantity
+        line.productId = product
+        if (rate != null) {
+            line.taxRateId = rate.id
+            line.taxRatePercent = rate.ratePercent
+        }
+        if (replacedByTotal) {
+            // The line has no unit price any more.
+            line.unitPrice = null
+            line.lineTotal = typedTotal
+        } else {
+            line.unitPrice = unitPrice
+            if (unitPrice != null) line.lineTotal = lineAmount(line.quantity, unitPrice, discount)
+        }
+        if (listed != null) reprice(line, listed.unitPrice)
+    }
+
+    private fun sameAmount(
+        a: BigDecimal?,
+        b: BigDecimal?,
+    ): Boolean = if (a == null || b == null) a == null && b == null else a.compareTo(b) == 0
+
     /** A line whose total is typed has no discount (PRD DC1). */
     fun requireDiscountable(
         unitPrice: BigDecimal?,
@@ -126,6 +199,15 @@ internal class InvoiceDrafts(
         invoice: Invoice,
         productId: UUID,
     ): ResolvedPrice? = catalog.resolve(invoice.customerCompanyId, productId, invoice.taxPointDate, invoice.currency)
+
+    /** The price list price of an active product under another header than the invoice has; null when none applies. */
+    fun priceUnder(
+        customer: UUID,
+        productId: UUID?,
+        day: LocalDate,
+        currency: String,
+    ): ResolvedPrice? =
+        productId?.takeIf { catalog.findProduct(it)?.isActive == true }?.let { catalog.resolve(customer, it, day, currency) }
 
     private fun hasActiveProduct(line: InvoiceLine): Boolean = line.productId?.let { catalog.findProduct(it)?.isActive } == true
 
@@ -274,5 +356,6 @@ internal class InvoiceDrafts(
 
     private companion object {
         const val CONVERSION_DECIMALS = 6
+        const val MAX_NARRATION = 1000
     }
 }

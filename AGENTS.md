@@ -26,6 +26,10 @@ Layer rules (checked by `ArchitectureTest`): the domain and the contracts import
 - The document discount is per rate (`InvoiceCalculator`); on credit notes it is rounded on everything credited by line so far (`CreditNoteCalculator`), which is what makes parts add up.
 - Sending by e-mail (PD3 to PD5) is not built; CI allows exactly these requirements to have no test.
 
+## A draft saved whole (PRD I16, I17)
+
+`WholeLines` saves the lines of a draft through the same line rules as the operations on one line (`InvoiceDrafts.line`, `InvoiceDrafts.change`); `DraftPreviews` computes unsaved input. **A change of how a line is priced or totalled goes into both**, and `LinesHttpTest` compares the preview with what the save stores. The lines are not a `linesOf` entity of the hub's lines contract: the operations on one line stay, so only its rules for saving and preview apply.
+
 ## The PDF (PRD PD1, PD2)
 
 `InvoicePdfContent` (api) says what a PDF holds, `InvoicePrint` what the page holds: a fact added to one is added to the other, and `PdfParityTest` fails otherwise. `eolent-invoicing-pdf` only lays out a `PrintedDocument` of the contracts; it is optional, and no other artifact depends on it (`ArchitectureTest`). It shapes nothing and uses no font but its own and the deployment's. A new version of PDFBox means reading the notices of its jars again (`invoicing/eolent-invoicing-pdf/THIRD-PARTY-NOTICES.md`, hub ADR 0005).
