@@ -7712,7 +7712,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "Create a draft invoice. The totals and the document number are not the client's.",
+        "summary": "Create a draft invoice, with its lines when lines is given: all or nothing. The totals and the document number are not the client's.",
         "x-eolent-permission": "Invoicing.Invoices.Create",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -7841,6 +7841,78 @@
                       "null"
                     ],
                     "default": null
+                  },
+                  "lines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "taxRateId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "narration": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "unitPrice": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "lineTotal": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "productId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "default": null
+                        },
+                        "discountPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "taxRateId",
+                        "narration"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -7854,7 +7926,7 @@
         },
         "responses": {
           "201": {
-            "description": "Create a draft invoice. The totals and the document number are not the client's.",
+            "description": "Create a draft invoice, with its lines when lines is given: all or nothing. The totals and the document number are not the client's.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8271,6 +8343,342 @@
           },
           "503": {
             "description": "A request with the same Idempotency-Key is still being processed, or the service is unavailable; retry after the number of seconds in the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the permission, the feature is off, or the tenant is suspended or does not match.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/actions/preview": {
+      "post": {
+        "operationId": "invoicingInvoicesPreviewUnsaved",
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "The computed values of a draft as typed, before it is saved: the body of a create, with the id of the invoice for a saved one. Computed as a save computes them; unfinished lines have no amount. Nothing is saved and no number is taken.",
+        "x-eolent-permission": "Invoicing.Invoices.Read",
+        "x-eolent-tenancy": "tenantScoped",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "sellerId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "customerCompanyId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "issueDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "currency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "taxPointDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "discountPercent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "conversionRate": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "lines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "taxRateId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "narration": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "unitPrice": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "lineTotal": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "productId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "default": null
+                        },
+                        "discountPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "taxRateId",
+                        "narration"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "sellerId",
+                  "customerCompanyId",
+                  "issueDate",
+                  "currency",
+                  "taxPointDate",
+                  "discountPercent",
+                  "conversionRate",
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The computed values of a draft as typed, before it is saved: the body of a create, with the id of the invoice for a saved one. Computed as a save computes them; unfinished lines have no amount. Nothing is saved and no number is taken.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subtotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "totalLines": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotal": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "totalLinesAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grandTotalAccounting": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "vatRows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ratePercent": {
+                            "type": "number"
+                          },
+                          "base": {
+                            "type": "number"
+                          },
+                          "vat": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "baseAccounting": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "vatAccounting": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "totalAccounting": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "discount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ratePercent",
+                          "base",
+                          "vat",
+                          "total",
+                          "baseAccounting",
+                          "vatAccounting",
+                          "totalAccounting",
+                          "discount"
+                        ]
+                      }
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "unitPrice": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "taxRatePercent": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "lineTotal": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "discountAmount": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unitPrice",
+                          "taxRatePercent",
+                          "lineTotal",
+                          "discountAmount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "subtotal",
+                    "totalLines",
+                    "grandTotal",
+                    "totalLinesAccounting",
+                    "grandTotalAccounting",
+                    "vatRows",
+                    "lines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or fails validation, or a tenant is required.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8877,7 +9285,7 @@
         "tags": [
           "invoicing"
         ],
-        "summary": "Change a draft (JSON Merge Patch). A confirmed invoice is final: 409.",
+        "summary": "Change a draft (JSON Merge Patch). lines, when present, is the whole set of lines, in order: a line with an id is changed, one without is new, one left out is deleted; all or nothing. A confirmed invoice is final: 409.",
         "x-eolent-permission": "Invoicing.Invoices.Update",
         "x-eolent-tenancy": "tenantScoped",
         "security": [
@@ -8999,6 +9407,79 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "lines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "taxRateId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "narration": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "unitPrice": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "lineTotal": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "productId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "default": null
+                        },
+                        "discountPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "taxRateId",
+                        "narration"
+                      ]
+                    },
+                    "default": null
                   }
                 }
               }
@@ -9095,6 +9576,79 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "lines": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "taxRateId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "narration": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "unitPrice": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "lineTotal": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        },
+                        "productId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "default": null
+                        },
+                        "discountPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "taxRateId",
+                        "narration"
+                      ]
+                    },
+                    "default": null
                   }
                 }
               }
@@ -9103,7 +9657,7 @@
         },
         "responses": {
           "200": {
-            "description": "Change a draft (JSON Merge Patch). A confirmed invoice is final: 409.",
+            "description": "Change a draft (JSON Merge Patch). lines, when present, is the whole set of lines, in order: a line with an id is changed, one without is new, one left out is deleted; all or nothing. A confirmed invoice is final: 409.",
             "content": {
               "application/json": {
                 "schema": {
