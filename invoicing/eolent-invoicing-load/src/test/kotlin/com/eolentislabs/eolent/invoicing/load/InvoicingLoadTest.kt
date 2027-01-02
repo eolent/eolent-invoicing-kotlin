@@ -98,7 +98,7 @@ private val MAPPING =
             "sellerId": { "ref": "Invoicing.Seller", "column": "seller" }, "customerCompanyId": { "ref": "Parties.Company", "column": "buyer" }, "documentNumber": { "column": "no" },
             "issueDate": { "column": "issued" }, "dueDate": { "column": "due" }, "totalLines": { "column": "net" }, "grandTotal": { "column": "total" }, "lines": { "column": "lines" }, "vatRows": { "column": "vat" },
             "instalments": { "column": "parts" }, "customerName": { "column": "printedName" }, "customerTaxNumber": { "column": "printedTax" }, "customerAddressLine1": { "column": "printedAddress" },
-            "sellerName": { "column": "printedSeller" } } },
+            "sellerName": { "column": "printedSeller" }, "sellerTaxNumber": { "column": "printedSellerTax" } } },
         { "target": "Invoicing.Invoice", "from": "credits", "alias": "credits", "key": ["id"],
           "fields": {
             "documentType": { "value": "creditNote" }, "correctsInvoiceId": { "ref": "Invoicing.Invoice", "column": "bill", "table": "bills" }, "documentNumber": { "column": "no" }, "reason": { "column": "reason" },
@@ -205,6 +205,7 @@ class InvoicingLoadTest {
         printedAddress: String? = null,
         printedSeller: String? = null,
         buyer: Int = 2,
+        printedSellerTax: String? = null,
     ) = mapOf(
         "id" to id,
         "seller" to 1,
@@ -222,6 +223,7 @@ class InvoicingLoadTest {
         "printedTax" to printedTax,
         "printedAddress" to printedAddress,
         "printedSeller" to printedSeller,
+        "printedSellerTax" to printedSellerTax,
     )
 
     private fun credit(
@@ -274,11 +276,11 @@ class InvoicingLoadTest {
         write(
             "bills",
             bill(1, "20240007", "2024-03-05", 100, "21", "121", "Buyer as printed", "CZ-OLD-9", "Old 7, Olomouc", "Our Shop as printed"),
-            bill(2, "20250003", "2025-01-10", 200, "42", "242"),
+            bill(2, "20250003", "2025-01-10", 200, "42", "242", printedTax = "CZ-REPEATED", printedSellerTax = "CZ-SELLER"),
             bill(3, "20250004", "2025-01-11", 50, "10.5", "99"),
             bill(4, "20250003", "2025-01-12", 1, "0.21", "1.21"),
             bill(5, "20250005", "2025-01-13", 1, "0.21", "1.21", buyer = 77),
-            bill(6, "manual-1", "2025-01-14", 1, "0.21", "1.21", printedTax = "CZ1"),
+            bill(6, "manual-1", "2025-01-14", 1, "0.21", "1.21", printedAddress = "Old 1"),
         )
         write(
             "credits",
@@ -341,6 +343,7 @@ class InvoicingLoadTest {
         "printedTax" to null,
         "printedAddress" to null,
         "printedSeller" to null,
+        "printedSellerTax" to null,
     )
 
     private fun sold(
@@ -423,6 +426,12 @@ class InvoicingLoadTest {
         assertEquals(true, customer.get("registrationNumber").isNull)
         assertEquals("Our Shop as printed", snapshot("old:bills:1").get("seller").get("name").asString())
         assertEquals("Buyer today", snapshot("old:bills:2").get("customer").get("name").asString())
+        // A tax number of the old system without a printed party goes into the copy of today's party, and into its
+        // credit note; the company stays without it.
+        assertEquals("CZ-REPEATED", snapshot("old:bills:2").get("customer").get("taxNumber").asString())
+        assertEquals("CZ-SELLER", snapshot("old:bills:2").get("seller").get("taxNumber").asString())
+        assertEquals("CZ-REPEATED", snapshot("old:credits:2").get("customer").get("taxNumber").asString())
+        assertEquals(0, count("parties_company where tax_number is not null"))
         // The credit note of an invoice keeps its printed parties.
         assertEquals("Buyer as printed", snapshot("old:credits:1").get("customer").get("name").asString())
         // The old figures stay, also where they do not add up.

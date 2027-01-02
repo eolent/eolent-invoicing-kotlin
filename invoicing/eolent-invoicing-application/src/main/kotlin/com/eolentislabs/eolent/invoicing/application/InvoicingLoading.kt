@@ -192,6 +192,8 @@ public class InvoicingLoading(
                 request.paymentMethod?.takeIf { it.isNotBlank() } ?: owner.defaultPaymentMethod,
                 old.instalments,
                 request.discountPercent ?: BigDecimal.ZERO,
+                request.sellerTaxNumber,
+                request.customerTaxNumber,
             ),
         )
     }
@@ -232,6 +234,8 @@ public class InvoicingLoading(
                 old.customer,
                 request.note,
                 request.discountPercent ?: BigDecimal.ZERO,
+                request.sellerTaxNumber,
+                request.customerTaxNumber,
             ),
         )
     }
@@ -390,7 +394,7 @@ public class InvoicingLoading(
             ),
         )
 
-    // Parts of a printed party without its name would be lost in silence.
+    // Parts of a printed party without its name would be lost in silence. A tax number alone is used in the copy of the party of today.
     private fun printedParty(
         nameField: String,
         party: LegacyParty,
@@ -398,7 +402,7 @@ public class InvoicingLoading(
         if (party.name.isNotBlank()) return party
         val parts =
             with(party) {
-                listOf(registrationNumber, taxNumber, country, email, addressLine1, addressLine2, city, postalCode)
+                listOf(registrationNumber, country, email, addressLine1, addressLine2, city, postalCode)
             }
         if (parts.any { !it.isNullOrBlank() }) missing(nameField)
         return null

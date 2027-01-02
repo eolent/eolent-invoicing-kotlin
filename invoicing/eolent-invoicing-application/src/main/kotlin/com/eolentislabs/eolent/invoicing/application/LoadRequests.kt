@@ -64,7 +64,9 @@ public data class LoadProduct(
  * row has `ratePercent`, `base`, `vat` and may have `baseAccounting` and `vatAccounting`.
  *
  * The `seller…` and `customer…` fields are the party as the old system printed it: with a name they are shown exactly,
- * without one the party of today is taken and an invoice is marked. [paymentsKnown] says whether the old system says
+ * without one the party of today is taken and an invoice is marked. A tax number given without a name
+ * (`sellerTaxNumber`, `customerTaxNumber`) goes into that copy of the party of today, also when the party record has none
+ * or another, as for a number that repeats another party's. [paymentsKnown] says whether the old system says
  * what was paid of this invoice; without it the mapping says so by having payments or not. An invoice that nothing is
  * known of has no payment state and is marked where payments are installed; it is never taken for unpaid.
  */

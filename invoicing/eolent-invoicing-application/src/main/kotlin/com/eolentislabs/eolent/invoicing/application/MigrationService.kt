@@ -147,7 +147,14 @@ public class MigrationService(
         note.legacyNumber = true
         note.legacyId = legacyId
         note.snapshotSource = invoice.snapshotSource
-        note.snapshot = InvoiceSnapshots.printed(invoice.snapshot!!, old.printedSeller, old.printedCustomer)
+        note.snapshot =
+            InvoiceSnapshots.printed(
+                invoice.snapshot!!,
+                old.printedSeller,
+                old.printedCustomer,
+                old.sellerTaxNumber,
+                old.customerTaxNumber,
+            )
         note.version = newVersion()
         addStored(note, old.lines, old.vatRows, now)
         invoices.add(note)
@@ -297,8 +304,8 @@ public class MigrationService(
         loaded.snapshotSource = SnapshotSources.MIGRATION
         loaded.snapshot =
             InvoiceSnapshots.write(
-                InvoiceSnapshots.party(sellerParty, invoice.printedSeller),
-                InvoiceSnapshots.party(customer, invoice.printedCustomer),
+                InvoiceSnapshots.party(sellerParty, invoice.printedSeller, invoice.sellerTaxNumber),
+                InvoiceSnapshots.party(customer, invoice.printedCustomer, invoice.customerTaxNumber),
                 null,
             )
         loaded.paymentMethod = invoice.paymentMethod ?: PaymentMethods.BANK_TRANSFER

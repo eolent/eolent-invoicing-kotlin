@@ -80,6 +80,16 @@ public data class LegacyInvoice(
     val instalments: List<LegacyInstalment> = emptyList(),
     /** The document discount in percent (PRD DC2). The discount of a rate is its lines less its stored base. */
     val discountPercent: BigDecimal = BigDecimal.ZERO,
+    /**
+     * The seller's tax number the old system held, used in the document's copy when no printed seller is given; the rest
+     * of that copy is the company of today.
+     */
+    val sellerTaxNumber: String? = null,
+    /**
+     * The customer's tax number the old system held, used in the document's copy when no printed customer is given, for a
+     * number the party record does not carry (a repeat of another party's).
+     */
+    val customerTaxNumber: String? = null,
 )
 
 /**
@@ -110,6 +120,9 @@ public data class LegacyCreditNote(
     val note: String? = null,
     /** The document discount in percent (PRD DC2). The discount of a rate is its lines less its stored base. */
     val discountPercent: BigDecimal = BigDecimal.ZERO,
+    /** As on a loaded invoice: used in the copy taken over from the corrected invoice. */
+    val sellerTaxNumber: String? = null,
+    val customerTaxNumber: String? = null,
 )
 
 /**
